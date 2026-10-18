@@ -18,7 +18,7 @@ Speech recognition runs on your machine with [sherpa-onnx](https://github.com/k2
   - Removal of filler words.
   - Spoken emoji, for example "thumbs up emoji".
   - Snippets that turn a keyword into fixed text.
-- **Optional AI polish.** Point Dictatr at [Ollama](https://ollama.com) or any OpenAI-compatible server to fix grammar in short dictations. It is off until you set an endpoint.
+- **Optional AI polish.** Point Dictatr at [Ollama](https://ollama.com) or any OpenAI-compatible server to fix grammar and contextual recognition errors. It compares the final transcript with the live recognizer's independent hypothesis and your preferred vocabulary. It is off until you set an endpoint.
 - **Nothing is lost.** If text can't be pasted, Dictatr copies it and keeps it for 24 hours.
 - **Private.** Audio and transcripts stay on your computer. Models are downloaded once from their publishers and checked against pinned SHA-256 hashes.
 
@@ -211,14 +211,16 @@ Only the microphone is recorded. Voices that play through your headphones are no
 
 Dictatr works completely offline. You can optionally connect a language model for two things:
 
-- **AI polish** (Settings › Dictation) fixes grammar and punctuation in short dictations.
-- **Summaries** (Settings › Meetings) adds a summary to meeting notes.
+- **AI polish** (Settings › Dictation) fixes grammar, punctuation and contextual recognition errors such as homophones in short dictations. It compares Parakeet's final transcript with the live recognizer's independent hypothesis and uses your preferred vocabulary as spelling guidance.
+- **Summaries** (Settings › Meetings) add a summary to meeting notes.
 
 Any OpenAI-compatible endpoint works, and a local server keeps everything on your computer. With [Ollama](https://ollama.com):
 
 1. Pull a chat model.
 2. Set the endpoint to `http://127.0.0.1:11434`.
 3. Click **Find models**. If you leave **Model** empty, Dictatr uses the largest model the server has loaded.
+
+Without an endpoint, dictation still uses Parakeet's final transcript and deterministic vocabulary, filler, spacing and emoji cleanup; no language-model pass runs.
 
 A remote endpoint receives the text it processes.
 
@@ -374,10 +376,11 @@ Dictatr is a single Go program with small native hosts.
 2. **Recognition**, all through sherpa-onnx:
    - Silero VAD finds speech.
    - A keyword spotter listens for the wake and end phrases.
-   - A small streaming model drives the live preview.
-   - Parakeet TDT 0.6B v2 writes the final text when you finish.
+   - A small streaming model drives the live preview and supplies an independent transcript hypothesis.
+   - Parakeet TDT 0.6B v2 produces the primary final transcript.
+   - When AI polish is configured, the language model compares both hypotheses in context to resolve likely recognition errors without adding content.
    - For meetings, pyannote segmentation and NeMo TitaNet tell the speakers apart.
-3. **Pasting.** The text is cleaned up, optionally polished, and pasted through the clipboard with a synthetic ⌘V or Ctrl+V. Your previous clipboard is restored afterwards.
+3. **Pasting.** The primary text is cleaned up, optionally polished with the alternate hypothesis and preferred vocabulary, and pasted through the clipboard with a synthetic ⌘V or Ctrl+V. Your previous clipboard is restored afterwards.
 4. **Overlay.** The pill is drawn in Go (`internal/overlay`) as a display list. The macOS (CoreGraphics) and Linux (cairo/Pango) hosts replay it; on Windows, a pure-Go renderer (`internal/raster`) draws it into a layered window. Every state can be rendered to PNG without opening a window.
 
 Go dependencies:

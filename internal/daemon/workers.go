@@ -44,6 +44,24 @@ type pasteItem struct {
 	token     int64
 }
 
+func joinDictationParts(parts []dictationPart, alternate bool) string {
+	var joined strings.Builder
+	for _, part := range parts {
+		t := part.primary
+		if alternate && part.alternate != "" {
+			t = part.alternate
+		}
+		if t == "" {
+			continue
+		}
+		if joined.Len() > 0 {
+			joined.WriteByte(' ')
+		}
+		joined.WriteString(t)
+	}
+	return joined.String()
+}
+
 // dictationWorker re-decodes one turn in capture order and saves the
 // growing draft for recovery. It never pastes.
 func (d *Daemon) dictationWorker(spill string, samples []float32, final string, closeSession, spokenEnd bool,
@@ -70,26 +88,31 @@ func (d *Daemon) dictationWorker(spill string, samples []float32, final string, 
 			d.opts.Overlay.Show("Audio unavailable — using live transcript", "warn")
 		}
 	}
-	refined := final
+	primary := final
 	if samples != nil {
 		if t, err := d.engines.Refiner.Transcribe(samples); err != nil {
 			d.log.Printf("    refine failed (%v); streaming final fallback", err)
-		} else {
-			refined = t
+		} else if strings.TrimSpace(t) != "" {
+			primary = t
 		}
 	}
-	refined = d.stripPhrases(refined, stripWake, closeSession, spokenEnd)
-	refined = strings.TrimSpace(refined)
-	if refined != "" && refined != final {
-		d.log.Printf("    refine:   %q", refined)
+	primary = strings.TrimSpace(d.stripPhrases(primary, stripWake, closeSession, spokenEnd))
+	alternate := strings.TrimSpace(d.stripPhrases(final, stripWake, closeSession, spokenEnd))
+	if primary == "" {
+		primary, alternate = alternate, ""
+	} else if strings.EqualFold(primary, alternate) {
+		alternate = ""
+	}
+	if primary != "" && primary != final {
+		d.log.Printf("    refine:   %q", primary)
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.token != token || refined == "" {
+	if d.token != token || primary == "" {
 		return
 	}
-	d.parts = append(d.parts, refined)
-	id, serr := d.opts.Recovery.Spool("draft", strings.Join(d.parts, " "), d.sessionMode, "")
+	d.parts = append(d.parts, dictationPart{primary: primary, alternate: alternate})
+	id, serr := d.opts.Recovery.Spool("draft", joinDictationParts(d.parts, false), d.sessionMode, "")
 	if serr != nil {
 		d.log.Printf("    live draft recovery unavailable (%v)", serr)
 		if !d.draftWarned {
@@ -112,7 +135,8 @@ func (d *Daemon) finishDictation(token int64, samples []float32, mode string, su
 		d.mu.Unlock()
 		return
 	}
-	joined := strings.TrimSpace(strings.Join(d.parts, " "))
+	joined := strings.TrimSpace(joinDictationParts(d.parts, false))
+	alternate := strings.TrimSpace(joinDictationParts(d.parts, true))
 	d.mu.Unlock()
 	cfg := d.cfg()
 	words, err := text.LoadMap(cfg.VocabularyPath())
@@ -124,15 +148,21 @@ func (d *Daemon) finishDictation(token int64, samples []float32, mode string, su
 		d.log.Printf("snippets unavailable (%v)", err)
 	}
 	result := joined
+	alternateResult := alternate
 	snippet, isSnippet := text.SnippetMatch(joined, snippets)
 	switch {
 	case isSnippet:
 		result = snippet
 	case result != "" && cfg.Polish.Deterministic:
-		result = text.Cleanup(result, text.Options{Words: words, Filler: cfg.Polish.Filler, Emoji: cfg.Polish.Emoji})
+		opts := text.Options{Words: words, Filler: cfg.Polish.Filler, Emoji: cfg.Polish.Emoji}
+		result = text.Cleanup(result, opts)
+		alternateResult = text.Cleanup(alternateResult, opts)
+	}
+	if strings.EqualFold(result, alternateResult) {
+		alternateResult = ""
 	}
 	if result != "" && !isSnippet {
-		result = d.polishText(token, result)
+		result = d.polishText(token, result, alternateResult, words)
 	}
 	ev := &outcome{final: joined}
 	sub := insert.SubmitAuto
@@ -168,28 +198,29 @@ func (d *Daemon) finishDictation(token int64, samples []float32, mode string, su
 }
 
 // polishText runs the optional LLM copy-edit on short sessions only; a
-// 600-token completion cannot cover an hour-long transcript.
-func (d *Daemon) polishText(token int64, t string) string {
+// 600-token completion cannot cover an hour-long transcript. The streaming
+// hypothesis gives the model independent evidence for contextual homophones.
+func (d *Daemon) polishText(token int64, primary, alternate string, vocabulary map[string]string) string {
 	cfg := d.cfg()
-	if !cfg.Polish.Enabled || cfg.LLM.Endpoint == "" || len(t) < 8 || len(t) > 6000 {
-		return t
+	if !cfg.Polish.Enabled || cfg.LLM.Endpoint == "" || len(primary) < 8 || len(primary) > 6000 {
+		return primary
 	}
 	d.opts.Overlay.Processing("Polishing")
-	system, user := text.PolishPrompt(t)
+	system, user := text.PolishPrompt(primary, alternate, vocabulary)
 	client := d.polish
 	out, err := client.Complete(context.Background(), llm.Request{System: system, User: user,
 		MaxTokens: 600, Temperature: 0.2, Timeout: 12 * time.Second})
 	if err != nil {
 		d.log.Printf("    polish unavailable (%v)", err)
-		return t
+		return primary
 	}
 	d.mu.Lock()
 	stale := d.token != token
 	d.mu.Unlock()
 	if stale {
-		return t
+		return primary
 	}
-	return text.PolishGuard(t, out)
+	return text.PolishGuard(primary, out)
 }
 
 func (d *Daemon) cancelledFunc(token int64) func() bool {

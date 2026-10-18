@@ -693,7 +693,7 @@ func (a *App) apiLLMTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sample := "um so the the meeting is moved to uh thursday at 3 pm and Dana will send the agenda"
-	system, user := text.PolishPrompt(sample)
+	system, user := text.PolishPrompt(sample, "", nil)
 	start := time.Now()
 	out, err := (&llm.Client{Endpoint: req.Endpoint, Model: req.Model, APIKeyEnv: req.APIKeyEnv}).Complete(r.Context(),
 		llm.Request{System: system, User: user, MaxTokens: 200, Temperature: 0.2, Timeout: 30 * time.Second})

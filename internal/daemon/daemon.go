@@ -74,6 +74,11 @@ type command struct {
 	done chan struct{}
 }
 
+type dictationPart struct {
+	primary   string
+	alternate string
+}
+
 // Daemon is safe to control from any goroutine via Send/Reconfigure.
 type Daemon struct {
 	opts Options
@@ -109,7 +114,7 @@ type Daemon struct {
 	state          State
 	enabled        bool
 	token          int64
-	parts          []string
+	parts          []dictationPart
 	draftID        int64
 	draftWarned    bool
 	dictationCount int
