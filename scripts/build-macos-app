@@ -28,13 +28,13 @@ if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
     commit="$commit-dirty"
 fi
 version="$SHORT_VERSION+$commit"
-libs="$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-macos)/lib/$triple"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
 CGO_ENABLED=1 go build -trimpath \
     -ldflags "-s -w -X gitlab.com/integral-inference/dictatr/internal/version.Version=$version" \
     -o "$APP/Contents/MacOS/dictatr" ./cmd/dictatr
+libs="$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-macos)/lib/$triple"
 cp "$libs/libsherpa-onnx-c-api.dylib" "$libs/libonnxruntime.dylib" "$APP/Contents/Frameworks/"
 chmod 644 "$APP/Contents/Frameworks/"*.dylib
 
