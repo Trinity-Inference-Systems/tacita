@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
 )
 
 // The overlay window is a fixed transparent canvas docked to the right edge

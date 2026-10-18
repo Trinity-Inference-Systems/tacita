@@ -1,4 +1,4 @@
-// Package sound synthesizes voice-io's short, non-verbal cues as WAV data.
+// Package sound synthesizes dictatr's short, non-verbal cues as WAV data.
 // Each cue is a soft bell (a sine with gentle harmonics and an exponential
 // decay), so starts, finishes, cancels and errors are distinguishable by
 // pitch contour without being harsh.

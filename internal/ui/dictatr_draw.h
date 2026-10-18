@@ -1,30 +1,30 @@
 // Display-list ops produced by internal/overlay (Go) and replayed natively.
 // The layout must match overlay.Op exactly (checked at startup).
-#ifndef VOICE_IO_DRAW_H
-#define VOICE_IO_DRAW_H
+#ifndef DICTATR_DRAW_H
+#define DICTATR_DRAW_H
 
 #include <stdint.h>
 
 enum {
-  VIO_RRECT = 1,
-  VIO_CIRCLE = 2,
-  VIO_PATH = 3,
-  VIO_ARC = 4,
-  VIO_TEXT = 5,
-  VIO_CLIP_PUSH = 6,
-  VIO_CLIP_POP = 7,
+  DICTATR_RRECT = 1,
+  DICTATR_CIRCLE = 2,
+  DICTATR_PATH = 3,
+  DICTATR_ARC = 4,
+  DICTATR_TEXT = 5,
+  DICTATR_CLIP_PUSH = 6,
+  DICTATR_CLIP_POP = 7,
 };
 
 enum {
-  VIO_FILL = 1 << 0,
-  VIO_STROKE = 1 << 1,
-  VIO_MONO = 1 << 2,
-  VIO_SHADOW = 1 << 3,
+  DICTATR_FILL = 1 << 0,
+  DICTATR_STROKE = 1 << 1,
+  DICTATR_MONO = 1 << 2,
+  DICTATR_SHADOW = 1 << 3,
 };
 
-enum { VIO_PATH_MOVE = 0, VIO_PATH_LINE = 1, VIO_PATH_CUBIC = 2, VIO_PATH_CLOSE = 3 };
+enum { DICTATR_PATH_MOVE = 0, DICTATR_PATH_LINE = 1, DICTATR_PATH_CUBIC = 2, DICTATR_PATH_CLOSE = 3 };
 
-typedef struct vio_op {
+typedef struct dictatr_op {
   uint8_t kind;
   uint8_t flags;
   uint8_t align;     // 0 left, 1 center, 2 right
@@ -44,6 +44,6 @@ typedef struct vio_op {
   float font_size;
   float a0, a1;
   uint32_t off, len;
-} vio_op;
+} dictatr_op;
 
 #endif

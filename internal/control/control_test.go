@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/voice-io/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 // isolate gives the test its own home under a short path: Unix socket
@@ -21,7 +21,7 @@ func isolate(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		base = os.TempDir()
 	}
-	home, err := os.MkdirTemp(base, "vio-")
+	home, err := os.MkdirTemp(base, "dictatr-")
 	if err != nil {
 		t.Fatal(err)
 	}

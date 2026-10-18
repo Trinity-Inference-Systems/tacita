@@ -1,9 +1,9 @@
-// Package ui hosts voice-io's native surfaces: the overlay window (which
+// Package ui hosts dictatr's native surfaces: the overlay window (which
 // replays overlay display lists), the macOS menu bar item, context menus
 // and the Settings window.
 package ui
 
-import "gitlab.com/integral-inference/voice-io/internal/overlay"
+import "gitlab.com/integral-inference/dictatr/internal/overlay"
 
 // MenuItem describes one native menu entry.
 type MenuItem struct {

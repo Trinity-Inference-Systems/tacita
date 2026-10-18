@@ -11,7 +11,7 @@ import (
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 
-	"gitlab.com/integral-inference/voice-io/internal/overlay"
+	"gitlab.com/integral-inference/dictatr/internal/overlay"
 )
 
 // Fonts holds one typeface per overlay weight and caches sized faces.

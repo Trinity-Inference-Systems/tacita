@@ -3,8 +3,8 @@
 package main
 
 import (
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/platform"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/platform"
 )
 
 func applyShortcuts(config.ParsedHotkeys, string) error { return platform.ErrUnsupported }

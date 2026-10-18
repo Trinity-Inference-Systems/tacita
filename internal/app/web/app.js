@@ -3,13 +3,13 @@
 // ---- bootstrap: token, api, events ----------------------------------------------
 
 const params = new URLSearchParams(location.hash.replace(/^#/, ""));
-const injected = window.__VOICEIO__ || {};
+const injected = window.__DICTATR__ || {};
 if (params.get("token")) {
-  sessionStorage.setItem("voiceio-token", params.get("token"));
+  sessionStorage.setItem("dictatr-token", params.get("token"));
   params.delete("token");
   history.replaceState(null, "", "#" + params.toString());
 }
-const TOKEN = injected.token || sessionStorage.getItem("voiceio-token") || "";
+const TOKEN = injected.token || sessionStorage.getItem("dictatr-token") || "";
 
 async function api(method, path, body) {
   const res = await fetch(path, {
@@ -169,7 +169,7 @@ function row(title, detail, control, opts = {}) {
     control && h("div", { class: "row-control" }, control));
 }
 
-// fnSideEffect describes what macOS does on a 🌐 press besides Voice IO
+// fnSideEffect describes what macOS does on a 🌐 press besides Dictatr
 // (AppleFnUsageType; -1 means unset, where macOS picks emoji or input source).
 function fnSideEffect(action) {
   return { 1: "switches the input source", 2: "opens the emoji picker", 3: "starts macOS Dictation" }[action] ||
@@ -385,9 +385,9 @@ function overview() {
         h("div", { class: "hero-state" }, h("span", { class: "dot " + tone }), label),
         h("h2", { class: "hero-title" }, st && st.blocking ? "A couple of steps and you're ready" : "Talk instead of typing"),
         h("p", { class: "hero-text" },
-          "The pill on the right edge of your screen is Voice IO. ", trigger, " anywhere to dictate — release and the text appears at your cursor. ",
+          "The pill on the right edge of your screen is Dictatr. ", trigger, " anywhere to dictate — release and the text appears at your cursor. ",
           "Hover the pill for dictation and meeting notes.")),
-      h("div", { class: "hero-art" }, h("img", { src: previewURL("hover-dictate"), alt: "Voice IO pill with dictation and meeting buttons", draggable: false }))),
+      h("div", { class: "hero-art" }, h("img", { src: previewURL("hover-dictate"), alt: "Dictatr pill with dictation and meeting buttons", draggable: false }))),
     !allDone && group("Get started", steps, null, "checklist"),
     h("div", { class: "how" },
       howCard("#0a84ff", I.mic, "Dictate", mac && S.config.hotkeys.fn_hold ? "Hold fn and speak; release to paste. Or click the mic on the pill." : "Press the shortcut, speak, press again to paste."),
@@ -410,7 +410,7 @@ function microphoneGroup() {
   if (S.mic.error) note = S.mic.error;
   else if (S.mic.peak !== null) note = S.mic.peak > 0.55 ? "Sounds good." : S.mic.peak > 0.25 ? "A little quiet — move closer or raise input volume." : "Very quiet — check the input device and macOS input volume.";
   return group("Microphone", [
-    row("Input device", "Voice IO listens only to this microphone.", select(opts, current, (v) => saveQuiet("audio", "device", v))),
+    row("Input device", "Dictatr listens only to this microphone.", select(opts, current, (v) => saveQuiet("audio", "device", v))),
     row("Test", h("span", { id: "mic-note" }, note), [meter, button(S.mic.testing ? "Listening…" : "Test microphone", testMic, { small: true, disabled: S.mic.testing })]),
   ]);
 }
@@ -506,7 +506,7 @@ function shortcuts() {
     group("More shortcuts", [
       row("Voice input on / off", "Pause listening without quitting.", shortcutField("toggle")),
       row("Cancel", "Discard the current recording.", shortcutField("cancel")),
-    ], !mac ? h("span", {}, button("Apply GNOME shortcuts", applyGnome, { small: true }), "  Registers these keys with GNOME (replacing earlier Voice IO entries).") : null),
+    ], !mac ? h("span", {}, button("Apply GNOME shortcuts", applyGnome, { small: true }), "  Registers these keys with GNOME (replacing earlier Dictatr entries).") : null),
     group("Hands-free", [
       row("Listen for the wake phrase", "Keeps the microphone open while idle so you can start by voice. macOS shows the orange microphone indicator.",
         toggle(c.kws.enabled, (v) => saveQuiet("kws", "enabled", v))),
@@ -835,8 +835,8 @@ function system() {
       [badge(...(tone[p.state] || [p.state])), p.state !== "granted" && p.action === "request" ? button("Allow…", () => requestPermission(p.id), { small: true }) : null,
         p.state !== "granted" && p.action === "settings" ? button("Open Settings", () => requestPermission(p.id), { small: true }) : null]))),
     group("Startup", [
-      row("Open at login", login.supported ? (login.approval ? "Approve Voice IO in System Settings › General › Login Items." : "Starts quietly in the menu bar.") :
-        isMac() ? "Available in the installed Voice IO app." : "Install the voice-io systemd user unit to enable this.",
+      row("Open at login", login.supported ? (login.approval ? "Approve Dictatr in System Settings › General › Login Items." : "Starts quietly in the menu bar.") :
+        isMac() ? "Available in the installed Dictatr app." : "Install the dictatr systemd user unit to enable this.",
         toggle(login.enabled, async (v) => {
           try {
             S.boot.login = await api("PUT", "/api/login", { enabled: v });
@@ -855,7 +855,7 @@ function system() {
     group("Data on this computer", ["config", "data", "logs"].map((k) => row({ config: "Settings file", data: "Data", logs: "Log" }[k],
       h("span", { class: "path selectable" }, S.boot.paths[k]), button("Show", () => reveal(k), { kind: "plain", small: true })))),
     group("About", [
-      row("Voice IO", "Version " + S.boot.version + " · " + (isMac() ? "macOS" : "Linux"), null),
+      row("Dictatr", "Version " + S.boot.version + " · " + (isMac() ? "macOS" : "Linux"), null),
       row("Speech engine", "sherpa-onnx with NVIDIA Parakeet TDT (transcription), X-ASR (live preview), Silero VAD and a Zipformer wake-word model.", null),
     ]));
 }
@@ -925,7 +925,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
 
 async function main() {
   if (!TOKEN) {
-    document.getElementById("content").replaceChildren(h("div", { class: "loading" }, "Open Settings from the Voice IO menu."));
+    document.getElementById("content").replaceChildren(h("div", { class: "loading" }, "Open Settings from the Dictatr menu."));
     return;
   }
   try {

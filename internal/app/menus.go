@@ -5,11 +5,11 @@ import (
 	"runtime"
 	"strings"
 
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/daemon"
-	"gitlab.com/integral-inference/voice-io/internal/overlay"
-	"gitlab.com/integral-inference/voice-io/internal/platform"
-	"gitlab.com/integral-inference/voice-io/internal/ui"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/daemon"
+	"gitlab.com/integral-inference/dictatr/internal/overlay"
+	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/dictatr/internal/ui"
 )
 
 var modeTitles = []struct{ mode, title string }{
@@ -47,18 +47,18 @@ func (a *App) statusMenu() []ui.MenuItem {
 	cfg := a.cfg()
 	st := a.daemon.Status()
 	info := a.statusInfo()
-	header := "Voice IO — Ready"
+	header := "Dictatr — Ready"
 	switch {
 	case info.Blocking:
-		header = "Voice IO — Setup needed"
+		header = "Dictatr — Setup needed"
 	case !st.Enabled:
-		header = "Voice IO — Off"
+		header = "Dictatr — Off"
 	case st.State == daemon.Listening && st.Mode != config.ModeDictation:
-		header = "Voice IO — Recording meeting"
+		header = "Dictatr — Recording meeting"
 	case st.State == daemon.Listening:
-		header = "Voice IO — Listening"
+		header = "Dictatr — Listening"
 	case st.State == daemon.Parsing:
-		header = "Voice IO — Transcribing"
+		header = "Dictatr — Transcribing"
 	}
 	items := []ui.MenuItem{{Title: header, Header: true}}
 	pushKey, pushMods := keyEquivalent(cfg.Hotkeys.Push)
@@ -105,7 +105,7 @@ func (a *App) statusMenu() []ui.MenuItem {
 	if runtime.GOOS == "darwin" {
 		settings.Key, settings.Mods = ",", 8 // ⌘, opens settings in every Mac app
 	}
-	items = append(items, ui.Separator, settings, ui.MenuItem{Title: "Quit Voice IO", Action: "quit"})
+	items = append(items, ui.Separator, settings, ui.MenuItem{Title: "Quit Dictatr", Action: "quit"})
 	return items
 }
 

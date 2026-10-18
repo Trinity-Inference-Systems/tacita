@@ -17,12 +17,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/history"
-	"gitlab.com/integral-inference/voice-io/internal/llm"
-	"gitlab.com/integral-inference/voice-io/internal/meeting"
-	"gitlab.com/integral-inference/voice-io/internal/recovery"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/history"
+	"gitlab.com/integral-inference/dictatr/internal/llm"
+	"gitlab.com/integral-inference/dictatr/internal/meeting"
+	"gitlab.com/integral-inference/dictatr/internal/recovery"
 )
 
 // blockSamples is the capture block (100 ms).
@@ -420,7 +420,7 @@ func (d *Daemon) loadEngines() {
 			d.log.Printf("final ASR unavailable: %v", err)
 		}
 	})
-	d.log.Printf("voice-io daemon ready")
+	d.log.Printf("dictatr daemon ready")
 	d.opts.Overlay.State("idle")
 	d.opts.Overlay.Ready(true)
 	d.notify()
@@ -476,7 +476,7 @@ func (d *Daemon) handle(c command) {
 		} else {
 			d.opts.Overlay.State("off")
 		}
-		d.log.Printf("voice-io %s", map[bool]string{true: "on", false: "off"}[enabled])
+		d.log.Printf("dictatr %s", map[bool]string{true: "on", false: "off"}[enabled])
 		d.notify()
 		return
 	}
@@ -524,7 +524,7 @@ func (d *Daemon) handle(c command) {
 		if state == Listening || state == Parsing {
 			d.cancelCapture()
 			d.opts.Cues.Play("idle")
-			d.log.Printf("voice-io session cancelled")
+			d.log.Printf("dictatr session cancelled")
 		}
 	}
 }

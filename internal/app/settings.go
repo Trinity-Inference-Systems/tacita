@@ -22,19 +22,19 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/control"
-	"gitlab.com/integral-inference/voice-io/internal/llm"
-	"gitlab.com/integral-inference/voice-io/internal/meeting"
-	"gitlab.com/integral-inference/voice-io/internal/models"
-	"gitlab.com/integral-inference/voice-io/internal/overlay"
-	"gitlab.com/integral-inference/voice-io/internal/paths"
-	"gitlab.com/integral-inference/voice-io/internal/platform"
-	"gitlab.com/integral-inference/voice-io/internal/speech"
-	"gitlab.com/integral-inference/voice-io/internal/text"
-	"gitlab.com/integral-inference/voice-io/internal/ui"
-	"gitlab.com/integral-inference/voice-io/internal/version"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/control"
+	"gitlab.com/integral-inference/dictatr/internal/llm"
+	"gitlab.com/integral-inference/dictatr/internal/meeting"
+	"gitlab.com/integral-inference/dictatr/internal/models"
+	"gitlab.com/integral-inference/dictatr/internal/overlay"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/dictatr/internal/speech"
+	"gitlab.com/integral-inference/dictatr/internal/text"
+	"gitlab.com/integral-inference/dictatr/internal/ui"
+	"gitlab.com/integral-inference/dictatr/internal/version"
 )
 
 //go:embed web
@@ -734,7 +734,7 @@ func (a *App) apiOverlayPreview(w http.ResponseWriter, r *http.Request) {
 	dark := q.Get("dark") != "0"
 	var list overlay.List
 	overlay.RenderScenario(*scenario, oc, dark, ui.Measurer{}, &list)
-	tmp, err := os.CreateTemp("", "voice-io-preview-*.png")
+	tmp, err := os.CreateTemp("", "dictatr-preview-*.png")
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err)
 		return

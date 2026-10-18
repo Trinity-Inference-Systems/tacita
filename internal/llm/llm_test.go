@@ -62,15 +62,15 @@ func TestCredentialsComeOnlyFromTheNamedVariable(t *testing.T) {
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
 	}))
 	defer srv.Close()
-	c := &Client{Endpoint: srv.URL, Model: "m", APIKeyEnv: "VOICE_IO_LLM_TEST_KEY"}
-	t.Setenv("VOICE_IO_LLM_TEST_KEY", "")
-	if _, err := c.Complete(context.Background(), Request{}); err == nil || !strings.Contains(err.Error(), "VOICE_IO_LLM_TEST_KEY") {
+	c := &Client{Endpoint: srv.URL, Model: "m", APIKeyEnv: "DICTATR_LLM_TEST_KEY"}
+	t.Setenv("DICTATR_LLM_TEST_KEY", "")
+	if _, err := c.Complete(context.Background(), Request{}); err == nil || !strings.Contains(err.Error(), "DICTATR_LLM_TEST_KEY") {
 		t.Fatalf("unset key: %v", err)
 	}
 	if auth != "" {
 		t.Fatal("request sent without the key")
 	}
-	t.Setenv("VOICE_IO_LLM_TEST_KEY", "sk-test")
+	t.Setenv("DICTATR_LLM_TEST_KEY", "sk-test")
 	if _, err := c.Complete(context.Background(), Request{}); err != nil || auth != "Bearer sk-test" {
 		t.Fatalf("auth %q (%v)", auth, err)
 	}

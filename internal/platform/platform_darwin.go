@@ -17,15 +17,15 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/insert"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/insert"
 )
 
 const pasteHint = "⌘V"
 
 func probeFocus() string {
 	var reason C.int
-	s := C.vio_focus_identity(&reason)
+	s := C.dictatr_focus_identity(&reason)
 	if s == nil {
 		return ""
 	}
@@ -36,7 +36,7 @@ func probeFocus() string {
 func pasteChord(string) string { return "cmd+v" }
 
 func pasteBlocked() (string, string) {
-	if C.vio_ax_trusted(0) == 1 {
+	if C.dictatr_ax_trusted(0) == 1 {
 		return "", ""
 	}
 	return "accessibility", "allow Accessibility to paste"
@@ -48,7 +48,7 @@ func SetMainLoopRunning(running bool) {
 	if running {
 		v = 1
 	}
-	C.vio_set_main_loop_running(v)
+	C.dictatr_set_main_loop_running(v)
 }
 
 type macBackend struct{}
@@ -67,7 +67,7 @@ func (macBackend) Paste(text, _ string, expected string, _ func() string) error 
 		ce = C.CString(expected)
 		defer C.free(unsafe.Pointer(ce))
 	}
-	switch C.vio_paste(ct, ce) {
+	switch C.dictatr_paste(ct, ce) {
 	case 0:
 		return nil
 	case 1:
@@ -85,7 +85,7 @@ func (macBackend) Paste(text, _ string, expected string, _ func() string) error 
 func (macBackend) Copy(text string) error {
 	ct := C.CString(text)
 	defer C.free(unsafe.Pointer(ct))
-	if C.vio_copy(ct) != 0 {
+	if C.dictatr_copy(ct) != 0 {
 		return errors.New("macOS clipboard rejected transcript")
 	}
 	return nil
@@ -103,7 +103,7 @@ func (macBackend) Key(chord string) error {
 	default:
 		return fmt.Errorf("unsupported macOS key chord %q", chord)
 	}
-	if C.vio_key(code) != 0 {
+	if C.dictatr_key(code) != 0 {
 		return errors.New("macOS Accessibility permission required")
 	}
 	return nil
@@ -117,8 +117,8 @@ var (
 	hotkeyActions = map[int]HotkeyAction{}
 )
 
-//export vioHotkeyEvent
-func vioHotkeyEvent(id, pressed C.int) {
+//export dictatrHotkeyEvent
+func dictatrHotkeyEvent(id, pressed C.int) {
 	hotkeyMu.Lock()
 	h, action := hotkeyHandler, hotkeyActions[int(id)]
 	hotkeyMu.Unlock()
@@ -130,7 +130,7 @@ func vioHotkeyEvent(id, pressed C.int) {
 // RegisterHotkeys installs global shortcuts (requires the AppKit loop).
 // handler receives press and release events. Failures name the shortcut.
 func RegisterHotkeys(keys config.ParsedHotkeys, handler func(HotkeyAction, bool)) error {
-	C.vio_hotkeys_clear()
+	C.dictatr_hotkeys_clear()
 	hotkeyMu.Lock()
 	hotkeyHandler = handler
 	hotkeyActions = map[int]HotkeyAction{1: ActionPush, 2: ActionToggle, 3: ActionCancel}
@@ -151,7 +151,7 @@ func RegisterHotkeys(keys config.ParsedHotkeys, handler func(HotkeyAction, bool)
 			mods |= 8
 		}
 		ck := C.CString(hk.Key)
-		rc := C.vio_hotkey_register(C.int(id), ck, C.int(mods))
+		rc := C.dictatr_hotkey_register(C.int(id), ck, C.int(mods))
 		C.free(unsafe.Pointer(ck))
 		switch {
 		case rc == -1:
@@ -176,8 +176,8 @@ const (
 
 var fnHandler func(FnEvent)
 
-//export vioFnEvent
-func vioFnEvent(kind C.int) {
+//export dictatrFnEvent
+func dictatrFnEvent(kind C.int) {
 	hotkeyMu.Lock()
 	h := fnHandler
 	hotkeyMu.Unlock()
@@ -192,21 +192,21 @@ func StartFnMonitor(handler func(FnEvent)) {
 	hotkeyMu.Lock()
 	fnHandler = handler
 	hotkeyMu.Unlock()
-	C.vio_fn_monitor_start()
+	C.dictatr_fn_monitor_start()
 }
 
 // StopFnMonitor removes the fn key monitor.
-func StopFnMonitor() { C.vio_fn_monitor_stop() }
+func StopFnMonitor() { C.dictatr_fn_monitor_stop() }
 
 // FnKeyAction reports the system "Press 🌐 key to" setting (0 = Do Nothing,
 // 1 input source, 2 emoji, 3 dictation, -1 unset).
-func FnKeyAction() int { return int(C.vio_fn_usage_type()) }
+func FnKeyAction() int { return int(C.dictatr_fn_usage_type()) }
 
 // FnSupported reports whether hold-fn dictation exists on this system.
 const FnSupported = true
 
 // UnregisterHotkeys removes every shortcut (while recording a new one).
-func UnregisterHotkeys() { C.vio_hotkeys_clear() }
+func UnregisterHotkeys() { C.dictatr_hotkeys_clear() }
 
 // HotkeysNeedRegistration reports whether shortcuts are registered by the
 // app (macOS) rather than by the desktop (GNOME).
@@ -221,23 +221,23 @@ func RegisterSound(name string, wav []byte) {
 	}
 	cn := C.CString(name)
 	defer C.free(unsafe.Pointer(cn))
-	C.vio_sound_register(cn, unsafe.Pointer(&wav[0]), C.int(len(wav)))
+	C.dictatr_sound_register(cn, unsafe.Pointer(&wav[0]), C.int(len(wav)))
 }
 
 // PlaySound plays a registered sound without blocking.
 func PlaySound(name string) {
 	cn := C.CString(name)
 	defer C.free(unsafe.Pointer(cn))
-	C.vio_sound_play(cn)
+	C.dictatr_sound_play(cn)
 }
 
 // ---- permissions ----
 
-// Permissions reports the privacy grants voice-io needs.
+// Permissions reports the privacy grants dictatr needs.
 func Permissions() []Permission {
 	mic := Permission{ID: "microphone", Title: "Microphone", Required: true,
 		Detail: "Hear your voice. Audio never leaves this Mac."}
-	switch C.vio_mic_status() {
+	switch C.dictatr_mic_status() {
 	case 3:
 		mic.State = "granted"
 	case 0:
@@ -247,7 +247,7 @@ func Permissions() []Permission {
 	}
 	ax := Permission{ID: "accessibility", Title: "Accessibility", Required: true,
 		Detail: "Paste into the app you are using and press Return when you say the end phrase."}
-	if C.vio_ax_trusted(0) == 1 {
+	if C.dictatr_ax_trusted(0) == 1 {
 		ax.State = "granted"
 	} else {
 		ax.State, ax.Action = "denied", "request"
@@ -263,18 +263,18 @@ var axPrompted atomic.Bool
 func RequestPermission(id string) error {
 	switch id {
 	case "microphone":
-		if C.vio_mic_status() == 0 {
-			C.vio_mic_request()
+		if C.dictatr_mic_status() == 0 {
+			C.dictatr_mic_request()
 			return nil
 		}
 		return OpenPermissionSettings(id)
 	case "accessibility":
-		if C.vio_ax_trusted(0) == 1 {
+		if C.dictatr_ax_trusted(0) == 1 {
 			return nil
 		}
 		if axPrompted.CompareAndSwap(false, true) {
-			// Lists Voice IO in Privacy & Security and offers to open it.
-			C.vio_ax_trusted(1)
+			// Lists Dictatr in Privacy & Security and offers to open it.
+			C.dictatr_ax_trusted(1)
 			return nil
 		}
 		return OpenPermissionSettings(id)
@@ -293,7 +293,7 @@ func OpenPermissionSettings(id string) error {
 	}
 	cu := C.CString("x-apple.systempreferences:com.apple.preference.security?" + pane)
 	defer C.free(unsafe.Pointer(cu))
-	C.vio_open_url(cu)
+	C.dictatr_open_url(cu)
 	return nil
 }
 
@@ -303,7 +303,7 @@ func OpenPermissionSettings(id string) error {
 func Reveal(path string) error {
 	cp := C.CString(path)
 	defer C.free(unsafe.Pointer(cp))
-	C.vio_reveal(cp)
+	C.dictatr_reveal(cp)
 	return nil
 }
 
@@ -311,7 +311,7 @@ func Reveal(path string) error {
 func OpenPath(path string) error {
 	cp := C.CString(path)
 	defer C.free(unsafe.Pointer(cp))
-	C.vio_open_path(cp)
+	C.dictatr_open_path(cp)
 	return nil
 }
 
@@ -319,13 +319,13 @@ func OpenPath(path string) error {
 func OpenURL(url string) error {
 	cu := C.CString(url)
 	defer C.free(unsafe.Pointer(cu))
-	C.vio_open_url(cu)
+	C.dictatr_open_url(cu)
 	return nil
 }
 
 // LoginItem reports (supported, enabled, needs approval).
 func LoginItem() (bool, bool, bool) {
-	switch C.vio_login_item_status() {
+	switch C.dictatr_login_item_status() {
 	case 1:
 		return true, true, false
 	case 2:
@@ -342,7 +342,7 @@ func SetLoginItem(enabled bool) error {
 	if enabled {
 		v = 1
 	}
-	if msg := C.vio_login_item_set(v); msg != nil {
+	if msg := C.dictatr_login_item_set(v); msg != nil {
 		defer C.free(unsafe.Pointer(msg))
 		return errors.New(C.GoString(msg))
 	}

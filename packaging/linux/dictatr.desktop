@@ -2,10 +2,10 @@
 # rewrites each Exec line to the installed binary's absolute path.
 [Desktop Entry]
 Type=Application
-Name=Voice IO
+Name=Dictatr
 Comment=Local dictation, meeting notes and collaborative drafts
-Exec=voice-io start
-Icon=voice-io
+Exec=dictatr start
+Icon=dictatr
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 StartupNotify=false
@@ -13,8 +13,8 @@ Actions=settings;quit;
 
 [Desktop Action settings]
 Name=Settings
-Exec=voice-io settings
+Exec=dictatr settings
 
 [Desktop Action quit]
-Name=Quit Voice IO
-Exec=voice-io stop
+Name=Quit Dictatr
+Exec=dictatr stop

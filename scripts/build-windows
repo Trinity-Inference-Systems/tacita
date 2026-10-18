@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build Voice IO for Windows (x64) and package it as a zip: voice-io.exe (the
-# command line), "Voice IO.exe" (the same program without a console window,
+# Build Dictatr for Windows (x64) and package it as a zip: dictatr.exe (the
+# command line), "Dictatr App.exe" (the same program without a console window,
 # for the Start menu and starting at login), the speech runtime DLLs and the
 # licenses. Cross-compiles from macOS or Linux with mingw-w64, or builds on
 # Windows in an MSYS2 MINGW64 shell.
@@ -25,31 +25,31 @@ if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
 fi
 version="$SHORT_VERSION+$commit"
 IFS=. read -r major minor patch <<<"$SHORT_VERSION"
-name="voice-io-$SHORT_VERSION-windows-x64"
+name="dictatr-$SHORT_VERSION-windows-x64"
 stage="$OUT/$name"
-syso="$ROOT/cmd/voice-io/rsrc_windows_amd64.syso"
+syso="$ROOT/cmd/dictatr/rsrc_windows_amd64.syso"
 res="$(mktemp -d)"
 trap 'rm -rf "$res" "$syso"' EXIT
 
 # Icon, manifest and version information, linked into both executables.
-cp packaging/windows/voice-io.ico "$res/"
-sed "s/__VERSION4__/$major.$minor.$patch.0/" packaging/windows/voice-io.manifest > "$res/voice-io.manifest"
+cp packaging/windows/dictatr.ico "$res/"
+sed "s/__VERSION4__/$major.$minor.$patch.0/" packaging/windows/dictatr.manifest > "$res/dictatr.manifest"
 sed -e "s/__VERSIONC__/$major,$minor,$patch,0/" -e "s/__VERSION__/$version/" \
-    packaging/windows/voice-io.rc > "$res/voice-io.rc"
-(cd "$res" && "$WINDRES" -O coff -o "$syso" voice-io.rc)
+    packaging/windows/dictatr.rc > "$res/dictatr.rc"
+(cd "$res" && "$WINDRES" -O coff -o "$syso" dictatr.rc)
 
 rm -rf "$stage" "$OUT/$name.zip"
 mkdir -p "$stage"
-ldflags="-s -w -X gitlab.com/integral-inference/voice-io/internal/version.Version=$version"
+ldflags="-s -w -X gitlab.com/integral-inference/dictatr/internal/version.Version=$version"
 export GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC
-go build -trimpath -ldflags "$ldflags" -o "$stage/voice-io.exe" ./cmd/voice-io
-go build -trimpath -ldflags "$ldflags -H windowsgui" -o "$stage/Voice IO.exe" ./cmd/voice-io
+go build -trimpath -ldflags "$ldflags" -o "$stage/dictatr.exe" ./cmd/dictatr
+go build -trimpath -ldflags "$ldflags -H windowsgui" -o "$stage/Dictatr App.exe" ./cmd/dictatr
 unset GOOS GOARCH CGO_ENABLED
 
 libs="$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-windows)/lib/x86_64-pc-windows-gnu"
 cp "$libs/sherpa-onnx-c-api.dll" "$libs/onnxruntime.dll" "$stage/"
 chmod 644 "$stage/"*.dll
-scripts/copy-licenses "$stage/voice-io.exe" "$stage/licenses"
+scripts/copy-licenses "$stage/dictatr.exe" "$stage/licenses"
 
 (cd "$OUT" && zip -qr "$name.zip" "$name")
 printf '%s\n' "$OUT/$name.zip"

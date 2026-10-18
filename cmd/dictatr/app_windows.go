@@ -12,9 +12,9 @@ import (
 )
 
 // appExe is the windowless (GUI-subsystem) build of this program that the
-// Start menu, the login item and `voice-io start` run; voice-io.exe is the
+// Start menu, the login item and `dictatr start` run; dictatr.exe is the
 // console build for the command line.
-const appExe = "Voice IO.exe"
+const appExe = "Dictatr App.exe"
 
 // launchedAsApp reports whether this is the app build started without a
 // command, as the Start menu and the login item start it.

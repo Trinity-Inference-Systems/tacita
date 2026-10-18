@@ -3,8 +3,8 @@
 package app
 
 import (
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/platform"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/platform"
 )
 
 func applyGNOME(keys config.ParsedHotkeys, executable string) error {

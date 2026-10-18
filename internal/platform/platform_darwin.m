@@ -16,7 +16,7 @@
 
 static volatile int mainLoopRunning = 0;
 
-void vio_set_main_loop_running(int running) { mainLoopRunning = running; }
+void dictatr_set_main_loop_running(int running) { mainLoopRunning = running; }
 
 static void onMain(dispatch_block_t block) {
   if ([NSThread isMainThread] || !mainLoopRunning) {
@@ -28,7 +28,7 @@ static void onMain(dispatch_block_t block) {
 
 // ---- focus ---------------------------------------------------------------
 
-char *vio_focus_identity(int *reason) {
+char *dictatr_focus_identity(int *reason) {
   *reason = 0;
   if (!AXIsProcessTrusted()) {
     *reason = 1;
@@ -72,7 +72,7 @@ static BOOL sameFocus(const char *expected) {
     return YES;
   }
   int reason = 0;
-  char *now = vio_focus_identity(&reason);
+  char *now = dictatr_focus_identity(&reason);
   BOOL same = now != NULL && strcmp(now, expected) == 0;
   free(now);
   return same;
@@ -121,7 +121,7 @@ static void postKey(CGKeyCode code, CGEventFlags flags) {
   if (src) CFRelease(src);
 }
 
-int vio_key(int chord) {
+int dictatr_key(int chord) {
   if (!AXIsProcessTrusted()) {
     return 3;
   }
@@ -145,7 +145,7 @@ int vio_key(int chord) {
 
 // ---- clipboard -----------------------------------------------------------
 
-int vio_copy(const char *text) {
+int dictatr_copy(const char *text) {
   NSString *str = [NSString stringWithUTF8String:text];
   __block int rc = 0;
   onMain(^{
@@ -158,7 +158,7 @@ int vio_copy(const char *text) {
   return rc;
 }
 
-int vio_paste(const char *text, const char *expected) {
+int dictatr_paste(const char *text, const char *expected) {
   if (!AXIsProcessTrusted()) {
     return 3;
   }
@@ -201,7 +201,7 @@ int vio_paste(const char *text, const char *expected) {
   if (!sameFocus(expected)) {
     return 1;
   }
-  vio_key(2);
+  dictatr_key(2);
   usleep(120000);
   onMain(^{
     NSPasteboard *board = [NSPasteboard generalPasteboard];
@@ -234,10 +234,10 @@ static OSStatus onHotkey(EventHandlerCallRef next, EventRef event, void *userDat
   EventHotKeyID hk;
   if (GetEventParameter(event, kEventParamDirectObject, typeEventHotKeyID, NULL, sizeof(hk), NULL,
                         &hk) != noErr ||
-      hk.signature != 'vIOh') {
+      hk.signature != 'dtrh') {
     return eventNotHandledErr;
   }
-  vioHotkeyEvent((int)hk.id, GetEventKind(event) == kEventHotKeyPressed ? 1 : 0);
+  dictatrHotkeyEvent((int)hk.id, GetEventKind(event) == kEventHotKeyPressed ? 1 : 0);
   return noErr;
 }
 
@@ -268,7 +268,7 @@ static BOOL namedKeycode(const char *key, UInt32 *code) {
   return NO;
 }
 
-int vio_hotkey_register(int id, const char *key, int mods) {
+int dictatr_hotkey_register(int id, const char *key, int mods) {
   if (id < 0 || id >= 16) {
     return -1;
   }
@@ -297,7 +297,7 @@ int vio_hotkey_register(int id, const char *key, int mods) {
       UnregisterEventHotKey(hotkeyRefs[id]);
       hotkeyRefs[id] = NULL;
     }
-    EventHotKeyID hid = {'vIOh', (UInt32)id};
+    EventHotKeyID hid = {'dtrh', (UInt32)id};
     EventHotKeyRef ref = NULL;
     OSStatus st = RegisterEventHotKey(code, carbonMods, hid, GetApplicationEventTarget(), 0, &ref);
     if (st != noErr) {
@@ -309,7 +309,7 @@ int vio_hotkey_register(int id, const char *key, int mods) {
   return rc;
 }
 
-void vio_hotkeys_clear(void) {
+void dictatr_hotkeys_clear(void) {
   onMain(^{
     for (int i = 0; i < 16; i++) {
       if (hotkeyRefs[i] != NULL) {
@@ -334,17 +334,17 @@ static void onFnEvent(NSEvent *event) {
                             NSEventModifierFlagShift)) != 0;
     if (down && !fnHeld && !others) {
       fnHeld = YES;
-      vioFnEvent(1);
+      dictatrFnEvent(1);
     } else if (!down && fnHeld) {
       fnHeld = NO;
-      vioFnEvent(0);
+      dictatrFnEvent(0);
     }
   } else if (event.type == NSEventTypeKeyDown && fnHeld) {
-    vioFnEvent(2);  // fn+key is a keyboard shortcut, not dictation
+    dictatrFnEvent(2);  // fn+key is a keyboard shortcut, not dictation
   }
 }
 
-void vio_fn_monitor_start(void) {
+void dictatr_fn_monitor_start(void) {
   onMain(^{
     if (fnGlobalMonitor != nil) {
       return;
@@ -362,7 +362,7 @@ void vio_fn_monitor_start(void) {
   });
 }
 
-void vio_fn_monitor_stop(void) {
+void dictatr_fn_monitor_stop(void) {
   onMain(^{
     if (fnGlobalMonitor != nil) {
       [NSEvent removeMonitor:fnGlobalMonitor];
@@ -376,7 +376,7 @@ void vio_fn_monitor_stop(void) {
   });
 }
 
-int vio_fn_usage_type(void) {
+int dictatr_fn_usage_type(void) {
   CFPropertyListRef value = CFPreferencesCopyAppValue(CFSTR("AppleFnUsageType"), CFSTR("com.apple.HIToolbox"));
   if (value == NULL) {
     return -1;
@@ -393,7 +393,7 @@ int vio_fn_usage_type(void) {
 
 static NSMutableDictionary<NSString *, NSSound *> *sounds;
 
-void vio_sound_register(const char *name, const void *wav, int len) {
+void dictatr_sound_register(const char *name, const void *wav, int len) {
   NSString *key = [NSString stringWithUTF8String:name];
   NSData *data = [NSData dataWithBytes:wav length:(NSUInteger)len];
   onMain(^{
@@ -407,7 +407,7 @@ void vio_sound_register(const char *name, const void *wav, int len) {
   });
 }
 
-void vio_sound_play(const char *name) {
+void dictatr_sound_play(const char *name) {
   NSString *key = [NSString stringWithUTF8String:name];
   dispatch_block_t play = ^{
     NSSound *sound = sounds[key];
@@ -425,7 +425,7 @@ void vio_sound_play(const char *name) {
 
 // ---- permissions ---------------------------------------------------------
 
-int vio_mic_status(void) {
+int dictatr_mic_status(void) {
   switch ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio]) {
     case AVAuthorizationStatusNotDetermined:
       return 0;
@@ -439,13 +439,13 @@ int vio_mic_status(void) {
   return 0;
 }
 
-void vio_mic_request(void) {
+void dictatr_mic_request(void) {
   [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio
                            completionHandler:^(BOOL granted){
                            }];
 }
 
-int vio_ax_trusted(int prompt) {
+int dictatr_ax_trusted(int prompt) {
   if (prompt) {
     NSDictionary *opts = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt : @YES};
     return AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)opts) ? 1 : 0;
@@ -453,19 +453,19 @@ int vio_ax_trusted(int prompt) {
   return AXIsProcessTrusted() ? 1 : 0;
 }
 
-void vio_open_url(const char *url) {
+void dictatr_open_url(const char *url) {
   NSURL *u = [NSURL URLWithString:[NSString stringWithUTF8String:url]];
   if (u != nil) {
     [[NSWorkspace sharedWorkspace] openURL:u];
   }
 }
 
-void vio_reveal(const char *path) {
+void dictatr_reveal(const char *path) {
   NSURL *u = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
   [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[ u ]];
 }
 
-void vio_open_path(const char *path) {
+void dictatr_open_path(const char *path) {
   [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:path]]];
 }
 
@@ -475,7 +475,7 @@ static BOOL inAppBundle(void) {
   return [[NSBundle mainBundle].bundlePath hasSuffix:@".app"] && [NSBundle mainBundle].bundleIdentifier != nil;
 }
 
-int vio_login_item_status(void) {
+int dictatr_login_item_status(void) {
   if (@available(macOS 13.0, *)) {
     if (!inAppBundle()) {
       return -1;
@@ -492,10 +492,10 @@ int vio_login_item_status(void) {
   return -1;
 }
 
-char *vio_login_item_set(int enabled) {
+char *dictatr_login_item_set(int enabled) {
   if (@available(macOS 13.0, *)) {
     if (!inAppBundle()) {
-      return strdup("Start at login needs the installed Voice IO app");
+      return strdup("Start at login needs the installed Dictatr app");
     }
     NSError *error = nil;
     BOOL ok = enabled ? [[SMAppService mainAppService] registerAndReturnError:&error]

@@ -1,10 +1,10 @@
-// Package paths resolves voice-io's per-user files.
+// Package paths resolves dictatr's per-user files.
 //
-// Config lives at $VOICE_IO_CONFIG, else $XDG_CONFIG_HOME/voice-io/config.toml
-// (default ~/.config/voice-io/config.toml) on macOS and Linux and
-// %APPDATA%\voice-io\config.toml on Windows. Data (models, recovery,
-// meetings, history) lives in ~/Library/Application Support/voice-io on
-// macOS, $XDG_DATA_HOME/voice-io on Linux and %LOCALAPPDATA%\voice-io on
+// Config lives at $DICTATR_CONFIG, else $XDG_CONFIG_HOME/dictatr/config.toml
+// (default ~/.config/dictatr/config.toml) on macOS and Linux and
+// %APPDATA%\dictatr\config.toml on Windows. Data (models, recovery,
+// meetings, history) lives in ~/Library/Application Support/dictatr on
+// macOS, $XDG_DATA_HOME/dictatr on Linux and %LOCALAPPDATA%\dictatr on
 // Windows. Nothing here creates files.
 package paths
 
@@ -14,7 +14,7 @@ import (
 	"runtime"
 )
 
-const appDir = "voice-io"
+const appDir = "dictatr"
 
 func home() string {
 	if h, err := os.UserHomeDir(); err == nil && h != "" {
@@ -40,7 +40,7 @@ func localAppData() string {
 
 // ConfigFile is the user config.toml path.
 func ConfigFile() string {
-	if v := os.Getenv("VOICE_IO_CONFIG"); v != "" {
+	if v := os.Getenv("DICTATR_CONFIG"); v != "" {
 		if abs, err := filepath.Abs(v); err == nil {
 			return abs
 		}
@@ -92,7 +92,7 @@ func CacheDir() string {
 	return filepath.Join(xdg("XDG_CACHE_HOME", ".cache"), appDir)
 }
 
-// LogDir holds voice-io.log.
+// LogDir holds dictatr.log.
 func LogDir() string {
 	switch runtime.GOOS {
 	case "darwin":
@@ -103,8 +103,8 @@ func LogDir() string {
 	return filepath.Join(xdg("XDG_STATE_HOME", filepath.Join(".local", "state")), appDir)
 }
 
-// LogFile is the daemon log written by `voice-io start`.
-func LogFile() string { return filepath.Join(LogDir(), "voice-io.log") }
+// LogFile is the daemon log written by `dictatr start`.
+func LogFile() string { return filepath.Join(LogDir(), "dictatr.log") }
 
 // RuntimeDir holds the control socket and instance lock.
 func RuntimeDir() string {
@@ -123,7 +123,7 @@ func SocketPath() string {
 	if len(p) < 100 {
 		return p
 	}
-	return filepath.Join(os.TempDir(), "voice-io-"+uidString(), "control.sock")
+	return filepath.Join(os.TempDir(), "dictatr-"+uidString(), "control.sock")
 }
 
 // LockPath guards against a second daemon instance.

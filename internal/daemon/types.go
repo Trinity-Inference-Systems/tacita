@@ -1,7 +1,7 @@
 package daemon
 
 import (
-	"gitlab.com/integral-inference/voice-io/internal/insert"
+	"gitlab.com/integral-inference/dictatr/internal/insert"
 )
 
 // State is the capture state.

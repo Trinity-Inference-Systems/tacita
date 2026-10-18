@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build "Voice IO.app": the voice-io binary, the speech runtime libraries it
+# Build "Dictatr.app": the dictatr binary, the speech runtime libraries it
 # links, the icon and Info.plist. Signs with the first Developer ID
 # Application identity in the keychain (override with CODESIGN_IDENTITY;
 # "-" signs ad hoc). Never launches the app.
@@ -8,7 +8,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/build}"
-APP="$OUT/Voice IO.app"
+APP="$OUT/Dictatr.app"
 SHORT_VERSION="${SHORT_VERSION:-2.0.0}"
 cd "$ROOT"
 
@@ -33,21 +33,21 @@ libs="$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-macos)/lib/$tr
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
 CGO_ENABLED=1 go build -trimpath \
-    -ldflags "-s -w -X gitlab.com/integral-inference/voice-io/internal/version.Version=$version" \
-    -o "$APP/Contents/MacOS/voice-io" ./cmd/voice-io
+    -ldflags "-s -w -X gitlab.com/integral-inference/dictatr/internal/version.Version=$version" \
+    -o "$APP/Contents/MacOS/dictatr" ./cmd/dictatr
 cp "$libs/libsherpa-onnx-c-api.dylib" "$libs/libonnxruntime.dylib" "$APP/Contents/Frameworks/"
 chmod 644 "$APP/Contents/Frameworks/"*.dylib
 
 # Load the bundled libraries only: drop the module-cache search paths.
 while read -r rpath; do
-    install_name_tool -delete_rpath "$rpath" "$APP/Contents/MacOS/voice-io"
-done < <(otool -l "$APP/Contents/MacOS/voice-io" | awk '/cmd LC_RPATH/ {getline; getline; print $2}')
-install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/voice-io"
+    install_name_tool -delete_rpath "$rpath" "$APP/Contents/MacOS/dictatr"
+done < <(otool -l "$APP/Contents/MacOS/dictatr" | awk '/cmd LC_RPATH/ {getline; getline; print $2}')
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/dictatr"
 
 sed -e "s/__SHORT_VERSION__/$SHORT_VERSION/" -e "s/__BUILD__/$build/" \
     packaging/macos/Info.plist > "$APP/Contents/Info.plist"
-cp packaging/macos/VoiceIO.icns "$APP/Contents/Resources/"
-scripts/copy-licenses "$APP/Contents/MacOS/voice-io" "$APP/Contents/Resources/Licenses"
+cp packaging/macos/Dictatr.icns "$APP/Contents/Resources/"
+scripts/copy-licenses "$APP/Contents/MacOS/dictatr" "$APP/Contents/Resources/Licenses"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 identity="${CODESIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null |

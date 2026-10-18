@@ -1,5 +1,5 @@
 // Package app wires the daemon, native UI, control socket, shortcuts and
-// the Settings server into the running voice-io application.
+// the Settings server into the running dictatr application.
 package app
 
 import (
@@ -18,18 +18,18 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/control"
-	"gitlab.com/integral-inference/voice-io/internal/daemon"
-	"gitlab.com/integral-inference/voice-io/internal/history"
-	"gitlab.com/integral-inference/voice-io/internal/insert"
-	"gitlab.com/integral-inference/voice-io/internal/overlay"
-	"gitlab.com/integral-inference/voice-io/internal/paths"
-	"gitlab.com/integral-inference/voice-io/internal/platform"
-	"gitlab.com/integral-inference/voice-io/internal/recovery"
-	"gitlab.com/integral-inference/voice-io/internal/ui"
-	"gitlab.com/integral-inference/voice-io/internal/version"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/control"
+	"gitlab.com/integral-inference/dictatr/internal/daemon"
+	"gitlab.com/integral-inference/dictatr/internal/history"
+	"gitlab.com/integral-inference/dictatr/internal/insert"
+	"gitlab.com/integral-inference/dictatr/internal/overlay"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/dictatr/internal/recovery"
+	"gitlab.com/integral-inference/dictatr/internal/ui"
+	"gitlab.com/integral-inference/dictatr/internal/version"
 )
 
 // Options configures one run of the app.
@@ -365,7 +365,7 @@ func (a *App) statusChanged() {
 	a.events.publish(Event{Type: "status", Data: st})
 }
 
-// StatusInfo is the full status shown in Settings and `voice-io status`.
+// StatusInfo is the full status shown in Settings and `dictatr status`.
 type StatusInfo struct {
 	Daemon   daemon.Status         `json:"daemon"`
 	Issues   []daemon.Issue        `json:"issues"`
@@ -511,7 +511,7 @@ func exists(p string) bool {
 func (a *App) executable() string {
 	exe, err := os.Executable()
 	if err != nil {
-		return "voice-io"
+		return "dictatr"
 	}
 	if r, err := filepath.EvalSymlinks(exe); err == nil {
 		return r

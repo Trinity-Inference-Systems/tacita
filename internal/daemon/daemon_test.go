@@ -13,13 +13,13 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/history"
-	"gitlab.com/integral-inference/voice-io/internal/insert"
-	"gitlab.com/integral-inference/voice-io/internal/meeting"
-	"gitlab.com/integral-inference/voice-io/internal/paths"
-	"gitlab.com/integral-inference/voice-io/internal/recovery"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/history"
+	"gitlab.com/integral-inference/dictatr/internal/insert"
+	"gitlab.com/integral-inference/dictatr/internal/meeting"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/recovery"
 )
 
 // ---- fakes ------------------------------------------------------------------
@@ -341,7 +341,7 @@ func newHarness(t *testing.T, mutate func(*config.Config)) *harness {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("XDG_DATA_HOME", "")
-	t.Setenv("VOICE_IO_CONFIG", "")
+	t.Setenv("DICTATR_CONFIG", "")
 	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
 	t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local"))
 	cfg := config.Default()
@@ -644,7 +644,7 @@ func TestSessionCeilingWarnsOnceThenFinishesWithOnePaste(t *testing.T) {
 	if got := h.ins.all(); len(got) != 1 || got[0].text != "captured words" {
 		t.Fatalf("pastes %+v", got)
 	}
-	spills, _ := filepath.Glob(filepath.Join(h.rec.Dir, "voice-io-pcm-*"))
+	spills, _ := filepath.Glob(filepath.Join(h.rec.Dir, "dictatr-pcm-*"))
 	if len(spills) != 0 {
 		t.Errorf("spill directories left: %v", spills)
 	}

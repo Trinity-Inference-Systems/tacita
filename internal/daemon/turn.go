@@ -1,6 +1,6 @@
 package daemon
 
-import "gitlab.com/integral-inference/voice-io/internal/audio"
+import "gitlab.com/integral-inference/dictatr/internal/audio"
 
 // Turn accumulates one utterance's audio. It opens empty at the trigger;
 // until speech starts only a short onset ring is retained, then frames

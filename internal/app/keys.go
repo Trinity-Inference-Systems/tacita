@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/platform"
+	"gitlab.com/integral-inference/dictatr/internal/platform"
 )
 
 // holdThreshold separates a held start shortcut (hold to talk) from a tap.

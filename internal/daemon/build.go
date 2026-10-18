@@ -3,10 +3,10 @@ package daemon
 import (
 	"fmt"
 
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/llm"
-	"gitlab.com/integral-inference/voice-io/internal/meeting"
-	"gitlab.com/integral-inference/voice-io/internal/speech"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/llm"
+	"gitlab.com/integral-inference/dictatr/internal/meeting"
+	"gitlab.com/integral-inference/dictatr/internal/speech"
 )
 
 // NewEngines bundles engines with a release function.

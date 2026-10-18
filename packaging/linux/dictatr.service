@@ -1,14 +1,14 @@
 # Template: installed (never enabled) by `scripts/install --desktop`.
-# Enable after models and audio work: systemctl --user enable --now voice-io
+# Enable after models and audio work: systemctl --user enable --now dictatr
 # The unit needs the desktop session's variables (GNOME normally exports them):
 #   systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP DBUS_SESSION_BUS_ADDRESS
 [Unit]
-Description=Voice IO dictation
+Description=Dictatr dictation
 After=graphical-session.target
 PartOf=graphical-session.target
 
 [Service]
-ExecStart=%h/.local/bin/voice-io run
+ExecStart=%h/.local/bin/dictatr run
 Restart=on-failure
 RestartSec=3
 

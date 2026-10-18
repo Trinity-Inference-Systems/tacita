@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/image/vector"
 
-	"gitlab.com/integral-inference/voice-io/internal/overlay"
+	"gitlab.com/integral-inference/dictatr/internal/overlay"
 )
 
 // Renderer replays display lists onto an RGBA canvas. It keeps scratch

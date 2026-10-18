@@ -8,7 +8,7 @@
 //   - commit: finalized text awaiting insertion; dropped after a paste.
 //   - failed: finalized text that could not be pasted (optionally with audio).
 //
-// Recovery is explicit (`voice-io recover`, Settings, menu). Entries expire
+// Recovery is explicit (`dictatr recover`, Settings, menu). Entries expire
 // after the TTL.
 package recovery
 
@@ -23,8 +23,8 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
-	"gitlab.com/integral-inference/voice-io/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 // Entry is one saved transcript.
@@ -252,5 +252,5 @@ func (s *Store) Prune() {
 
 // SpillDir returns a fresh private directory for queued turn audio.
 func (s *Store) SpillDir() (string, error) {
-	return os.MkdirTemp(s.Dir, "voice-io-pcm-")
+	return os.MkdirTemp(s.Dir, "dictatr-pcm-")
 }

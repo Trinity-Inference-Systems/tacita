@@ -9,9 +9,9 @@
 static const NSTimeInterval kFrame = 1.0 / 60.0;
 static const NSTimeInterval kPointerPoll = 1.0 / 20.0;
 
-@interface VIOPanel : NSPanel
+@interface DictatrPanel : NSPanel
 @end
-@implementation VIOPanel
+@implementation DictatrPanel
 - (BOOL)canBecomeKeyWindow {
   return NO;
 }
@@ -20,12 +20,12 @@ static const NSTimeInterval kPointerPoll = 1.0 / 20.0;
 }
 @end
 
-@interface VIOOverlayView : NSView
+@interface DictatrOverlayView : NSView
 @end
 
-@interface VIODragStrip : NSView
+@interface DictatrDragStrip : NSView
 @end
-@implementation VIODragStrip
+@implementation DictatrDragStrip
 - (BOOL)mouseDownCanMoveWindow {
   return YES;
 }
@@ -34,10 +34,10 @@ static const NSTimeInterval kPointerPoll = 1.0 / 20.0;
 }
 @end
 
-@interface VIOController
+@interface DictatrController
     : NSObject <NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate>
-@property(strong) VIOPanel *panel;
-@property(strong) VIOOverlayView *view;
+@property(strong) DictatrPanel *panel;
+@property(strong) DictatrOverlayView *view;
 @property(strong) NSTimer *frameTimer;
 @property(strong) NSTimer *pointerTimer;
 @property(strong) NSStatusItem *statusItem;
@@ -55,16 +55,16 @@ static const NSTimeInterval kPointerPoll = 1.0 / 20.0;
 @property double screenHeight;
 - (void)setup;
 - (void)buildPanel;
-- (void)afterPaint:(vio_frame_info)info;
+- (void)afterPaint:(dictatr_frame_info)info;
 - (void)requestFrame;
 - (void)setStatus:(NSString *)state;
 - (void)showMenu:(const char *)json at:(NSPoint)point;
 - (void)openSettings:(NSString *)url token:(NSString *)token;
 @end
 
-static VIOController *controller;
+static DictatrController *controller;
 
-@implementation VIOOverlayView
+@implementation DictatrOverlayView
 - (BOOL)isFlipped {
   return YES;
 }
@@ -80,8 +80,8 @@ static VIOController *controller;
 - (void)drawRect:(NSRect)dirty {
   CGContextRef ctx = NSGraphicsContext.currentContext.CGContext;
   CGContextClearRect(ctx, self.bounds);
-  vio_frame_info info = {0};
-  vioOverlayPaint(ctx, self.window.backingScaleFactor, &info);
+  dictatr_frame_info info = {0};
+  dictatrOverlayPaint(ctx, self.window.backingScaleFactor, &info);
   [controller afterPaint:info];
 }
 - (NSPoint)local:(NSEvent *)event {
@@ -90,19 +90,19 @@ static VIOController *controller;
 // Screen y grows upward in AppKit; drags report it downward-positive.
 - (void)mouseDown:(NSEvent *)event {
   NSPoint p = [self local:event];
-  vioOverlayMouse(0, p.x, p.y, -NSEvent.mouseLocation.y, 0);
+  dictatrOverlayMouse(0, p.x, p.y, -NSEvent.mouseLocation.y, 0);
 }
 - (void)mouseDragged:(NSEvent *)event {
   NSPoint p = [self local:event];
-  vioOverlayMouse(1, p.x, p.y, -NSEvent.mouseLocation.y, 0);
+  dictatrOverlayMouse(1, p.x, p.y, -NSEvent.mouseLocation.y, 0);
 }
 - (void)mouseUp:(NSEvent *)event {
   NSPoint p = [self local:event];
-  vioOverlayMouse(2, p.x, p.y, -NSEvent.mouseLocation.y, 0);
+  dictatrOverlayMouse(2, p.x, p.y, -NSEvent.mouseLocation.y, 0);
 }
 - (void)rightMouseDown:(NSEvent *)event {
   NSPoint p = [self local:event];
-  vioOverlayMouse(0, p.x, p.y, -NSEvent.mouseLocation.y, 1);
+  dictatrOverlayMouse(0, p.x, p.y, -NSEvent.mouseLocation.y, 1);
 }
 @end
 
@@ -148,7 +148,7 @@ static NSString *jsonString(NSString *s) {
   return [wrapped substringWithRange:NSMakeRange(1, wrapped.length - 2)];
 }
 
-@implementation VIOController
+@implementation DictatrController
 
 - (void)setup {
   NSApp.delegate = self;
@@ -159,8 +159,8 @@ static NSString *jsonString(NSString *s) {
   if (self.showStatus) {
     self.statusItem = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
     self.statusItem.button.image = statusImage(@"idle");
-    self.statusItem.button.toolTip = @"Voice IO";
-    self.statusMenu = [[NSMenu alloc] initWithTitle:@"Voice IO"];
+    self.statusItem.button.toolTip = @"Dictatr";
+    self.statusMenu = [[NSMenu alloc] initWithTitle:@"Dictatr"];
     self.statusMenu.delegate = self;
     self.statusMenu.autoenablesItems = NO;
     self.statusItem.menu = self.statusMenu;
@@ -171,13 +171,13 @@ static NSString *jsonString(NSString *s) {
                                            selector:@selector(screensChanged:)
                                                name:NSApplicationDidChangeScreenParametersNotification
                                              object:nil];
-  vioAppearance(isDarkAppearance() ? 1 : 0);
+  dictatrAppearance(isDarkAppearance() ? 1 : 0);
 }
 
 - (void)buildMainMenu {
   NSMenu *main = [[NSMenu alloc] init];
-  NSMenuItem *appItem = [main addItemWithTitle:@"Voice IO" action:nil keyEquivalent:@""];
-  NSMenu *appMenu = [[NSMenu alloc] initWithTitle:@"Voice IO"];
+  NSMenuItem *appItem = [main addItemWithTitle:@"Dictatr" action:nil keyEquivalent:@""];
+  NSMenu *appMenu = [[NSMenu alloc] initWithTitle:@"Dictatr"];
   [appMenu addItemWithTitle:@"Close Window" action:@selector(performClose:) keyEquivalent:@"w"];
   appItem.submenu = appMenu;
   NSMenuItem *editItem = [main addItemWithTitle:@"Edit" action:nil keyEquivalent:@""];
@@ -196,7 +196,7 @@ static NSString *jsonString(NSString *s) {
 
 - (void)buildPanel {
   NSRect rect = NSMakeRect(0, 0, self.canvas.width, self.canvas.height);
-  self.panel = [[VIOPanel alloc] initWithContentRect:rect
+  self.panel = [[DictatrPanel alloc] initWithContentRect:rect
                                            styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
                                              backing:NSBackingStoreBuffered
                                                defer:NO];
@@ -211,9 +211,9 @@ static NSString *jsonString(NSString *s) {
   self.panel.hasShadow = NO;
   self.panel.ignoresMouseEvents = YES;
   self.panel.acceptsMouseMovedEvents = YES;
-  self.view = [[VIOOverlayView alloc] initWithFrame:rect];
+  self.view = [[DictatrOverlayView alloc] initWithFrame:rect];
   self.panel.contentView = self.view;
-  [self placeWithInfo:(vio_frame_info){0}];
+  [self placeWithInfo:(dictatr_frame_info){0}];
   [self.panel orderFrontRegardless];
   self.pointerTimer = [NSTimer timerWithTimeInterval:kPointerPoll
                                               target:self
@@ -231,7 +231,7 @@ static NSString *jsonString(NSString *s) {
   return NSScreen.mainScreen;
 }
 
-- (void)placeWithInfo:(vio_frame_info)info {
+- (void)placeWithInfo:(dictatr_frame_info)info {
   if (info.active && !self.wasActive) {
     self.activeScreen = [self screenWithMouse];
   }
@@ -244,7 +244,7 @@ static NSString *jsonString(NSString *s) {
   NSRect vis = screen.visibleFrame;
   if (vis.size.height != self.screenHeight) {
     self.screenHeight = vis.size.height;
-    vioScreenHeight(vis.size.height);
+    dictatrScreenHeight(vis.size.height);
   }
   // Dock on the right edge, vertically centred plus the dragged offset.
   CGFloat x = NSMaxX(vis) - self.canvas.width;
@@ -256,7 +256,7 @@ static NSString *jsonString(NSString *s) {
   }
 }
 
-- (void)afterPaint:(vio_frame_info)info {
+- (void)afterPaint:(dictatr_frame_info)info {
   [self placeWithInfo:info];
   if (!info.animating && self.frameTimer != nil) {
     [self.frameTimer invalidate];
@@ -290,7 +290,7 @@ static NSString *jsonString(NSString *s) {
   self.pointerInside = inside;
   double x = m.x - f.origin.x;
   double y = f.size.height - (m.y - f.origin.y);
-  int hit = vioOverlayPointer(x, y, inside ? 1 : 0);
+  int hit = dictatrOverlayPointer(x, y, inside ? 1 : 0);
   BOOL ignore = hit == 0;
   if (self.panel.ignoresMouseEvents != ignore) {
     self.panel.ignoresMouseEvents = ignore;
@@ -306,7 +306,7 @@ static NSString *jsonString(NSString *s) {
                       ofObject:(id)object
                         change:(NSDictionary *)change
                        context:(void *)context {
-  vioAppearance(isDarkAppearance() ? 1 : 0);
+  dictatrAppearance(isDarkAppearance() ? 1 : 0);
   [self requestFrame];
 }
 
@@ -328,7 +328,7 @@ static NSString *jsonString(NSString *s) {
 
 - (void)menuNeedsUpdate:(NSMenu *)menu {
   if (menu != self.statusMenu) return;
-  char *json = vioStatusMenuJSON();
+  char *json = dictatrStatusMenuJSON();
   [self fill:menu json:json];
   free(json);
 }
@@ -392,11 +392,11 @@ static NSString *jsonString(NSString *s) {
 - (void)menuItemClicked:(NSMenuItem *)item {
   NSString *action = item.representedObject;
   if (![action isKindOfClass:NSString.class]) return;
-  vioMenuAction((char *)action.UTF8String);
+  dictatrMenuAction((char *)action.UTF8String);
 }
 
 - (void)showMenu:(const char *)json at:(NSPoint)point {
-  NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Voice IO"];
+  NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Dictatr"];
   [self fill:menu json:json];
   [menu popUpMenuPositioningItem:nil atLocation:point inView:self.view];
 }
@@ -407,7 +407,7 @@ static NSString *jsonString(NSString *s) {
   if (self.settingsWindow == nil) {
     WKWebViewConfiguration *cfg = [[WKWebViewConfiguration alloc] init];
     NSString *js = [NSString
-        stringWithFormat:@"window.__VOICEIO__ = {token: %@, platform: 'darwin', native: true};", jsonString(token)];
+        stringWithFormat:@"window.__DICTATR__ = {token: %@, platform: 'darwin', native: true};", jsonString(token)];
     WKUserScript *script = [[WKUserScript alloc] initWithSource:js
                                                   injectionTime:WKUserScriptInjectionTimeAtDocumentStart
                                                forMainFrameOnly:YES];
@@ -423,7 +423,7 @@ static NSString *jsonString(NSString *s) {
                             NSWindowStyleMaskResizable | NSWindowStyleMaskFullSizeContentView
                     backing:NSBackingStoreBuffered
                       defer:NO];
-    self.settingsWindow.title = @"Voice IO Settings";
+    self.settingsWindow.title = @"Dictatr Settings";
     self.settingsWindow.titlebarAppearsTransparent = YES;
     self.settingsWindow.titleVisibility = NSWindowTitleHidden;
     self.settingsWindow.minSize = NSMakeSize(780, 540);
@@ -433,12 +433,12 @@ static NSString *jsonString(NSString *s) {
     container.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [container addSubview:self.web];
     // A transparent strip keeps the hidden title bar draggable over the page.
-    VIODragStrip *strip = [[VIODragStrip alloc] initWithFrame:NSMakeRect(80, rect.size.height - 28, rect.size.width - 80, 28)];
+    DictatrDragStrip *strip = [[DictatrDragStrip alloc] initWithFrame:NSMakeRect(80, rect.size.height - 28, rect.size.width - 80, 28)];
     strip.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
     [container addSubview:strip];
     self.settingsWindow.contentView = container;
     [self.settingsWindow center];
-    [self.settingsWindow setFrameAutosaveName:@"VoiceIOSettings"];
+    [self.settingsWindow setFrameAutosaveName:@"DictatrSettings"];
     [self.web loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
   }
   if (@available(macOS 14.0, *)) {
@@ -453,7 +453,7 @@ static NSString *jsonString(NSString *s) {
   if (note.object == self.settingsWindow) {
     self.settingsWindow = nil;
     self.web = nil;
-    vioSettingsClosed();
+    dictatrSettingsClosed();
   }
 }
 
@@ -485,23 +485,23 @@ static NSString *jsonString(NSString *s) {
 // ---- lifecycle -------------------------------------------------------------
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
-  vioTerminateRequested();
+  dictatrTerminateRequested();
   return NSTerminateLater;
 }
 
 @end
 
-void vio_ui_run(int overlay_w, int overlay_h, int show_overlay, int show_status) {
+void dictatr_ui_run(int overlay_w, int overlay_h, int show_overlay, int show_status) {
   @autoreleasepool {
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
-    controller = [[VIOController alloc] init];
+    controller = [[DictatrController alloc] init];
     controller.canvas = NSMakeSize(overlay_w, overlay_h);
     controller.overlayEnabled = show_overlay != 0;
     controller.showStatus = show_status != 0;
     [controller setup];
     dispatch_async(dispatch_get_main_queue(), ^{
-      vioUIReady();
+      dictatrUIReady();
     });
     [NSApp run];
   }
@@ -515,7 +515,7 @@ static void onMainAsync(dispatch_block_t block) {
   }
 }
 
-void vio_ui_quit(void) {
+void dictatr_ui_quit(void) {
   onMainAsync(^{
     [NSApp stop:nil];
     NSEvent *wake = [NSEvent otherEventWithType:NSEventTypeApplicationDefined
@@ -531,19 +531,19 @@ void vio_ui_quit(void) {
   });
 }
 
-void vio_ui_reply_terminate(void) {
+void dictatr_ui_reply_terminate(void) {
   onMainAsync(^{
     [NSApp replyToApplicationShouldTerminate:YES];
   });
 }
 
-void vio_ui_request_frame(void) {
+void dictatr_ui_request_frame(void) {
   onMainAsync(^{
     [controller requestFrame];
   });
 }
 
-void vio_ui_set_overlay_enabled(int enabled) {
+void dictatr_ui_set_overlay_enabled(int enabled) {
   onMainAsync(^{
     if (enabled && controller.panel == nil) {
       controller.overlayEnabled = YES;
@@ -559,14 +559,14 @@ void vio_ui_set_overlay_enabled(int enabled) {
   });
 }
 
-void vio_ui_set_status(const char *state) {
+void dictatr_ui_set_status(const char *state) {
   NSString *s = [NSString stringWithUTF8String:state];
   onMainAsync(^{
     [controller setStatus:s];
   });
 }
 
-void vio_ui_show_menu(const char *json, double x, double y) {
+void dictatr_ui_show_menu(const char *json, double x, double y) {
   NSString *copy = [NSString stringWithUTF8String:json];
   dispatch_async(dispatch_get_main_queue(), ^{
     if (controller.view == nil) return;
@@ -574,7 +574,7 @@ void vio_ui_show_menu(const char *json, double x, double y) {
   });
 }
 
-void vio_ui_open_settings(const char *url, const char *token) {
+void dictatr_ui_open_settings(const char *url, const char *token) {
   NSString *u = [NSString stringWithUTF8String:url];
   NSString *t = [NSString stringWithUTF8String:token];
   onMainAsync(^{

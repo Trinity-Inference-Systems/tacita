@@ -6,10 +6,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"gitlab.com/integral-inference/voice-io/internal/app"
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/overlay"
-	"gitlab.com/integral-inference/voice-io/internal/ui"
+	"gitlab.com/integral-inference/dictatr/internal/app"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/overlay"
+	"gitlab.com/integral-inference/dictatr/internal/ui"
 )
 
 // cmdRenderOverlay renders every overlay state to PNG files without opening

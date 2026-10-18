@@ -13,8 +13,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
-	"gitlab.com/integral-inference/voice-io/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 // Recorder streams one session to disk so memory stays bounded to one block.

@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/insert"
-	"gitlab.com/integral-inference/voice-io/internal/llm"
-	"gitlab.com/integral-inference/voice-io/internal/meeting"
-	"gitlab.com/integral-inference/voice-io/internal/text"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/insert"
+	"gitlab.com/integral-inference/dictatr/internal/llm"
+	"gitlab.com/integral-inference/dictatr/internal/meeting"
+	"gitlab.com/integral-inference/dictatr/internal/text"
 )
 
 func stripLeading(t, phrase string) string { return text.StripLeadingPhrase(t, phrase) }

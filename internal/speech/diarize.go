@@ -37,7 +37,7 @@ type Diarizer struct {
 func NewDiarizer(segmentation, embedding string, threads int) (*Diarizer, error) {
 	for _, p := range []string{segmentation, embedding} {
 		if info, err := os.Stat(p); err != nil || !info.Mode().IsRegular() {
-			return nil, errors.New("speaker models missing; run voice-io models install --meeting")
+			return nil, errors.New("speaker models missing; run dictatr models install --meeting")
 		}
 	}
 	cfg := so.OfflineSpeakerDiarizationConfig{
@@ -63,8 +63,8 @@ func (d *Diarizer) impl() unsafe.Pointer {
 	return *(*unsafe.Pointer)(unsafe.Pointer(d.sd))
 }
 
-//export vioDiarizeProgress
-func vioDiarizeProgress(done, total C.int32_t, arg unsafe.Pointer) C.int32_t {
+//export dictatrDiarizeProgress
+func dictatrDiarizeProgress(done, total C.int32_t, arg unsafe.Pointer) C.int32_t {
 	_, _ = done, total
 	cancelled := cgo.Handle(uintptr(arg)).Value().(func() bool)
 	if cancelled() {
@@ -84,13 +84,13 @@ func (d *Diarizer) Process(samples []float32, cancelled func() bool) ([]Region, 
 	}
 	h := cgo.NewHandle(cancelled)
 	defer h.Delete()
-	var segs *C.vio_segment
+	var segs *C.dictatr_segment
 	var count C.int32_t
-	rc := C.vio_diarize(d.impl(), (*C.float)(unsafe.Pointer(&samples[0])), C.int32_t(len(samples)),
+	rc := C.dictatr_diarize(d.impl(), (*C.float)(unsafe.Pointer(&samples[0])), C.int32_t(len(samples)),
 		C.uintptr_t(h), &segs, &count)
 	if cancelled() {
 		if segs != nil {
-			C.vio_free_segments(segs)
+			C.dictatr_free_segments(segs)
 		}
 		return nil, ErrCancelled
 	}
@@ -100,7 +100,7 @@ func (d *Diarizer) Process(samples []float32, cancelled func() bool) ([]Region, 
 	if segs == nil || count == 0 {
 		return nil, nil
 	}
-	defer C.vio_free_segments(segs)
+	defer C.dictatr_free_segments(segs)
 	raw := unsafe.Slice(segs, int(count))
 	out := make([]Region, len(raw))
 	for i, s := range raw {

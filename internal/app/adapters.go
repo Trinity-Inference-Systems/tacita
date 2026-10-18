@@ -4,10 +4,10 @@ import (
 	"log"
 	"sync"
 
-	"gitlab.com/integral-inference/voice-io/internal/daemon"
-	"gitlab.com/integral-inference/voice-io/internal/overlay"
-	"gitlab.com/integral-inference/voice-io/internal/platform"
-	"gitlab.com/integral-inference/voice-io/internal/sound"
+	"gitlab.com/integral-inference/dictatr/internal/daemon"
+	"gitlab.com/integral-inference/dictatr/internal/overlay"
+	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/dictatr/internal/sound"
 )
 
 // overlaySink forwards daemon presentation events to the overlay model and

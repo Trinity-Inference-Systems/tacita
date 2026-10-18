@@ -1,4 +1,4 @@
-// Package speech wraps the sherpa-onnx engines voice-io uses: Silero VAD,
+// Package speech wraps the sherpa-onnx engines dictatr uses: Silero VAD,
 // the wake/end keyword spotter, the streaming preview recognizer, the
 // authoritative offline Parakeet recognizer and offline speaker diarization.
 package speech
@@ -24,7 +24,7 @@ func requireFiles(dir string, names ...string) error {
 		}
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("model files missing in %s: %s; run voice-io models install",
+		return fmt.Errorf("model files missing in %s: %s; run dictatr models install",
 			dir, strings.Join(missing, ", "))
 	}
 	return nil
@@ -49,7 +49,7 @@ const vadWindow = 512
 // NewVAD loads the detector.
 func NewVAD(c VADConfig) (*VAD, error) {
 	if info, err := os.Stat(c.Model); err != nil || info.Size() == 0 {
-		return nil, fmt.Errorf("VAD model not found: %s; run voice-io models install", c.Model)
+		return nil, fmt.Errorf("VAD model not found: %s; run dictatr models install", c.Model)
 	}
 	cfg := so.VadModelConfig{
 		SileroVad: so.SileroVadModelConfig{

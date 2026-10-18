@@ -5,17 +5,17 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Voice IO</string>
+	<string>Dictatr</string>
 	<key>CFBundleExecutable</key>
-	<string>voice-io</string>
+	<string>dictatr</string>
 	<key>CFBundleIconFile</key>
-	<string>VoiceIO</string>
+	<string>Dictatr</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.integralinference.voiceio</string>
+	<string>com.integralinference.dictatr</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Voice IO</string>
+	<string>Dictatr</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -31,7 +31,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Voice IO turns your speech into text. Audio is processed on this Mac and never leaves it.</string>
+	<string>Dictatr turns your speech into text. Audio is processed on this Mac and never leaves it.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

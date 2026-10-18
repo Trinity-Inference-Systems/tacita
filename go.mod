@@ -1,4 +1,4 @@
-module gitlab.com/integral-inference/voice-io
+module gitlab.com/integral-inference/dictatr
 
 go 1.24.0
 

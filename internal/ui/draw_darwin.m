@@ -6,7 +6,7 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 #include "ui_darwin.h"
-#include "vio_draw.h"
+#include "dictatr_draw.h"
 
 static NSFontWeight fontWeight(uint8_t w) {
   switch (w) {
@@ -25,9 +25,9 @@ static NSFont *fontFor(float size, uint8_t weight, BOOL mono) {
               : [NSFont systemFontOfSize:size weight:fontWeight(weight)];
 }
 
-unsigned long vio_op_off_offset(void) { return (unsigned long)offsetof(vio_op, off); }
+unsigned long dictatr_op_off_offset(void) { return (unsigned long)offsetof(dictatr_op, off); }
 
-double vio_measure_text(const char *text, int len, float size, int weight, int mono) {
+double dictatr_measure_text(const char *text, int len, float size, int weight, int mono) {
   @autoreleasepool {
     NSString *s = [[NSString alloc] initWithBytes:text length:(NSUInteger)len encoding:NSUTF8StringEncoding];
     if (s == nil) return 0;
@@ -50,15 +50,15 @@ static CGPathRef rrectPath(CGRect r, CGFloat radius) {
   return CGPathCreateWithRoundedRect(r, radius, radius, NULL);
 }
 
-static void fillStroke(CGContextRef ctx, CGPathRef path, const vio_op *op, CGFloat scale) {
+static void fillStroke(CGContextRef ctx, CGPathRef path, const dictatr_op *op, CGFloat scale) {
   CGContextSaveGState(ctx);
-  if (op->flags & VIO_SHADOW) {
+  if (op->flags & DICTATR_SHADOW) {
     CGColorRef sc = color(op->shadow);
     // Shadow geometry is in device space (unaffected by the flipped CTM).
     CGContextSetShadowWithColor(ctx, CGSizeMake(0, -op->shadow_dy * scale), op->shadow_blur * scale, sc);
     CGColorRelease(sc);
   }
-  if (op->flags & VIO_FILL) {
+  if (op->flags & DICTATR_FILL) {
     CGColorRef fc = color(op->fill);
     CGContextSetFillColorWithColor(ctx, fc);
     CGContextAddPath(ctx, path);
@@ -66,7 +66,7 @@ static void fillStroke(CGContextRef ctx, CGPathRef path, const vio_op *op, CGFlo
     CGColorRelease(fc);
     CGContextSetShadowWithColor(ctx, CGSizeZero, 0, NULL);
   }
-  if (op->flags & VIO_STROKE) {
+  if (op->flags & DICTATR_STROKE) {
     CGColorRef stc = color(op->stroke);
     CGContextSetStrokeColorWithColor(ctx, stc);
     CGContextSetLineWidth(ctx, op->line_w);
@@ -85,19 +85,19 @@ static CGPathRef buildPath(const float *p, uint32_t off, uint32_t len) {
   while (i < end) {
     int cmd = (int)p[i++];
     switch (cmd) {
-      case VIO_PATH_MOVE:
+      case DICTATR_PATH_MOVE:
         CGPathMoveToPoint(path, NULL, p[i], p[i + 1]);
         i += 2;
         break;
-      case VIO_PATH_LINE:
+      case DICTATR_PATH_LINE:
         CGPathAddLineToPoint(path, NULL, p[i], p[i + 1]);
         i += 2;
         break;
-      case VIO_PATH_CUBIC:
+      case DICTATR_PATH_CUBIC:
         CGPathAddCurveToPoint(path, NULL, p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
         i += 6;
         break;
-      case VIO_PATH_CLOSE:
+      case DICTATR_PATH_CLOSE:
         CGPathCloseSubpath(path);
         break;
       default:
@@ -107,7 +107,7 @@ static CGPathRef buildPath(const float *p, uint32_t off, uint32_t len) {
   return path;
 }
 
-static void drawText(const vio_op *op, const char *text) {
+static void drawText(const dictatr_op *op, const char *text) {
   NSString *s = [[NSString alloc] initWithBytes:text + op->off length:op->len encoding:NSUTF8StringEncoding];
   if (s.length == 0) return;
   NSMutableParagraphStyle *para = [[NSMutableParagraphStyle alloc] init];
@@ -121,7 +121,7 @@ static void drawText(const vio_op *op, const char *text) {
                                            : NSLineBreakByTruncatingTail;
   NSColor *c = [NSColor colorWithSRGBRed:op->fill[0] green:op->fill[1] blue:op->fill[2] alpha:op->fill[3]];
   NSDictionary *attrs = @{
-    NSFontAttributeName : fontFor(op->font_size, op->weight, (op->flags & VIO_MONO) != 0),
+    NSFontAttributeName : fontFor(op->font_size, op->weight, (op->flags & DICTATR_MONO) != 0),
     NSForegroundColorAttributeName : c,
     NSParagraphStyleAttributeName : para,
   };
@@ -133,43 +133,43 @@ static void drawText(const vio_op *op, const char *text) {
   [s drawWithRect:r options:opts attributes:attrs context:nil];
 }
 
-void vio_replay(void *context, const vio_op *ops, int n, const char *text, const float *path,
+void dictatr_replay(void *context, const dictatr_op *ops, int n, const char *text, const float *path,
                 double scale) {
   CGContextRef ctx = (CGContextRef)context;
   int clips = 0;
   for (int k = 0; k < n; k++) {
-    const vio_op *op = &ops[k];
+    const dictatr_op *op = &ops[k];
     switch (op->kind) {
-      case VIO_RRECT: {
+      case DICTATR_RRECT: {
         CGPathRef p = rrectPath(CGRectMake(op->x, op->y, op->w, op->h), op->r);
         fillStroke(ctx, p, op, scale);
         CGPathRelease(p);
         break;
       }
-      case VIO_CIRCLE: {
+      case DICTATR_CIRCLE: {
         CGPathRef p = CGPathCreateWithEllipseInRect(
             CGRectMake(op->x - op->r, op->y - op->r, 2 * op->r, 2 * op->r), NULL);
         fillStroke(ctx, p, op, scale);
         CGPathRelease(p);
         break;
       }
-      case VIO_PATH: {
+      case DICTATR_PATH: {
         CGPathRef p = buildPath(path, op->off, op->len);
         fillStroke(ctx, p, op, scale);
         CGPathRelease(p);
         break;
       }
-      case VIO_ARC: {
+      case DICTATR_ARC: {
         CGMutablePathRef p = CGPathCreateMutable();
         CGPathAddArc(p, NULL, op->x, op->y, op->r, op->a0, op->a1, false);
         fillStroke(ctx, p, op, scale);
         CGPathRelease(p);
         break;
       }
-      case VIO_TEXT:
+      case DICTATR_TEXT:
         drawText(op, text);
         break;
-      case VIO_CLIP_PUSH: {
+      case DICTATR_CLIP_PUSH: {
         CGContextSaveGState(ctx);
         CGPathRef p = rrectPath(CGRectMake(op->x, op->y, op->w, op->h), op->r);
         CGContextAddPath(ctx, p);
@@ -178,7 +178,7 @@ void vio_replay(void *context, const vio_op *ops, int n, const char *text, const
         clips++;
         break;
       }
-      case VIO_CLIP_POP:
+      case DICTATR_CLIP_POP:
         if (clips > 0) {
           CGContextRestoreGState(ctx);
           clips--;
@@ -189,7 +189,7 @@ void vio_replay(void *context, const vio_op *ops, int n, const char *text, const
   while (clips-- > 0) CGContextRestoreGState(ctx);
 }
 
-int vio_render_png(const vio_op *ops, int n, const char *text, const float *path, int width, int height,
+int dictatr_render_png(const dictatr_op *ops, int n, const char *text, const float *path, int width, int height,
                    double scale, const float *backdrop, const char *out) {
   @autoreleasepool {
     size_t pw = (size_t)ceil(width * scale), ph = (size_t)ceil(height * scale);
@@ -209,7 +209,7 @@ int vio_render_png(const vio_op *ops, int n, const char *text, const float *path
     NSGraphicsContext *gc = [NSGraphicsContext graphicsContextWithCGContext:ctx flipped:YES];
     [NSGraphicsContext saveGraphicsState];
     [NSGraphicsContext setCurrentContext:gc];
-    vio_replay(ctx, ops, n, text, path, scale);
+    dictatr_replay(ctx, ops, n, text, path, scale);
     [NSGraphicsContext restoreGraphicsState];
     CGImageRef img = CGBitmapContextCreateImage(ctx);
     CGContextRelease(ctx);

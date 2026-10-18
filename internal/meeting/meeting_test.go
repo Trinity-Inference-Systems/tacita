@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
-	"gitlab.com/integral-inference/voice-io/internal/llm"
-	"gitlab.com/integral-inference/voice-io/internal/text"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/llm"
+	"gitlab.com/integral-inference/dictatr/internal/text"
 )
 
 var cleanOpts = text.Options{Words: map[string]string{"kubernetees": "Kubernetes"}, Filler: true, Emoji: true}
@@ -210,12 +210,12 @@ func TestSummaryUsesTheEndpointAndCredentialFailureKeepsTranscript(t *testing.T)
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"Decision: approve the review."}}]}`))
 	}))
 	defer srv.Close()
-	t.Setenv("VOICE_IO_MEETING_TEST_KEY", "secret")
+	t.Setenv("DICTATR_MEETING_TEST_KEY", "secret")
 	dir := t.TempDir()
 	newProcessor := func() *Processor {
 		return &Processor{DiarizeFunc: fakeDiarizer(SpeechLine{0, 1, 0, "We approve the review."}),
 			Summarizer: &Summarizer{Client: &llm.Client{Endpoint: srv.URL + "/v1", Model: "local-summarizer",
-				APIKeyEnv: "VOICE_IO_MEETING_TEST_KEY"}}}
+				APIKeyEnv: "DICTATR_MEETING_TEST_KEY"}}}
 	}
 	res, err := newProcessor().Process(recording(t, dir, 1), func() bool { return false })
 	if err != nil || res.SummaryErr != nil {
@@ -230,12 +230,12 @@ func TestSummaryUsesTheEndpointAndCredentialFailureKeepsTranscript(t *testing.T)
 		t.Fatalf("summary missing:\n%s", doc)
 	}
 
-	t.Setenv("VOICE_IO_MEETING_TEST_KEY", "")
+	t.Setenv("DICTATR_MEETING_TEST_KEY", "")
 	res, err = newProcessor().Process(recording(t, dir, 1), func() bool { return false })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.SummaryErr == nil || !strings.Contains(res.SummaryErr.Error(), "VOICE_IO_MEETING_TEST_KEY") {
+	if res.SummaryErr == nil || !strings.Contains(res.SummaryErr.Error(), "DICTATR_MEETING_TEST_KEY") {
 		t.Fatalf("summary error %v", res.SummaryErr)
 	}
 	doc, _ = os.ReadFile(res.Document)

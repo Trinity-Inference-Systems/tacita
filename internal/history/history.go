@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 // Entry is one inserted dictation.

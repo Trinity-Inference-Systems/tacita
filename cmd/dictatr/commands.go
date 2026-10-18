@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/app"
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/control"
-	"gitlab.com/integral-inference/voice-io/internal/insert"
-	"gitlab.com/integral-inference/voice-io/internal/paths"
-	"gitlab.com/integral-inference/voice-io/internal/platform"
-	"gitlab.com/integral-inference/voice-io/internal/recovery"
+	"gitlab.com/integral-inference/dictatr/internal/app"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/control"
+	"gitlab.com/integral-inference/dictatr/internal/insert"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/dictatr/internal/recovery"
 )
 
 func cmdRun(args []string) error {
@@ -43,7 +43,7 @@ func cmdRun(args []string) error {
 		if o.OpenSettings {
 			_, _ = control.Send("settings", "")
 		}
-		fmt.Fprintln(os.Stderr, "voice-io is already running")
+		fmt.Fprintln(os.Stderr, "dictatr is already running")
 		return nil
 	}
 	return err
@@ -69,7 +69,7 @@ func installedBundle() string {
 		return b
 	}
 	home, _ := os.UserHomeDir()
-	for _, p := range []string{filepath.Join(home, "Applications", "Voice IO.app"), "/Applications/Voice IO.app"} {
+	for _, p := range []string{filepath.Join(home, "Applications", "Dictatr.app"), "/Applications/Dictatr.app"} {
 		if _, err := os.Stat(p); err == nil {
 			return p
 		}
@@ -103,8 +103,8 @@ func launch(extra ...string) error {
 		}
 	}
 	if runtime.GOOS == "linux" && len(extra) == 0 {
-		if err := exec.Command("systemctl", "--user", "cat", "voice-io.service").Run(); err == nil {
-			return exec.Command("systemctl", "--user", "start", "voice-io.service").Run()
+		if err := exec.Command("systemctl", "--user", "cat", "dictatr.service").Run(); err == nil {
+			return exec.Command("systemctl", "--user", "start", "dictatr.service").Run()
 		}
 	}
 	logf, err := openLog()
@@ -143,16 +143,16 @@ func openLog() (*os.File, error) {
 
 func cmdStart(args []string) error {
 	if control.Running() {
-		fmt.Println("voice-io is running")
+		fmt.Println("dictatr is running")
 		return nil
 	}
 	if err := launch(args...); err != nil {
 		return err
 	}
 	if !waitRunning(30 * time.Second) {
-		return fmt.Errorf("voice-io did not start; see %s", paths.LogFile())
+		return fmt.Errorf("dictatr did not start; see %s", paths.LogFile())
 	}
-	fmt.Println("voice-io is running")
+	fmt.Println("dictatr is running")
 	return nil
 }
 
@@ -170,13 +170,13 @@ func cmdStop([]string) error {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	return fmt.Errorf("voice-io did not stop; see %s", paths.LogFile())
+	return fmt.Errorf("dictatr did not stop; see %s", paths.LogFile())
 }
 
 func cmdStatus(args []string) error {
 	resp, err := control.Send("status", "")
 	if errors.Is(err, control.ErrNotRunning) {
-		fmt.Println("voice-io is not running")
+		fmt.Println("dictatr is not running")
 		return exitCode(3)
 	}
 	if err != nil {
@@ -194,7 +194,7 @@ func cmdStatus(args []string) error {
 	if !st.Daemon.Enabled {
 		on = "off"
 	}
-	fmt.Printf("voice-io %s: %s, mode %s, voice %s, shortcut %s\n", st.Version,
+	fmt.Printf("dictatr %s: %s, mode %s, voice %s, shortcut %s\n", st.Version,
 		strings.ToLower(string(st.Daemon.State)), st.Daemon.Mode, on, st.Shortcut)
 	for _, issue := range st.Issues {
 		fmt.Printf("  needs attention: %s\n", issue.Message)
@@ -214,7 +214,7 @@ func cmdSettings(args []string) error {
 		return err
 	}
 	if !waitRunning(30 * time.Second) {
-		return fmt.Errorf("voice-io did not start; see %s", paths.LogFile())
+		return fmt.Errorf("dictatr did not start; see %s", paths.LogFile())
 	}
 	return nil
 }
@@ -249,7 +249,7 @@ func cmdRecover([]string) error {
 
 func cmdCtl(args []string) error {
 	if len(args) != 1 {
-		return errors.New("usage: voice-io ctl push|toggle|cancel|dictate|meeting|collaborative|ptt|ptt-stop")
+		return errors.New("usage: dictatr ctl push|toggle|cancel|dictate|meeting|collaborative|ptt|ptt-stop")
 	}
 	_, err := control.Send(args[0], "")
 	return err
@@ -261,7 +261,7 @@ func cmdShortcuts(args []string) error {
 		return nil
 	}
 	if len(args) != 1 || (args[0] != "apply" && args[0] != "remove" && args[0] != "--register" && args[0] != "--unregister") {
-		return errors.New("usage: voice-io shortcuts apply|remove")
+		return errors.New("usage: dictatr shortcuts apply|remove")
 	}
 	if args[0] == "remove" || args[0] == "--unregister" {
 		return removeShortcuts()

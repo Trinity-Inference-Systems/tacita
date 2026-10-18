@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"gitlab.com/integral-inference/voice-io/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 // Field describes one editable config key.

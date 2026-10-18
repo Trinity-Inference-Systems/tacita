@@ -16,15 +16,15 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"gitlab.com/integral-inference/voice-io/internal/config"
-	"gitlab.com/integral-inference/voice-io/internal/insert"
-	"gitlab.com/integral-inference/voice-io/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/dictatr/internal/insert"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 const (
 	pasteHint = "Ctrl+V"
-	focusBus  = "org.voiceio.Focus1"
-	focusPath = "/org/voiceio/Focus1"
+	focusBus  = "org.dictatr.Focus1"
+	focusPath = "/org/dictatr/Focus1"
 )
 
 // pasteBlocked: Linux needs no grant; missing tools surface as paste errors.
@@ -265,7 +265,7 @@ func ydotoolKey(chord string) ([]string, error) {
 }
 
 // evdevCodes are the Linux input keycodes (linux/input-event-codes.h) of
-// every key Voice IO sends.
+// every key Dictatr sends.
 var evdevCodes = map[string]int{"ctrl": 29, "shift": 42, "enter": 28, "insert": 110, "v": 47}
 
 // evdevKeys presses chord's keys in order and releases them in reverse, as
@@ -322,9 +322,9 @@ func UnregisterHotkeys() {}
 const mediaKeys = "org.gnome.settings-daemon.plugins.media-keys"
 
 var owned = map[HotkeyAction]struct{ path, name string }{
-	ActionPush:   {"/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/voiceio-ptt/", "Voice push-to-talk"},
-	ActionToggle: {"/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/voiceio-toggle/", "Voice on/off"},
-	ActionCancel: {"/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/voiceio-cancel/", "Voice cancel"},
+	ActionPush:   {"/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictatr-ptt/", "Voice push-to-talk"},
+	ActionToggle: {"/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictatr-toggle/", "Voice on/off"},
+	ActionCancel: {"/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictatr-cancel/", "Voice cancel"},
 }
 
 // Gsettings runs gsettings (replaceable in tests).
@@ -369,7 +369,7 @@ func setKeybinding(action HotkeyAction, binding, command string) error {
 	return err
 }
 
-// ApplyGNOMEShortcuts registers voice-io's three shortcuts, leaving every
+// ApplyGNOMEShortcuts registers dictatr's three shortcuts, leaving every
 // other custom keybinding untouched.
 func ApplyGNOMEShortcuts(keys config.ParsedHotkeys, executable string) error {
 	for _, item := range []struct {
@@ -384,7 +384,7 @@ func ApplyGNOMEShortcuts(keys config.ParsedHotkeys, executable string) error {
 	return nil
 }
 
-// RemoveGNOMEShortcuts unregisters only voice-io's keybindings.
+// RemoveGNOMEShortcuts unregisters only dictatr's keybindings.
 func RemoveGNOMEShortcuts() error {
 	paths, err := customPaths()
 	if err != nil {
@@ -486,7 +486,7 @@ func Permissions() []Permission {
 	}
 	if os.Getenv("XDG_SESSION_TYPE") == "wayland" {
 		bridge := Permission{ID: "focus", Title: "GNOME focus bridge", Detail: "Verifies the target window " +
-			"before pasting and allows the spoken end phrase to press Enter. Enable with: gnome-extensions enable gnome_focus@voice-io"}
+			"before pasting and allows the spoken end phrase to press Enter. Enable with: gnome-extensions enable gnome_focus@dictatr"}
 		if focusBridgeActive() {
 			bridge.State = "granted"
 		} else {
@@ -521,10 +521,10 @@ func LoginItem() (bool, bool, bool) {
 	if !have("systemctl") {
 		return false, false, false
 	}
-	if _, err := run(3*time.Second, "systemctl", "--user", "cat", "voice-io.service"); err != nil {
+	if _, err := run(3*time.Second, "systemctl", "--user", "cat", "dictatr.service"); err != nil {
 		return false, false, false
 	}
-	_, err := run(3*time.Second, "systemctl", "--user", "is-enabled", "--quiet", "voice-io.service")
+	_, err := run(3*time.Second, "systemctl", "--user", "is-enabled", "--quiet", "dictatr.service")
 	return true, err == nil, false
 }
 
@@ -534,6 +534,6 @@ func SetLoginItem(enabled bool) error {
 	if enabled {
 		verb = "enable"
 	}
-	_, err := run(10*time.Second, "systemctl", "--user", verb, "voice-io.service")
+	_, err := run(10*time.Second, "systemctl", "--user", verb, "dictatr.service")
 	return err
 }

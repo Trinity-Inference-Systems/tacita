@@ -21,19 +21,19 @@ typedef int32_t (*progress_fn)(int32_t done, int32_t total, void *arg);
 typedef const void *(*process_fn)(const void *sd, const float *samples, int32_t n,
                                   progress_fn callback, void *arg);
 typedef int32_t (*num_segments_fn)(const void *result);
-typedef const vio_segment *(*sort_fn)(const void *result);
-typedef void (*destroy_segment_fn)(const vio_segment *segments);
+typedef const dictatr_segment *(*sort_fn)(const void *result);
+typedef void (*destroy_segment_fn)(const dictatr_segment *segments);
 typedef void (*destroy_result_fn)(const void *result);
 
 // Implemented in Go (diarize.go).
-extern int32_t vioDiarizeProgress(int32_t done, int32_t total, void *arg);
+extern int32_t dictatrDiarizeProgress(int32_t done, int32_t total, void *arg);
 
 static int32_t progress(int32_t done, int32_t total, void *arg) {
-  return vioDiarizeProgress(done, total, arg);
+  return dictatrDiarizeProgress(done, total, arg);
 }
 
-int vio_diarize(const void *sd, const float *samples, int32_t n, uintptr_t handle,
-                vio_segment **out, int32_t *count) {
+int dictatr_diarize(const void *sd, const float *samples, int32_t n, uintptr_t handle,
+                dictatr_segment **out, int32_t *count) {
   *out = NULL;
   *count = 0;
   process_fn process = (process_fn)sym("SherpaOnnxOfflineSpeakerDiarizationProcessWithCallback");
@@ -53,11 +53,11 @@ int vio_diarize(const void *sd, const float *samples, int32_t n, uintptr_t handl
   }
   int32_t total = num_segments(result);
   if (total > 0) {
-    const vio_segment *sorted = sort_by_start(result);
+    const dictatr_segment *sorted = sort_by_start(result);
     if (sorted != NULL) {
-      vio_segment *copy = (vio_segment *)malloc(sizeof(vio_segment) * (size_t)total);
+      dictatr_segment *copy = (dictatr_segment *)malloc(sizeof(dictatr_segment) * (size_t)total);
       if (copy != NULL) {
-        memcpy(copy, sorted, sizeof(vio_segment) * (size_t)total);
+        memcpy(copy, sorted, sizeof(dictatr_segment) * (size_t)total);
         *out = copy;
         *count = total;
       }
@@ -68,4 +68,4 @@ int vio_diarize(const void *sd, const float *samples, int32_t n, uintptr_t handl
   return 0;
 }
 
-void vio_free_segments(vio_segment *segments) { free(segments); }
+void dictatr_free_segments(dictatr_segment *segments) { free(segments); }

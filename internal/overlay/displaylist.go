@@ -6,7 +6,7 @@ package overlay
 
 import "math"
 
-// Op kinds. Keep in sync with vio_op in internal/ui/vio_draw.h.
+// Op kinds. Keep in sync with dictatr_op in internal/ui/dictatr_draw.h.
 const (
 	OpRRect uint8 = iota + 1
 	OpCircle
@@ -57,7 +57,7 @@ const (
 )
 
 // Op is one drawing command. Field order and types mirror the C struct
-// vio_op exactly; it holds no Go pointers so it can be passed to C.
+// dictatr_op exactly; it holds no Go pointers so it can be passed to C.
 type Op struct {
 	Kind     uint8
 	Flags    uint8

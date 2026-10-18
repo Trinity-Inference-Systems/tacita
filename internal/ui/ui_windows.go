@@ -17,8 +17,8 @@ import (
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
-	"gitlab.com/integral-inference/voice-io/internal/overlay"
-	"gitlab.com/integral-inference/voice-io/internal/raster"
+	"gitlab.com/integral-inference/dictatr/internal/overlay"
+	"gitlab.com/integral-inference/dictatr/internal/raster"
 )
 
 // The Win32 host: a layered, always-on-top overlay window that never takes
@@ -230,7 +230,7 @@ var win struct {
 var (
 	framePending atomic.Bool
 	statusMu     sync.Mutex
-	statusText   = "Voice IO"
+	statusText   = "Dictatr"
 	list         overlay.List
 )
 
@@ -249,15 +249,15 @@ func Run(h Hooks, o Options) {
 	procSetProcessDpiAwarenessContext.Call(^uintptr(3)) // PER_MONITOR_AWARE_V2 (-4)
 	_ = windows.GetModuleHandleEx(0, nil, &win.instance)
 	proc := windows.NewCallback(wndProc)
-	for _, name := range []string{"VoiceIOOwner", "VoiceIOOverlay"} {
+	for _, name := range []string{"DictatrOwner", "DictatrOverlay"} {
 		wc := wndClassEx{wndProc: proc, instance: win.instance, className: wstr(name)}
 		wc.size = uint32(unsafe.Sizeof(wc))
 		procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
 	}
-	win.owner, _, _ = procCreateWindowExW.Call(wsExToolWindow, uintptr(unsafe.Pointer(wstr("VoiceIOOwner"))),
-		uintptr(unsafe.Pointer(wstr("Voice IO"))), wsPopup, 0, 0, 0, 0, 0, 0, uintptr(win.instance), 0)
+	win.owner, _, _ = procCreateWindowExW.Call(wsExToolWindow, uintptr(unsafe.Pointer(wstr("DictatrOwner"))),
+		uintptr(unsafe.Pointer(wstr("Dictatr"))), wsPopup, 0, 0, 0, 0, 0, 0, uintptr(win.instance), 0)
 	win.overlay, _, _ = procCreateWindowExW.Call(wsExLayered|wsExTopmost|wsExToolWindow|wsExNoActivate|wsExTransparent,
-		uintptr(unsafe.Pointer(wstr("VoiceIOOverlay"))), uintptr(unsafe.Pointer(wstr("Voice IO"))), wsPopup,
+		uintptr(unsafe.Pointer(wstr("DictatrOverlay"))), uintptr(unsafe.Pointer(wstr("Dictatr"))), wsPopup,
 		0, 0, 0, 0, 0, 0, uintptr(win.instance), 0)
 	if win.owner == 0 || win.overlay == 0 {
 		return
@@ -316,7 +316,7 @@ var statusNames = map[string]string{"idle": "Ready", "recording": "Recording", "
 // SetStatus shows the state in the notification-area icon's tooltip.
 func SetStatus(state string) {
 	statusMu.Lock()
-	statusText = "Voice IO"
+	statusText = "Dictatr"
 	if s := statusNames[state]; s != "" {
 		statusText += " — " + s
 	}

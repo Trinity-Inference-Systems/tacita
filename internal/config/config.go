@@ -1,4 +1,4 @@
-// Package config loads, validates and edits ~/.config/voice-io/config.toml.
+// Package config loads, validates and edits ~/.config/dictatr/config.toml.
 //
 // TOML sections mirror the structs below (e.g. [vad] threshold = 0.5). Missing
 // keys keep their defaults; unknown keys are reported as warnings. Editing is
@@ -18,7 +18,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"gitlab.com/integral-inference/voice-io/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 type VAD struct {
@@ -114,7 +114,7 @@ type Overlay struct {
 	Enabled bool `toml:"enabled"`
 }
 
-// Config is the complete voice-io configuration.
+// Config is the complete dictatr configuration.
 type Config struct {
 	VAD       VAD       `toml:"vad"`
 	KWS       KWS       `toml:"kws"`

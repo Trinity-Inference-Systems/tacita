@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/voice-io/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 func TestHotkeysArePortableAndInvalidKeysRejected(t *testing.T) {
@@ -148,13 +148,13 @@ func TestUpdateNeverOverwritesAMalformedFile(t *testing.T) {
 func TestMeetingSettingsRoundTrip(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "config.toml")
 	cfg, err := Update(file, Updates{"meeting": {"mode": "meeting", "summary_endpoint": "http://localhost:1234/v1",
-		"summary_model": "local-large", "summary_api_key_env": "VOICE_IO_TEST_KEY"}})
+		"summary_model": "local-large", "summary_api_key_env": "DICTATR_TEST_KEY"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := cfg.Meeting
 	if m.Mode != ModeMeeting || m.SummaryEndpoint != "http://localhost:1234/v1" || m.SummaryModel != "local-large" ||
-		m.SummaryAPIKeyEnv != "VOICE_IO_TEST_KEY" {
+		m.SummaryAPIKeyEnv != "DICTATR_TEST_KEY" {
 		t.Fatalf("meeting %+v", m)
 	}
 	if cfg, err = Update(file, Updates{"meeting": {"mode": "collaborative"}}); err != nil || cfg.Meeting.Mode != ModeCollaborative {

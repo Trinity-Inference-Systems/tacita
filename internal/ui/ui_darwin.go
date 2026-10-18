@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	"gitlab.com/integral-inference/voice-io/internal/overlay"
+	"gitlab.com/integral-inference/dictatr/internal/overlay"
 )
 
 // menuJSON encodes menu items for the AppKit side.
@@ -29,10 +29,10 @@ func menuJSON(items []MenuItem) string {
 }
 
 func init() {
-	if unsafe.Sizeof(overlay.Op{}) != C.sizeof_vio_op ||
-		uint64(unsafe.Offsetof(overlay.Op{}.Off)) != uint64(C.vio_op_off_offset()) {
-		panic(fmt.Sprintf("overlay.Op layout (%d bytes) does not match vio_op (%d bytes)",
-			unsafe.Sizeof(overlay.Op{}), C.sizeof_vio_op))
+	if unsafe.Sizeof(overlay.Op{}) != C.sizeof_dictatr_op ||
+		uint64(unsafe.Offsetof(overlay.Op{}.Off)) != uint64(C.dictatr_op_off_offset()) {
+		panic(fmt.Sprintf("overlay.Op layout (%d bytes) does not match dictatr_op (%d bytes)",
+			unsafe.Sizeof(overlay.Op{}), C.sizeof_dictatr_op))
 	}
 }
 
@@ -42,7 +42,7 @@ func Supported() bool { return true }
 // Run starts the AppKit loop on the calling (main) thread until Quit.
 func Run(h Hooks, o Options) {
 	hooks = h
-	C.vio_ui_run(C.int(overlay.CanvasW), C.int(overlay.CanvasH), cbool(o.Overlay), cbool(o.StatusItem))
+	C.dictatr_ui_run(C.int(overlay.CanvasW), C.int(overlay.CanvasH), cbool(o.Overlay), cbool(o.StatusItem))
 }
 
 func cbool(b bool) C.int {
@@ -53,29 +53,29 @@ func cbool(b bool) C.int {
 }
 
 // Quit stops the native loop; Run returns.
-func Quit() { C.vio_ui_quit() }
+func Quit() { C.dictatr_ui_quit() }
 
 // ReplyTerminate lets a system-requested quit proceed.
-func ReplyTerminate() { C.vio_ui_reply_terminate() }
+func ReplyTerminate() { C.dictatr_ui_reply_terminate() }
 
 // RequestFrame schedules overlay redraws until the model stops animating.
-func RequestFrame() { C.vio_ui_request_frame() }
+func RequestFrame() { C.dictatr_ui_request_frame() }
 
 // SetOverlayEnabled shows or removes the overlay window.
-func SetOverlayEnabled(enabled bool) { C.vio_ui_set_overlay_enabled(cbool(enabled)) }
+func SetOverlayEnabled(enabled bool) { C.dictatr_ui_set_overlay_enabled(cbool(enabled)) }
 
 // SetStatus updates the menu bar icon: idle | recording | processing | off | setup.
 func SetStatus(state string) {
 	cs := C.CString(state)
 	defer C.free(unsafe.Pointer(cs))
-	C.vio_ui_set_status(cs)
+	C.dictatr_ui_set_status(cs)
 }
 
 // ShowMenu pops up a context menu at a point in overlay window coordinates.
 func ShowMenu(items []MenuItem, x, y float32) {
 	cs := C.CString(menuJSON(items))
 	defer C.free(unsafe.Pointer(cs))
-	C.vio_ui_show_menu(cs, C.double(x), C.double(y))
+	C.dictatr_ui_show_menu(cs, C.double(x), C.double(y))
 }
 
 // OpenSettings opens (or focuses) the Settings window at url.
@@ -83,17 +83,17 @@ func OpenSettings(url, token string) {
 	cu, ct := C.CString(url), C.CString(token)
 	defer C.free(unsafe.Pointer(cu))
 	defer C.free(unsafe.Pointer(ct))
-	C.vio_ui_open_settings(cu, ct)
+	C.dictatr_ui_open_settings(cu, ct)
 }
 
 var list overlay.List
 
-func listPointers(l *overlay.List) (*C.vio_op, *C.char, *C.float) {
-	var ops *C.vio_op
+func listPointers(l *overlay.List) (*C.dictatr_op, *C.char, *C.float) {
+	var ops *C.dictatr_op
 	var text *C.char
 	var path *C.float
 	if len(l.Ops) > 0 {
-		ops = (*C.vio_op)(unsafe.Pointer(&l.Ops[0]))
+		ops = (*C.dictatr_op)(unsafe.Pointer(&l.Ops[0]))
 	}
 	if len(l.TextBuf) > 0 {
 		text = (*C.char)(unsafe.Pointer(&l.TextBuf[0]))
@@ -104,22 +104,22 @@ func listPointers(l *overlay.List) (*C.vio_op, *C.char, *C.float) {
 	return ops, text, path
 }
 
-//export vioUIReady
-func vioUIReady() {
+//export dictatrUIReady
+func dictatrUIReady() {
 	if hooks.Ready != nil {
 		hooks.Ready()
 	}
 }
 
-//export vioOverlayPaint
-func vioOverlayPaint(ctx unsafe.Pointer, scale C.double, info *C.vio_frame_info) {
+//export dictatrOverlayPaint
+func dictatrOverlayPaint(ctx unsafe.Pointer, scale C.double, info *C.dictatr_frame_info) {
 	if hooks.Model == nil {
 		return
 	}
 	f := hooks.Model.Draw(&list)
 	if len(list.Ops) > 0 {
 		ops, text, path := listPointers(&list)
-		C.vio_replay(ctx, ops, C.int(len(list.Ops)), text, path, scale)
+		C.dictatr_replay(ctx, ops, C.int(len(list.Ops)), text, path, scale)
 	}
 	info.animating = cbool(f.Animating)
 	info.visible = cbool(f.Visible)
@@ -127,8 +127,8 @@ func vioOverlayPaint(ctx unsafe.Pointer, scale C.double, info *C.vio_frame_info)
 	info.offset_y = C.double(f.OffsetY)
 }
 
-//export vioOverlayPointer
-func vioOverlayPointer(x, y C.double, inside C.int) C.int {
+//export dictatrOverlayPointer
+func dictatrOverlayPointer(x, y C.double, inside C.int) C.int {
 	if hooks.Model == nil {
 		return 0
 	}
@@ -136,8 +136,8 @@ func vioOverlayPointer(x, y C.double, inside C.int) C.int {
 	return cbool(inside != 0 && hooks.Model.HitTest(float32(x), float32(y)))
 }
 
-//export vioOverlayMouse
-func vioOverlayMouse(kind C.int, x, y, sy C.double, button C.int) {
+//export dictatrOverlayMouse
+func dictatrOverlayMouse(kind C.int, x, y, sy C.double, button C.int) {
 	m := hooks.Model
 	if m == nil {
 		return
@@ -152,8 +152,8 @@ func vioOverlayMouse(kind C.int, x, y, sy C.double, button C.int) {
 	}
 }
 
-//export vioStatusMenuJSON
-func vioStatusMenuJSON() *C.char {
+//export dictatrStatusMenuJSON
+func dictatrStatusMenuJSON() *C.char {
 	var items []MenuItem
 	if hooks.StatusMenu != nil {
 		items = hooks.StatusMenu()
@@ -161,36 +161,36 @@ func vioStatusMenuJSON() *C.char {
 	return C.CString(menuJSON(items))
 }
 
-//export vioMenuAction
-func vioMenuAction(action *C.char) {
+//export dictatrMenuAction
+func dictatrMenuAction(action *C.char) {
 	if hooks.MenuAction != nil {
 		hooks.MenuAction(C.GoString(action))
 	}
 }
 
-//export vioSettingsClosed
-func vioSettingsClosed() {
+//export dictatrSettingsClosed
+func dictatrSettingsClosed() {
 	if hooks.SettingsClosed != nil {
 		hooks.SettingsClosed()
 	}
 }
 
-//export vioAppearance
-func vioAppearance(dark C.int) {
+//export dictatrAppearance
+func dictatrAppearance(dark C.int) {
 	if hooks.Model != nil {
 		hooks.Model.SetSystemDark(dark != 0)
 	}
 }
 
-//export vioScreenHeight
-func vioScreenHeight(h C.double) {
+//export dictatrScreenHeight
+func dictatrScreenHeight(h C.double) {
 	if hooks.Model != nil {
 		hooks.Model.SetScreenHeight(float64(h))
 	}
 }
 
-//export vioTerminateRequested
-func vioTerminateRequested() {
+//export dictatrTerminateRequested
+func dictatrTerminateRequested() {
 	if hooks.Terminate != nil {
 		go hooks.Terminate()
 		return
@@ -212,7 +212,7 @@ func (Measurer) TextWidth(s string, size float32, w overlay.Weight, mono bool) f
 	if mono {
 		m = 1
 	}
-	return float32(C.vio_measure_text(cs, C.int(len(s)), C.float(size), C.int(w), C.int(m)))
+	return float32(C.dictatr_measure_text(cs, C.int(len(s)), C.float(size), C.int(w), C.int(m)))
 }
 
 // RenderPNG replays a display list offscreen into a PNG (no window).
@@ -221,7 +221,7 @@ func RenderPNG(l *overlay.List, width, height int, scale float64, backdrop overl
 	defer C.free(unsafe.Pointer(cp))
 	ops, text, pathBuf := listPointers(l)
 	bg := [4]C.float{C.float(backdrop[0]), C.float(backdrop[1]), C.float(backdrop[2]), C.float(backdrop[3])}
-	if rc := C.vio_render_png(ops, C.int(len(l.Ops)), text, pathBuf, C.int(width), C.int(height),
+	if rc := C.dictatr_render_png(ops, C.int(len(l.Ops)), text, pathBuf, C.int(width), C.int(height),
 		C.double(scale), &bg[0], cp); rc != 0 {
 		return errors.New("PNG rendering failed")
 	}

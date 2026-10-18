@@ -14,7 +14,7 @@ func launchedAsApp(args []string) bool {
 
 // logToFile points stdout and stderr at the log file when they lead to
 // /dev/null, as they do when LaunchServices or a login item starts the app.
-// `voice-io start` and Settings refer people to that file.
+// `dictatr start` and Settings refer people to that file.
 func logToFile() {
 	out, err := os.Stderr.Stat()
 	if err != nil {

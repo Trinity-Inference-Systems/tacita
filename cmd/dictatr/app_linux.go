@@ -1,8 +1,8 @@
 package main
 
-// launchedAsApp is false: desktop launchers run `voice-io start`.
+// launchedAsApp is false: desktop launchers run `dictatr start`.
 func launchedAsApp([]string) bool { return false }
 
-// logToFile is a no-op: `voice-io start` already sends a background run's
+// logToFile is a no-op: `dictatr start` already sends a background run's
 // output to the log file, and systemd sends it to the journal.
 func logToFile() {}

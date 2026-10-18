@@ -75,7 +75,7 @@ func singleFileModel(s *server) Model {
 
 func leftovers(t *testing.T, root string) []string {
 	t.Helper()
-	staged, _ := filepath.Glob(filepath.Join(root, ".voice-io-model-*"))
+	staged, _ := filepath.Glob(filepath.Join(root, ".dictatr-model-*"))
 	return staged
 }
 
@@ -93,7 +93,7 @@ func TestInstallIsVerifiedIdempotentAndScopedToGroups(t *testing.T) {
 	if paths["final"] != filepath.Join(root, "final") || len(paths) != 1 || len(s.fetched) != 2 {
 		t.Fatalf("paths %v fetched %v", paths, s.fetched)
 	}
-	if _, err := Verify(root, Meeting); err == nil || !strings.Contains(err.Error(), "voice-io models install --meeting") {
+	if _, err := Verify(root, Meeting); err == nil || !strings.Contains(err.Error(), "dictatr models install --meeting") {
 		t.Fatalf("meeting verify: %v", err)
 	}
 	if _, err := in.Install(context.Background(), Core, Meeting); err != nil {
@@ -115,7 +115,7 @@ func TestVerifyNamesEveryMissingFile(t *testing.T) {
 	s := &server{files: map[string][]byte{}}
 	useCatalog(t, plainModel(s))
 	_, err := Verify(t.TempDir())
-	if err == nil || !strings.Contains(err.Error(), "encoder.onnx, tokens.txt") || !strings.Contains(err.Error(), "voice-io models install") {
+	if err == nil || !strings.Contains(err.Error(), "encoder.onnx, tokens.txt") || !strings.Contains(err.Error(), "dictatr models install") {
 		t.Fatalf("verify: %v", err)
 	}
 }

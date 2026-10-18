@@ -1,14 +1,14 @@
 # Third-party rights and distribution notes
 
-The source checkout contains **no model weights**. `voice-io models install` downloads pinned model artifacts to each machine and checks their SHA-256 hashes (sources, revisions and hashes: [`internal/models/catalog.go`](internal/models/catalog.go)). The MIT [LICENSE](LICENSE) covers Voice IO's own code only; it does not change model or dependency terms.
+The source checkout contains **no model weights**. `dictatr models install` downloads pinned model artifacts to each machine and checks their SHA-256 hashes (sources, revisions and hashes: [`internal/models/catalog.go`](internal/models/catalog.go)). The MIT [LICENSE](LICENSE) covers Dictatr's own code only; it does not change model or dependency terms.
 
 ## Bundled with the app
 
-`scripts/build-macos-app`, `scripts/install` and `scripts/build-windows` copy the license file of every linked Go module into the installed bundle (`Voice IO.app/Contents/Resources/Licenses/`, `~/.local/lib/voice-io/licenses/` on Linux, or the `licenses` folder of the Windows zip) together with this file.
+`scripts/build-macos-app`, `scripts/install` and `scripts/build-windows` copy the license file of every linked Go module into the installed bundle (`Dictatr.app/Contents/Resources/Licenses/`, `~/.local/lib/dictatr/licenses/` on Linux, or the `licenses` folder of the Windows zip) together with this file.
 
 | Component | License | How it ships |
 | --- | --- | --- |
-| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) runtime (`libsherpa-onnx-c-api`) and Go bindings ([sherpa-onnx-go](https://github.com/k2-fsa/sherpa-onnx-go)) | Apache-2.0 | Shared library in `Contents/Frameworks` (macOS), `~/.local/lib/voice-io/lib` (Linux) or beside `voice-io.exe` (Windows); Go bindings linked into the binary. |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) runtime (`libsherpa-onnx-c-api`) and Go bindings ([sherpa-onnx-go](https://github.com/k2-fsa/sherpa-onnx-go)) | Apache-2.0 | Shared library in `Contents/Frameworks` (macOS), `~/.local/lib/dictatr/lib` (Linux) or beside `dictatr.exe` (Windows); Go bindings linked into the binary. |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) (`libonnxruntime`) | MIT, © Microsoft Corporation (text below) | Shared library next to sherpa-onnx. |
 | [malgo](https://github.com/gen2brain/malgo) with [miniaudio](https://miniaud.io) | Unlicense / public domain (miniaudio: public domain or MIT No Attribution) | Linked into the binary. |
 | [BurntSushi/toml](https://github.com/BurntSushi/toml) | MIT | Linked into the binary. |
@@ -16,7 +16,7 @@ The source checkout contains **no model weights**. `voice-io models install` dow
 | [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys), [x/image](https://pkg.go.dev/golang.org/x/image), [x/text](https://pkg.go.dev/golang.org/x/text) (Windows) | BSD-3-Clause | Linked into the Windows binary; x/image draws its overlay. |
 | GTK 3, cairo, Pango (Linux) | LGPL-2.1+ / LGPL-2.1 or MPL-1.1 | Dynamically linked from the system; not shipped. |
 | Segoe UI (Windows) | Microsoft, part of Windows | Read from `%WINDIR%\Fonts` at run time; not shipped. |
-| App icon | Generated for this project with OpenAI `gpt-image-2` (Codex image generation); source SHA-256 `017d5029…842bbd` | `packaging/macos/VoiceIO.icns`, `packaging/linux/voice-io.png`, `packaging/windows/voice-io.ico`. |
+| App icon | Generated for this project with OpenAI `gpt-image-2` (Codex image generation); source SHA-256 `017d5029…842bbd` | `packaging/macos/Dictatr.icns`, `packaging/linux/dictatr.png`, `packaging/windows/dictatr.ico`. |
 
 ### ONNX Runtime license
 

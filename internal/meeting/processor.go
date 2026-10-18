@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/audio"
-	"gitlab.com/integral-inference/voice-io/internal/llm"
-	"gitlab.com/integral-inference/voice-io/internal/speech"
+	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/llm"
+	"gitlab.com/integral-inference/dictatr/internal/speech"
 )
 
 // ErrCancelled reports that the user discarded the session mid-processing.
@@ -127,7 +127,7 @@ func (p *Processor) CheckModels() error {
 	}
 	for _, path := range []string{p.Segmentation, p.Embedding} {
 		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
-			return errors.New("speaker models missing; run voice-io models install --meeting")
+			return errors.New("speaker models missing; run dictatr models install --meeting")
 		}
 	}
 	return nil

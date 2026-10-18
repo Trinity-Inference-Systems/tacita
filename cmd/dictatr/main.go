@@ -1,4 +1,4 @@
-// Command voice-io is the local voice dictation daemon and its control CLI.
+// Command dictatr is the local voice dictation daemon and its control CLI.
 package main
 
 import (
@@ -10,7 +10,7 @@ import (
 // AppKit, GTK and Win32 windows must run on the process's main thread.
 func init() { runtime.LockOSThread() }
 
-const usage = `usage: voice-io <command> [options]
+const usage = `usage: dictatr <command> [options]
 
 Commands:
   start                 start the background app (default)
@@ -68,14 +68,14 @@ func main() {
 		fmt.Print(usage)
 		return
 	default:
-		fmt.Fprintf(os.Stderr, "voice-io: unknown command %q\n\n%s", cmd, usage)
+		fmt.Fprintf(os.Stderr, "dictatr: unknown command %q\n\n%s", cmd, usage)
 		os.Exit(2)
 	}
 	if err != nil {
 		if code, ok := err.(exitCode); ok {
 			os.Exit(int(code))
 		}
-		fmt.Fprintf(os.Stderr, "voice-io %s: %v\n", cmd, err)
+		fmt.Fprintf(os.Stderr, "dictatr %s: %v\n", cmd, err)
 		os.Exit(1)
 	}
 }

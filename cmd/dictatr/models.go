@@ -10,8 +10,8 @@ import (
 	"sort"
 	"time"
 
-	"gitlab.com/integral-inference/voice-io/internal/models"
-	"gitlab.com/integral-inference/voice-io/internal/paths"
+	"gitlab.com/integral-inference/dictatr/internal/models"
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 func cmdModels(args []string) error {
