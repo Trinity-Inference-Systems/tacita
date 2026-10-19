@@ -271,8 +271,8 @@ func (s *Streaming) Close() {
 	}
 }
 
-// Offline is the English Parakeet TDT recognizer. It is safe for concurrent
-// use; decodes are serialized.
+// Offline is the English Parakeet transducer recognizer. It is safe for
+// concurrent use; decodes are serialized.
 type Offline struct {
 	mu  sync.Mutex
 	rec *so.OfflineRecognizer

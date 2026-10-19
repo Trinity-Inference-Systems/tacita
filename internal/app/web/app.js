@@ -856,7 +856,7 @@ function system() {
       h("span", { class: "path selectable" }, S.boot.paths[k]), button("Show", () => reveal(k), { kind: "plain", small: true })))),
     group("About", [
       row("Dictatr", "Version " + S.boot.version + " · " + (isMac() ? "macOS" : "Linux"), null),
-      row("Speech engine", "sherpa-onnx with NVIDIA Parakeet TDT (transcription), X-ASR (live preview), Silero VAD and a Zipformer wake-word model.", null),
+      row("Speech engine", "sherpa-onnx with NVIDIA Parakeet Unified English (transcription), X-ASR (live preview), Silero VAD and a Zipformer wake-word model.", null),
     ]));
 }
 

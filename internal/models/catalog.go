@@ -57,13 +57,13 @@ func (m Model) DownloadSize() int64 {
 const (
 	kwsName      = "sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20"
 	streamName   = "sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05"
-	finalName    = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
+	finalName    = "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
 	segName      = "sherpa-onnx-pyannote-segmentation-3-0"
 	embedName    = "nemo_en_titanet_small.onnx"
 	vadRepo      = "csukuangfj/vad"
 	vadRevision  = "fba88cd2e921609e7675c3aaf51e0b9b295da4bc"
-	finalRepo    = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
-	finalRev     = "1ab9323565ddb038682214b292f588070a538ce2"
+	finalRepo    = "csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
+	finalRev     = "8c3a10fb13408c7a7054f6898958bf1c64a8d6c7"
 	sherpaGitHub = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
 )
 
@@ -105,17 +105,19 @@ var Catalog = []Model{
 			Size:   134369642, Archive: true}},
 		License: "Apache-2.0", LicenseURL: "https://huggingface.co/GilgameshWind/X-ASR-zh-en",
 	},
+	// Sherpa's current Unified export exposes only its offline graph, so X-ASR
+	// remains the independent low-latency preview model.
 	{
-		ID: "final_en", Title: "Transcription", Detail: "NVIDIA Parakeet TDT 0.6B v2 (int8)", Group: Core,
+		ID: "final_en", Title: "Transcription", Detail: "NVIDIA Parakeet Unified English 0.6B (int8)", Group: Core,
 		Relative: finalName,
 		Required: []string{"tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx"},
 		Artifacts: []Artifact{
-			hf(finalRepo, finalRev, "tokens.txt", "ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d", 9384),
-			hf(finalRepo, finalRev, "encoder.int8.onnx", "a32b12d17bbbc309d0686fbbcc2987b5e9b8333a7da83fa6b089f0a2acd651ab", 652184296),
-			hf(finalRepo, finalRev, "decoder.int8.onnx", "b6bb64963457237b900e496ee9994b59294526439fbcc1fecf705b31a15c6b4e", 7257753),
-			hf(finalRepo, finalRev, "joiner.int8.onnx", "7946164367946e7f9f29a122407c3252b680dbae9a51343eb2488d057c3c43d2", 1739080),
+			hf(finalRepo, finalRev, "tokens.txt", "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff", 8952),
+			hf(finalRepo, finalRev, "encoder.int8.onnx", "6716910b7a0833997fec7a410494c995d70124001a0e9b66d6370d6aced577e0", 654040552),
+			hf(finalRepo, finalRev, "decoder.int8.onnx", "a5e223392c90e75f8144cdb5eb95af7625db389e39edef2bd1a9c872b3298fe6", 7257753),
+			hf(finalRepo, finalRev, "joiner.int8.onnx", "869f43f7d24595c55581ad3bf249a935fb8a71389fbdaa7504b9f46f93140f8a", 1735860),
 		},
-		License: "CC-BY-4.0", LicenseURL: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2",
+		License: "NVIDIA Open Model License", LicenseURL: "https://huggingface.co/nvidia/parakeet-unified-en-0.6b",
 	},
 	{
 		ID: "segmentation", Title: "Speaker turns", Detail: "pyannote segmentation 3.0", Group: Meeting,

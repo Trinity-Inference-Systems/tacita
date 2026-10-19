@@ -142,6 +142,10 @@ const (
 
 // AccentGradient is the default ui.accent: a colored waveform.
 const AccentGradient = "gradient"
+const (
+	defaultFinalENModel = "models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
+	legacyFinalENModel  = "models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
+)
 
 // Default returns the built-in configuration.
 func Default() *Config {
@@ -153,7 +157,7 @@ func Default() *Config {
 			Threshold: 0.25},
 		ASR: ASR{
 			Streaming: "models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05",
-			FinalEN:   "models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+			FinalEN:   defaultFinalENModel,
 			Threads:   4},
 		Polish:    Polish{Deterministic: true, Filler: true, Emoji: true, Enabled: true},
 		Exec:      Exec{AutoPaste: true},
@@ -202,6 +206,11 @@ func (c *Config) decode(text string) error {
 	md, err := toml.Decode(text, c)
 	if err != nil {
 		return err
+	}
+	// The old path was a built-in value, not a user-selectable setting. Migrate
+	// only that exact value so custom model directories remain untouched.
+	if c.ASR.FinalEN == legacyFinalENModel {
+		c.ASR.FinalEN = defaultFinalENModel
 	}
 	for _, key := range md.Undecoded() {
 		c.Warnings = append(c.Warnings, fmt.Sprintf("ignored unknown setting %s", key.String()))

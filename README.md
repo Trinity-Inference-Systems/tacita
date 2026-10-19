@@ -2,7 +2,7 @@
 
 **Talk instead of typing, on your own computer.** Dictatr is a free, open-source dictation app for macOS, Windows and Linux (GNOME). Hold a key, speak, let go: the text appears wherever your cursor is. It can also take meeting notes with the speakers labelled.
 
-Speech recognition runs on your machine with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and NVIDIA's [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) model. Your voice never leaves the computer. There is no account, subscription or usage limit. If you like the hold-a-key-and-talk workflow of apps such as [Wispr Flow](https://wisprflow.ai) but want it free, open source and self-hosted, this is that.
+Speech recognition runs on your machine with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and NVIDIA's [Parakeet Unified English](https://huggingface.co/nvidia/parakeet-unified-en-0.6b) model. Your voice never leaves the computer. There is no account, subscription or usage limit. If you like the hold-a-key-and-talk workflow of apps such as [Wispr Flow](https://wisprflow.ai) but want it free, open source and self-hosted, this is that.
 
 ![The Dictatr pill: resting, hovered, dictating, recording a meeting, and after pasting](docs/images/overlay.png)
 
@@ -377,7 +377,7 @@ Dictatr is a single Go program with small native hosts.
    - Silero VAD finds speech.
    - A keyword spotter listens for the wake and end phrases.
    - A small streaming model drives the live preview and supplies an independent transcript hypothesis.
-   - Parakeet TDT 0.6B v2 produces the primary final transcript.
+   - Parakeet Unified English 0.6B produces the primary final transcript.
    - When AI polish is configured, the language model compares both hypotheses in context to resolve likely recognition errors without adding content.
    - For meetings, pyannote segmentation and NeMo TitaNet tell the speakers apart.
 3. **Pasting.** The primary text is cleaned up, optionally polished with the alternate hypothesis and preferred vocabulary, and pasted through the clipboard with a synthetic ⌘V or Ctrl+V. Your previous clipboard is restored afterwards.
@@ -408,4 +408,4 @@ On macOS you can make a test recording with `say -v Samantha --data-format=LEI16
 
 Dictatr is released under the [MIT License](LICENSE), copyright 2026 Integral Inference Incorporated and Trinity Inference Systems Incorporated.
 
-The license covers Dictatr's own code. The speech models are downloaded from their publishers under their own terms: CC-BY-4.0, Apache-2.0 or MIT, depending on the model. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before you redistribute model files.
+The license covers Dictatr's own code. The speech models are downloaded from their publishers under their own terms: NVIDIA Open Model License, CC-BY-4.0, Apache-2.0 or MIT, depending on the model. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before you redistribute model files.
