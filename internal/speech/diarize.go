@@ -33,6 +33,16 @@ type Diarizer struct {
 	sd *so.OfflineSpeakerDiarization
 }
 
+// clusterThreshold is the cosine distance within which sherpa-onnx's
+// complete-linkage clustering joins embeddings into one speaker; a group
+// merges only when its farthest pair is that close, and one voice's
+// farthest pair drifts apart over a long recording. On far-field AMI
+// meetings sherpa's usual 0.5 split four people into 87-189 speakers (DER
+// 71-84%); 1.0 scored 14-43% on six 14-39-minute meetings and 21% on
+// 2-minute excerpts. 1.1 helped some long meetings but merged two people
+// in another (DER 58%).
+const clusterThreshold = 1.0
+
 // NewDiarizer loads both speaker models.
 func NewDiarizer(segmentation, embedding string, threads int) (*Diarizer, error) {
 	for _, p := range []string{segmentation, embedding} {
@@ -47,7 +57,7 @@ func NewDiarizer(segmentation, embedding string, threads int) (*Diarizer, error)
 			Provider:   "cpu",
 		},
 		Embedding:      so.SpeakerEmbeddingExtractorConfig{Model: embedding, NumThreads: threads, Provider: "cpu"},
-		Clustering:     so.FastClusteringConfig{NumClusters: -1, Threshold: 0.5},
+		Clustering:     so.FastClusteringConfig{NumClusters: -1, Threshold: clusterThreshold},
 		MinDurationOn:  0.3,
 		MinDurationOff: 0.5,
 	}

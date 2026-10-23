@@ -196,7 +196,7 @@ By default Dictatr listens for the wake phrase, so the microphone stays open whi
 
 ### Meeting notes and collaborative drafts
 
-Meeting notes are saved as Markdown with timestamps. Speakers are numbered in the order they first speak. The words are transcribed while you record, so after you stop only the speakers remain to be told apart; each word then takes the speaker heard at that moment, and a sentence keeps one speaker unless the voice clearly changes.
+Meeting notes are saved as Markdown with timestamps. Speakers are numbered in the order they first speak. The words are transcribed while you record, so after you stop only the speakers remain to be told apart; each word then takes the speaker heard at that moment, and a sentence keeps one speaker unless the voice clearly changes. A voice heard for only a few seconds of a long recording is counted as the nearest speaker, since a laugh or a cough can sound like someone new.
 
 - macOS: `~/Library/Application Support/dictatr/meetings`
 - Windows: `%LOCALAPPDATA%\dictatr\meetings`
