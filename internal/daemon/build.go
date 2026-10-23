@@ -71,7 +71,7 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 		return nil, err
 	}
 	refiner := speech.NewRefiner(finalDir, cfg.ASR.Threads)
-	proc := &meeting.Processor{Segmentation: seg, Embedding: emb, Threads: cfg.ASR.Threads, Refiner: refiner,
+	proc := &meeting.Processor{Segmentation: seg, Embedding: emb, Threads: cfg.ASR.Threads,
 		Summarizer: &meeting.Summarizer{Client: &llm.Client{Endpoint: cfg.Meeting.SummaryEndpoint,
 			Model: cfg.Meeting.SummaryModel, APIKeyEnv: cfg.Meeting.SummaryAPIKeyEnv}}}
 	return NewEngines(vad, kws, stream, refiner, proc, func() {

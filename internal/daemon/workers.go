@@ -13,6 +13,7 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/llm"
 	"gitlab.com/integral-inference/dictatr/internal/meeting"
 	"gitlab.com/integral-inference/dictatr/internal/text"
+	"gitlab.com/integral-inference/dictatr/internal/transcript"
 )
 
 func stripLeading(t, phrase string) string { return text.StripLeadingPhrase(t, phrase) }
@@ -44,100 +45,32 @@ type pasteItem struct {
 	token     int64
 }
 
-func joinDictationParts(parts []dictationPart, alternate bool) string {
-	var joined strings.Builder
-	for _, part := range parts {
-		t := part.primary
-		if alternate && part.alternate != "" {
-			t = part.alternate
-		}
-		if t == "" {
-			continue
-		}
-		if joined.Len() > 0 {
-			joined.WriteByte(' ')
-		}
-		joined.WriteString(t)
-	}
-	return joined.String()
-}
-
-// dictationWorker re-decodes one turn in capture order and saves the
-// growing draft for recovery. It never pastes.
-func (d *Daemon) dictationWorker(spill string, samples []float32, final string, closeSession, spokenEnd bool,
-	token int64, stripWake bool) {
-	d.mu.Lock()
-	current := d.token == token
-	d.mu.Unlock()
-	if !current {
-		if spill != "" {
-			_ = os.Remove(spill)
-		}
+// finishDictation completes the session's transcript, cleans and polishes
+// it once, saves the commit for recovery and queues a single paste.
+func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bool, samples []float32,
+	mode string, submit bool) {
+	toks, err := stream.Finish()
+	if errors.Is(err, transcript.ErrCancelled) {
 		return
 	}
-	cancelled := d.cancelledFunc(token)
-	if spill != "" {
-		var err error
-		samples, err = readSpill(spill)
-		_ = os.Remove(spill)
-		if err != nil {
-			if cancelled() {
-				return // cancel removed the spill directory
-			}
-			d.log.Printf("    turn audio unavailable (%v); streaming final fallback", err)
-			d.opts.Overlay.Show("Audio unavailable — using live transcript", "warn")
-		}
-	}
-	primary := final
-	if samples != nil {
-		if t, err := d.engines.Refiner.Transcribe(samples); err != nil {
-			d.log.Printf("    refine failed (%v); streaming final fallback", err)
-		} else if strings.TrimSpace(t) != "" {
-			primary = t
-		}
-	}
-	primary = strings.TrimSpace(d.stripPhrases(primary, stripWake, closeSession, spokenEnd))
-	alternate := strings.TrimSpace(d.stripPhrases(final, stripWake, closeSession, spokenEnd))
-	if primary == "" {
-		primary, alternate = alternate, ""
-	} else if strings.EqualFold(primary, alternate) {
-		alternate = ""
-	}
-	if primary != "" && primary != final {
-		d.log.Printf("    refine:   %q", primary)
-	}
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.token != token || primary == "" {
-		return
-	}
-	d.parts = append(d.parts, dictationPart{primary: primary, alternate: alternate})
-	id, serr := d.opts.Recovery.Spool("draft", joinDictationParts(d.parts, false), d.sessionMode, "")
-	if serr != nil {
-		d.log.Printf("    live draft recovery unavailable (%v)", serr)
-		if !d.draftWarned {
-			d.draftWarned = true
-			d.opts.Overlay.Show("Draft recovery unavailable", "warn")
-		}
-		return
-	}
-	if d.draftID != 0 {
-		d.opts.Recovery.Drop(d.draftID)
-	}
-	d.draftID = id
-}
-
-// finishDictation joins the ordered turns, cleans and polishes once, saves
-// the commit for recovery and queues a single paste.
-func (d *Daemon) finishDictation(token int64, samples []float32, mode string, submit bool) {
 	d.mu.Lock()
 	if d.token != token {
 		d.mu.Unlock()
 		return
 	}
-	joined := strings.TrimSpace(joinDictationParts(d.parts, false))
-	alternate := strings.TrimSpace(joinDictationParts(d.parts, true))
+	alternate := strings.TrimSpace(strings.Join(d.alternates, " "))
 	d.mu.Unlock()
+	joined := ""
+	if err != nil {
+		d.log.Printf("    final ASR failed (%v); live transcript fallback", err)
+	} else {
+		joined = strings.TrimSpace(d.stripPhrases(transcript.Text(toks), wake, true, submit))
+	}
+	if joined == "" {
+		joined, alternate = alternate, ""
+	} else {
+		d.log.Printf("    final:    %q", joined)
+	}
 	cfg := d.cfg()
 	words, err := text.LoadMap(cfg.VocabularyPath())
 	if err != nil {
@@ -231,13 +164,28 @@ func (d *Daemon) cancelledFunc(token int64) func() bool {
 	}
 }
 
+// sessionTokens finishes a meeting transcript; a failed last window still
+// leaves everything decoded before it.
+func (d *Daemon) sessionTokens(stream *transcript.Stream) ([]transcript.Token, error) {
+	toks, err := stream.Finish()
+	if err != nil && !errors.Is(err, transcript.ErrCancelled) {
+		d.log.Printf("    final ASR window failed (%v)", err)
+		err = nil
+	}
+	return toks, err
+}
+
 // processMeeting publishes the transcript (and summary) without pasting.
-func (d *Daemon) processMeeting(token int64, recording string) {
+func (d *Daemon) processMeeting(token int64, recording string, stream *transcript.Stream) {
 	cancelled := d.cancelledFunc(token)
 	proc := d.meetingProcessor()
-	res, err := proc.Process(recording, cancelled)
+	toks, err := d.sessionTokens(stream)
+	res := meeting.Result{}
+	if err == nil {
+		res, err = proc.Process(recording, toks, cancelled)
+	}
 	switch {
-	case errors.Is(err, meeting.ErrCancelled):
+	case errors.Is(err, meeting.ErrCancelled), errors.Is(err, transcript.ErrCancelled):
 		_ = os.Remove(recording)
 		return
 	case err != nil:
@@ -271,9 +219,9 @@ func (d *Daemon) processMeeting(token int64, recording string) {
 	}
 }
 
-// processCollaborative diarizes after Stop and pastes one editable,
+// processCollaborative labels speakers after Stop and pastes one editable,
 // speaker-labelled draft. The private WAV is kept until the text is safe.
-func (d *Daemon) processCollaborative(token int64, recording string) {
+func (d *Daemon) processCollaborative(token int64, recording string, stream *transcript.Stream) {
 	cancelled := d.cancelledFunc(token)
 	queued := false
 	defer func() {
@@ -285,6 +233,10 @@ func (d *Daemon) processCollaborative(token int64, recording string) {
 		}
 	}()
 	err := func() error {
+		toks, err := d.sessionTokens(stream)
+		if err != nil {
+			return err
+		}
 		if cancelled() {
 			return meeting.ErrCancelled
 		}
@@ -295,7 +247,7 @@ func (d *Daemon) processCollaborative(token int64, recording string) {
 		if rate != audio.SampleRate {
 			return errors.New("unexpected sample rate in collaborative recording")
 		}
-		lines, err := d.meetingProcessor().Diarize(samples, cancelled)
+		lines, err := d.meetingProcessor().Label(samples, toks, cancelled)
 		if err != nil {
 			return err
 		}
@@ -329,7 +281,7 @@ func (d *Daemon) processCollaborative(token int64, recording string) {
 		return nil
 	}()
 	switch {
-	case errors.Is(err, meeting.ErrCancelled):
+	case errors.Is(err, meeting.ErrCancelled), errors.Is(err, transcript.ErrCancelled):
 		_ = os.Remove(recording)
 	case err != nil && !cancelled():
 		d.log.Printf("collaborative processing failed (%v); audio: %s", err, recording)

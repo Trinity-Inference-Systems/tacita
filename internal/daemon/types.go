@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"gitlab.com/integral-inference/dictatr/internal/insert"
+	"gitlab.com/integral-inference/dictatr/internal/speech"
 )
 
 // State is the capture state.
@@ -82,7 +83,7 @@ type Streaming interface {
 
 // Refiner is the authoritative offline recognizer.
 type Refiner interface {
-	Transcribe(samples []float32) (string, error)
+	Recognize(samples []float32) ([]speech.Token, error)
 	Warm() error
 }
 

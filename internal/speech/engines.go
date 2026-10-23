@@ -291,8 +291,19 @@ func (s *Streaming) Close() {
 	}
 }
 
+// Token is one recognized piece. Text starts with a space when it begins a
+// word; Start is its emission time in seconds from the start of the input.
+type Token struct {
+	Text  string
+	Start float64
+}
+
 // Offline is the English Parakeet transducer recognizer. It is safe for
 // concurrent use; decodes are serialized.
+//
+// It decodes greedily. sherpa-onnx's modified beam search, which hotwords
+// would need, raised WER on multi-sentence windows (12.1% against 10.3% on
+// paused FLEURS dictations) while gaining 0.2 points on single sentences.
 type Offline struct {
 	mu  sync.Mutex
 	rec *so.OfflineRecognizer
@@ -326,21 +337,29 @@ func NewOffline(dir string, threads int) (*Offline, error) {
 	return &Offline{rec: rec}, nil
 }
 
-// Transcribe decodes one utterance.
-func (o *Offline) Transcribe(samples []float32) (string, error) {
+// Recognize decodes one utterance into timed tokens.
+func (o *Offline) Recognize(samples []float32) ([]Token, error) {
 	if len(samples) == 0 {
-		return "", nil
+		return nil, nil
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if o.rec == nil {
-		return "", errors.New("offline recognizer closed")
+		return nil, errors.New("offline recognizer closed")
 	}
 	stream := so.NewOfflineStream(o.rec)
 	defer so.DeleteOfflineStream(stream)
 	stream.AcceptWaveform(sampleRate, samples)
 	o.rec.Decode(stream)
-	return stream.GetResult().Text, nil
+	r := stream.GetResult()
+	out := make([]Token, len(r.Tokens))
+	for i, t := range r.Tokens {
+		out[i].Text = t
+		if i < len(r.Timestamps) {
+			out[i].Start = float64(r.Timestamps[i])
+		}
+	}
+	return out, nil
 }
 
 // Close frees the recognizer after any in-flight decode.
@@ -386,13 +405,13 @@ func (r *Refiner) Warm() error {
 	return err
 }
 
-// Transcribe re-decodes one turn.
-func (r *Refiner) Transcribe(samples []float32) (string, error) {
+// Recognize decodes one window into timed tokens.
+func (r *Refiner) Recognize(samples []float32) ([]Token, error) {
 	e, err := r.load()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	return e.Transcribe(samples)
+	return e.Recognize(samples)
 }
 
 // Close frees the loaded model.

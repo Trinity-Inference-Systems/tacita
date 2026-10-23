@@ -20,6 +20,7 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/meeting"
 	"gitlab.com/integral-inference/dictatr/internal/paths"
 	"gitlab.com/integral-inference/dictatr/internal/recovery"
+	"gitlab.com/integral-inference/dictatr/internal/speech"
 )
 
 // ---- fakes ------------------------------------------------------------------
@@ -28,6 +29,7 @@ const (
 	wakeMark = 0.0123
 	sendMark = 0.0456
 	idSlot   = 3 // sample carrying each script block's id (id/1000)
+	runSlot  = 5 // sample carrying each loud block's run number (n/1000)
 )
 
 func loud(b []float32) bool {
@@ -102,9 +104,10 @@ func (s *fakeStreaming) Accept(b []float32) string {
 }
 func (s *fakeStreaming) Finalize(float64) string { return s.final }
 
-// fakeRefiner returns scripted transcripts in call order and records which
-// script blocks each turn contained; gate (when set) holds each call until
-// closed.
+// fakeRefiner speaks texts[i] for the i-th loud run of the script, wherever
+// a window contains it, spreading the words over the run like real token
+// times. It records the script blocks of each decoded window; gate (when
+// set) holds each call until closed.
 type fakeRefiner struct {
 	mu    sync.Mutex
 	texts []string
@@ -113,7 +116,7 @@ type fakeRefiner struct {
 	gate  chan struct{}
 }
 
-func (r *fakeRefiner) Transcribe(samples []float32) (string, error) {
+func (r *fakeRefiner) Recognize(samples []float32) ([]speech.Token, error) {
 	if r.gate != nil {
 		<-r.gate
 	}
@@ -121,16 +124,39 @@ func (r *fakeRefiner) Transcribe(samples []float32) (string, error) {
 	defer r.mu.Unlock()
 	r.calls++
 	var ids []int
-	for at := 0; at+idSlot < len(samples); at += blockSamples {
-		ids = append(ids, int(math.Round(float64(samples[at+idSlot])*1000)))
+	type span struct{ run, from, to int }
+	var runs []span
+	for at := 0; at+blockSamples <= len(samples); at += blockSamples {
+		b := samples[at : at+blockSamples]
+		ids = append(ids, int(math.Round(float64(b[idSlot])*1000)))
+		if !loud(b) {
+			continue
+		}
+		run := int(math.Round(float64(b[runSlot]) * 1000))
+		if n := len(runs); n > 0 && runs[n-1].run == run && runs[n-1].to == at {
+			runs[n-1].to = at + blockSamples
+		} else {
+			runs = append(runs, span{run, at, at + blockSamples})
+		}
 	}
 	r.turns = append(r.turns, ids)
-	if len(r.texts) == 0 {
-		return "", nil
+	var out []speech.Token
+	for _, s := range runs {
+		if s.run < 1 || s.run > len(r.texts) {
+			continue
+		}
+		words := strings.Fields(r.texts[s.run-1])
+		step := float64(s.to-s.from) / audio.SampleRate / float64(len(words))
+		for i, w := range words {
+			at := float64(s.from)/audio.SampleRate + (float64(i)+0.5)*step
+			body := strings.TrimRight(w, ".,?!")
+			out = append(out, speech.Token{Text: " " + body, Start: at})
+			for _, p := range w[len(body):] {
+				out = append(out, speech.Token{Text: string(p), Start: at + 0.01})
+			}
+		}
 	}
-	t := r.texts[0]
-	r.texts = r.texts[1:]
-	return t, nil
+	return out, nil
 }
 func (r *fakeRefiner) Warm() error { return nil }
 func (r *fakeRefiner) count() int {
@@ -366,12 +392,19 @@ func newHarness(t *testing.T, mutate func(*config.Config)) *harness {
 func (h *harness) run(steps ...[]step) {
 	h.t.Helper()
 	src := &script{}
-	id := 0
+	id, run, loudRun := 0, 0, false
 	for _, s := range steps {
 		for _, st := range s {
 			if st.block != nil {
 				st.block[idSlot] = float32(id) / 1000
 				id++
+				if loud(st.block) {
+					if !loudRun {
+						run++
+					}
+					st.block[runSlot] = float32(run) / 1000
+				}
+				loudRun = loud(st.block)
 			}
 			src.steps = append(src.steps, st)
 		}
@@ -419,9 +452,6 @@ func TestWakePhraseTurnsAndSpokenEndPasteOnceAndPressEnter(t *testing.T) {
 	if len(got) != 1 || got[0].text != "ship the report. And email the team" || got[0].submit != insert.SubmitEnter {
 		t.Fatalf("pastes %+v", got)
 	}
-	if h.ref.count() != 2 {
-		t.Errorf("refiner calls %d", h.ref.count())
-	}
 	if hist := h.historyTexts(); len(hist) != 1 || hist[0] != got[0].text {
 		t.Errorf("history %q", hist)
 	}
@@ -462,10 +492,37 @@ func TestManualStartKeepsPrerollWithoutDuplicatingAudio(t *testing.T) {
 	h.run(silence(5), []step{h.send("push")}, talk(8), silence(4), []step{h.send("push")}, silence(2))
 
 	// Blocks 0-4 precede the press: the last 0.4 s of them is kept so a
-	// word started with the press is not clipped, then every block once.
-	want := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}
-	if len(h.ref.turns) != 1 || !slices.Equal(h.ref.turns[0], want) {
-		t.Fatalf("turn blocks %v; want %v", h.ref.turns, want)
+	// word started with the press is not clipped, then every block once
+	// through the end of the speech (block 12).
+	if len(h.ref.turns) == 0 {
+		t.Fatal("nothing decoded")
+	}
+	last := h.ref.turns[len(h.ref.turns)-1]
+	for i, id := range last {
+		if id != i+1 || len(last) < 12 {
+			t.Fatalf("decoded blocks %v; want 1, 2, ... through at least 12", last)
+		}
+	}
+	if got := h.ins.all(); len(got) != 1 || got[0].text != "words" {
+		t.Fatalf("pastes %+v", got)
+	}
+}
+
+func TestSpeechHeardWhileIdleIsNotKept(t *testing.T) {
+	h := newHarness(t, func(c *config.Config) { c.KWS.Enabled = true })
+	var held int
+	var steps [][]step
+	for range 20 { // twenty utterances near the microphone, no session
+		steps = append(steps, talk(5), silence(4))
+	}
+	steps = append(steps, []step{hook(func() { held = len(h.vad.segs) })})
+	h.run(steps...)
+
+	if held > 1 {
+		t.Fatalf("idle daemon held %d speech segments", held)
+	}
+	if got := h.ins.all(); len(got) != 0 {
+		t.Fatalf("pasted %+v", got)
 	}
 }
 
@@ -645,10 +702,6 @@ func TestSessionCeilingWarnsOnceThenFinishesWithOnePaste(t *testing.T) {
 	if got := h.ins.all(); len(got) != 1 || got[0].text != "captured words" {
 		t.Fatalf("pastes %+v", got)
 	}
-	spills, _ := filepath.Glob(filepath.Join(h.rec.Dir, "dictatr-pcm-*"))
-	if len(spills) != 0 {
-		t.Errorf("spill directories left: %v", spills)
-	}
 }
 
 func TestToggleOffCancelsAndIgnoresShortcutsUntilOn(t *testing.T) {
@@ -684,11 +737,14 @@ func TestConfigurationWaitsForTheSessionToEnd(t *testing.T) {
 
 // ---- meetings -----------------------------------------------------------------
 
+func regions(rs ...speech.Region) func([]float32, func() bool) ([]speech.Region, error) {
+	return func([]float32, func() bool) ([]speech.Region, error) { return rs, nil }
+}
+
 func TestMeetingStopWritesNotesWithoutPasting(t *testing.T) {
 	h := newHarness(t, nil)
-	h.meet.DiarizeFunc = func([]float32, func() bool) ([]meeting.SpeechLine, error) {
-		return []meeting.SpeechLine{{Start: 0, End: 1, Speaker: 0, Text: "Team decided to review the design."}}, nil
-	}
+	h.ref.texts = []string{"Team decided to review the design."}
+	h.meet.RegionsFunc = regions(speech.Region{Start: 0, End: 1.2, Speaker: 0})
 	h.run(silence(3), []step{h.send("meeting")}, talk(10), silence(10), []step{h.send("push")}, silence(2))
 
 	if got := h.ins.all(); len(got) != 0 {
@@ -718,14 +774,16 @@ func TestMeetingNeedsSpeakerModels(t *testing.T) {
 	}
 }
 
+// Two people take turns at one microphone: run one is speaker 4, run two
+// speaker 1, and the draft numbers them by first appearance.
+var collaborativeTurns = []speech.Region{{Start: 0, End: 0.6, Speaker: 4}, {Start: 0.85, End: 1.5, Speaker: 1}}
+
 func TestCollaborativeStopPastesLabelledDraftWithoutEnter(t *testing.T) {
 	h := newHarness(t, func(c *config.Config) { c.KWS.Enabled = true })
-	h.meet.DiarizeFunc = func([]float32, func() bool) ([]meeting.SpeechLine, error) {
-		return []meeting.SpeechLine{{Start: 0, End: 1, Speaker: 4, Text: "let's design the tool."},
-			{Start: 1.5, End: 2.5, Speaker: 1, Text: "I will test it."}}, nil
-	}
-	h.run(silence(3), []step{h.send("collaborative")}, talk(10), []step{marker(sendMark)}, silence(5),
-		[]step{h.send("push")}, silence(2))
+	h.ref.texts = []string{"let's design the tool.", "I will test it."}
+	h.meet.RegionsFunc = regions(collaborativeTurns...)
+	h.run(silence(3), []step{h.send("collaborative")}, talk(5), silence(4), talk(5), []step{marker(sendMark)},
+		silence(5), []step{h.send("push")}, silence(2))
 
 	got := h.ins.all()
 	want := "Speaker 1: let's design the tool.\nSpeaker 2: I will test it."
@@ -743,11 +801,10 @@ func TestCollaborativeStopPastesLabelledDraftWithoutEnter(t *testing.T) {
 func TestCollaborativePasteFailureKeepsTheEditableDraft(t *testing.T) {
 	h := newHarness(t, nil)
 	h.ins.fail = "paste blocked"
-	h.meet.DiarizeFunc = func([]float32, func() bool) ([]meeting.SpeechLine, error) {
-		return []meeting.SpeechLine{{Start: 0, End: 1, Speaker: 0, Text: "let's design the tool."},
-			{Start: 1.5, End: 2.5, Speaker: 1, Text: "I will test it."}}, nil
-	}
-	h.run(silence(3), []step{h.send("collaborative")}, talk(10), silence(3), []step{h.send("push")}, silence(2))
+	h.ref.texts = []string{"let's design the tool.", "I will test it."}
+	h.meet.RegionsFunc = regions(collaborativeTurns...)
+	h.run(silence(3), []step{h.send("collaborative")}, talk(5), silence(4), talk(5), silence(3),
+		[]step{h.send("push")}, silence(2))
 
 	left := h.recovery()
 	if len(left) != 1 || left[0].Kind != "failed" || left[0].Text != "Speaker 1: let's design the tool.\nSpeaker 2: I will test it." {
@@ -760,7 +817,8 @@ func TestCollaborativePasteFailureKeepsTheEditableDraft(t *testing.T) {
 
 func TestCollaborativeDiarizerFailureKeepsPrivateAudio(t *testing.T) {
 	h := newHarness(t, nil)
-	h.meet.DiarizeFunc = func([]float32, func() bool) ([]meeting.SpeechLine, error) {
+	h.ref.texts = []string{"let's design the tool."}
+	h.meet.RegionsFunc = func([]float32, func() bool) ([]speech.Region, error) {
 		return nil, fmt.Errorf("decode failed")
 	}
 	h.run(silence(3), []step{h.send("collaborative")}, talk(10), silence(3), []step{h.send("push")}, silence(2))
@@ -775,15 +833,16 @@ func TestCollaborativeDiarizerFailureKeepsPrivateAudio(t *testing.T) {
 
 func TestCollaborativeCancelDiscardsRecording(t *testing.T) {
 	h := newHarness(t, nil)
+	h.ref.texts = []string{"too late"}
 	started := make(chan struct{})
 	release := make(chan struct{})
-	h.meet.DiarizeFunc = func(_ []float32, cancelled func() bool) ([]meeting.SpeechLine, error) {
+	h.meet.RegionsFunc = func(_ []float32, cancelled func() bool) ([]speech.Region, error) {
 		close(started)
 		<-release
 		if cancelled() {
 			return nil, meeting.ErrCancelled
 		}
-		return []meeting.SpeechLine{{Start: 0, End: 1, Speaker: 0, Text: "too late"}}, nil
+		return []speech.Region{{Start: 0, End: 1, Speaker: 0}}, nil
 	}
 	h.run(silence(3), []step{h.send("collaborative")}, talk(10), silence(3), []step{h.send("push")}, silence(1),
 		[]step{hook(func() { <-started }), h.send("cancel")}, silence(1), []step{hook(func() { close(release) })}, silence(2))

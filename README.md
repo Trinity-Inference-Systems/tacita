@@ -9,6 +9,7 @@ Speech recognition runs on your machine with [sherpa-onnx](https://github.com/k2
 ## Features
 
 - **Dictate into any app.** On a Mac, hold **fn**, speak and release. On every platform you can also use a shortcut. The text is pasted at the cursor and your clipboard is put back afterwards.
+- **Fast, accurate transcripts.** Dictatr transcribes while you talk, a sentence at a time with the sentences before it as context, so long dictations and pauses mid-thought come out as one coherent text and little is left to do when you stop.
 - **Live preview.** A small pill on the edge of the screen shows a waveform of your voice and your last few words as you speak.
 - **Hands-free.** Say "hey voice", dictate, then say "voice send". Dictatr pastes the text and presses Return, which is handy for chat and AI prompts.
 - **Meeting notes.** Record a conversation and get a Markdown transcript with timestamps and labelled speakers. A language model of your choice can add a summary.
@@ -195,7 +196,7 @@ By default Dictatr listens for the wake phrase, so the microphone stays open whi
 
 ### Meeting notes and collaborative drafts
 
-Meeting notes are saved as Markdown with timestamps. Speakers are numbered in the order they first speak.
+Meeting notes are saved as Markdown with timestamps. Speakers are numbered in the order they first speak. The words are transcribed while you record, so after you stop only the speakers remain to be told apart; each word then takes the speaker heard at that moment, and a sentence keeps one speaker unless the voice clearly changes.
 
 - macOS: `~/Library/Application Support/dictatr/meetings`
 - Windows: `%LOCALAPPDATA%\dictatr\meetings`
@@ -377,9 +378,9 @@ Dictatr is a single Go program with small native hosts.
    - Silero VAD finds speech.
    - A keyword spotter listens for the wake and end phrases.
    - A small streaming model drives the live preview and supplies an independent transcript hypothesis.
-   - Parakeet Unified English 0.6B produces the primary final transcript.
+   - Parakeet Unified English 0.6B produces the primary final transcript (`internal/transcript`). While you speak, each pause re-decodes the unfinished part together with a few seconds of what came before. A sentence becomes final once you have gone on speaking after a real pause, and the cut goes in that pause, so no word is split between decodes. Soft speech the VAD misses is still transcribed. When you stop, the decode of the last pause is reused if nothing was said after it; otherwise its words up to their last clear pause are kept and only the few seconds after them are decoded again.
    - When AI polish is configured, the language model compares both hypotheses in context to resolve likely recognition errors without adding content.
-   - For meetings, pyannote segmentation and NeMo TitaNet tell the speakers apart.
+   - For meetings, pyannote segmentation and NeMo TitaNet tell the speakers apart after you stop, and each word of the transcript made while recording takes the speaker heard when it was spoken.
 3. **Pasting.** The primary text is cleaned up, optionally polished with the alternate hypothesis and preferred vocabulary, and pasted through the clipboard with a synthetic ⌘V or Ctrl+V. Your previous clipboard is restored afterwards.
 4. **Overlay.** The pill is drawn in Go (`internal/overlay`) as a display list. The macOS (CoreGraphics) and Linux (cairo/Pango) hosts replay it; on Windows, a pure-Go renderer (`internal/raster`) draws it into a layered window. Every state can be rendered to PNG without opening a window.
 

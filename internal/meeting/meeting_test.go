@@ -2,6 +2,7 @@ package meeting
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,7 +13,9 @@ import (
 
 	"gitlab.com/integral-inference/dictatr/internal/audio"
 	"gitlab.com/integral-inference/dictatr/internal/llm"
+	"gitlab.com/integral-inference/dictatr/internal/speech"
 	"gitlab.com/integral-inference/dictatr/internal/text"
+	"gitlab.com/integral-inference/dictatr/internal/transcript"
 )
 
 var cleanOpts = text.Options{Words: map[string]string{"kubernetees": "Kubernetes"}, Filler: true, Emoji: true}
@@ -142,15 +145,32 @@ func recording(t *testing.T, dir string, seconds int) string {
 	return path
 }
 
-func fakeDiarizer(lines ...SpeechLine) func([]float32, func() bool) ([]SpeechLine, error) {
-	return func([]float32, func() bool) ([]SpeechLine, error) { return lines, nil }
+func regions(rs ...speech.Region) func([]float32, func() bool) ([]speech.Region, error) {
+	return func([]float32, func() bool) ([]speech.Region, error) { return rs, nil }
 }
+
+// tokens builds recognizer output: each word at the given second.
+func tokens(words string, at ...float64) []transcript.Token {
+	var out []transcript.Token
+	for i, w := range strings.Fields(words) {
+		body := strings.TrimRight(w, ".,?!")
+		out = append(out, transcript.Token{Text: " " + body, Start: at[i]})
+		if p := w[len(body):]; p != "" {
+			out = append(out, transcript.Token{Text: p, Start: at[i] + 0.08})
+		}
+	}
+	return out
+}
+
+func never() bool { return false }
 
 func TestTranscriptKeepsTimestampsAndDropsRawAudio(t *testing.T) {
 	dir := t.TempDir()
 	wav := recording(t, dir, 6)
-	p := &Processor{DiarizeFunc: fakeDiarizer(SpeechLine{1, 4, 0, "First speaker"}, SpeechLine{5, 6, 1, "Second speaker"})}
-	res, err := p.Process(wav, func() bool { return false })
+	p := &Processor{RegionsFunc: regions(speech.Region{Start: 0.8, End: 4.2, Speaker: 0},
+		speech.Region{Start: 4.8, End: 6, Speaker: 1})}
+	toks := tokens("First speaker. Second speaker.", 1, 3, 5, 5.5)
+	res, err := p.Process(wav, toks, never)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +179,7 @@ func TestTranscriptKeepsTimestampsAndDropsRawAudio(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc := string(data)
-	for _, want := range []string{"[00:00:01–00:00:04] Speaker 1: First speaker", "[00:00:05–00:00:06] Speaker 2: Second speaker",
+	for _, want := range []string{"[00:00:01–00:00:04] Speaker 1: First speaker.", "[00:00:05–00:00:06] Speaker 2: Second speaker.",
 		"0:06 recorded · 2 speakers", "## Transcript"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("document lacks %q:\n%s", want, doc)
@@ -181,9 +201,22 @@ func TestTranscriptKeepsTimestampsAndDropsRawAudio(t *testing.T) {
 
 func TestDiarizationFailureKeepsRecording(t *testing.T) {
 	wav := recording(t, t.TempDir(), 1)
-	p := &Processor{DiarizeFunc: fakeDiarizer()}
-	if _, err := p.Process(wav, func() bool { return false }); err == nil {
-		t.Fatal("empty diarization published notes")
+	p := &Processor{RegionsFunc: func([]float32, func() bool) ([]speech.Region, error) {
+		return nil, errors.New("segmentation failed")
+	}}
+	if _, err := p.Process(wav, tokens("Hello there.", 0.2, 0.6), never); err == nil {
+		t.Fatal("published notes without speakers")
+	}
+	if _, err := os.Stat(wav); err != nil {
+		t.Fatal("recording removed after failure")
+	}
+}
+
+func TestSilentMeetingKeepsRecording(t *testing.T) {
+	wav := recording(t, t.TempDir(), 1)
+	p := &Processor{RegionsFunc: regions()}
+	if _, err := p.Process(wav, nil, never); err == nil {
+		t.Fatal("published notes without words")
 	}
 	if _, err := os.Stat(wav); err != nil {
 		t.Fatal("recording removed after failure")
@@ -213,11 +246,12 @@ func TestSummaryUsesTheEndpointAndCredentialFailureKeepsTranscript(t *testing.T)
 	t.Setenv("DICTATR_MEETING_TEST_KEY", "secret")
 	dir := t.TempDir()
 	newProcessor := func() *Processor {
-		return &Processor{DiarizeFunc: fakeDiarizer(SpeechLine{0, 1, 0, "We approve the review."}),
+		return &Processor{RegionsFunc: regions(speech.Region{Start: 0, End: 1, Speaker: 0}),
 			Summarizer: &Summarizer{Client: &llm.Client{Endpoint: srv.URL + "/v1", Model: "local-summarizer",
 				APIKeyEnv: "DICTATR_MEETING_TEST_KEY"}}}
 	}
-	res, err := newProcessor().Process(recording(t, dir, 1), func() bool { return false })
+	approve := tokens("We approve the review.", 0.1, 0.3, 0.5, 0.7)
+	res, err := newProcessor().Process(recording(t, dir, 1), approve, never)
 	if err != nil || res.SummaryErr != nil {
 		t.Fatal(err, res.SummaryErr)
 	}
@@ -231,7 +265,7 @@ func TestSummaryUsesTheEndpointAndCredentialFailureKeepsTranscript(t *testing.T)
 	}
 
 	t.Setenv("DICTATR_MEETING_TEST_KEY", "")
-	res, err = newProcessor().Process(recording(t, dir, 1), func() bool { return false })
+	res, err = newProcessor().Process(recording(t, dir, 1), approve, never)
 	if err != nil {
 		t.Fatal(err)
 	}

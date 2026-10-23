@@ -24,7 +24,7 @@ import (
 type VAD struct {
 	Model              string  `toml:"model"`
 	Threshold          float64 `toml:"threshold"`
-	MinSilenceDuration float64 `toml:"min_silence_duration"` // ends a speech turn, not the session
+	MinSilenceDuration float64 `toml:"min_silence_duration"` // ends a speech turn and prompts a transcript decode, not the session
 	MaxSpeechDuration  float64 `toml:"max_speech_duration"`  // per-utterance ceiling
 }
 
@@ -42,7 +42,7 @@ type KWS struct {
 
 type ASR struct {
 	Streaming string `toml:"streaming"` // live preview model
-	FinalEN   string `toml:"final_en"`  // authoritative per-turn re-decode
+	FinalEN   string `toml:"final_en"`  // authoritative transcript, decoded at pauses
 	Threads   int    `toml:"threads"`
 }
 
@@ -71,7 +71,7 @@ type Polish struct {
 }
 
 type Turn struct {
-	MaxSec    float64 `toml:"max_sec"`    // per-utterance decoder ceiling
+	MaxSec    float64 `toml:"max_sec"`    // longest live-preview turn
 	FrontDrop float64 `toml:"front_drop"` // wake-tail overlap dropped at stream open (s)
 	TailS     float64 `toml:"tail_s"`     // streaming flush tail for the fallback transcript (s)
 }

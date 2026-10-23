@@ -95,10 +95,18 @@ func TestEnginesFollowSynthesizedDictation(t *testing.T) {
 	refiner := NewRefiner(cfg.MustResolve(cfg.ASR.FinalEN), 4)
 	defer refiner.Close()
 	start := time.Now()
-	text, err := refiner.Transcribe(samples)
+	toks, err := refiner.Recognize(samples)
 	if err != nil {
 		t.Fatal(err)
 	}
+	var b strings.Builder
+	for i, tok := range toks {
+		b.WriteString(tok.Text)
+		if i > 0 && tok.Start < toks[i-1].Start {
+			t.Errorf("token %q at %.2fs precedes the one before it", tok.Text, tok.Start)
+		}
+	}
+	text := b.String()
 	t.Logf("offline transcript in %v: %q", time.Since(start), text)
 	if lower := strings.ToLower(text); !strings.Contains(lower, "release notes") || !strings.Contains(lower, "friday") {
 		t.Errorf("offline transcript %q lacks the dictated words", text)

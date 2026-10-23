@@ -169,17 +169,3 @@ func TestSimultaneousEntriesDropIndependently(t *testing.T) {
 		t.Fatal("entries remain")
 	}
 }
-
-func TestSpillDirIsPrivate(t *testing.T) {
-	s, err := Open(t.TempDir(), time.Hour)
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, err := s.SpillDir()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !private(t, d) {
-		t.Fatalf("spill dir %s is readable by others", d)
-	}
-}

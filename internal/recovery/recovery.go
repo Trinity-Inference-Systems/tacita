@@ -3,8 +3,8 @@
 // Store layout: <dir>/spool/<epoch-ns>-<kind>.json (atomic per entry) and
 // <dir>/audio/<epoch-ns>.wav for failed pastes.
 //
-//   - draft:  completed turns awaiting final insertion; replaced as turns
-//     finish and dropped on cancel or successful insertion.
+//   - draft:  the session's text recognized so far; replaced after each
+//     decode and dropped on cancel or successful insertion.
 //   - commit: finalized text awaiting insertion; dropped after a paste.
 //   - failed: finalized text that could not be pasted (optionally with audio).
 //
@@ -248,9 +248,4 @@ func (s *Store) Prune() {
 			_ = os.Remove(w)
 		}
 	}
-}
-
-// SpillDir returns a fresh private directory for queued turn audio.
-func (s *Store) SpillDir() (string, error) {
-	return os.MkdirTemp(s.Dir, "dictatr-pcm-")
 }

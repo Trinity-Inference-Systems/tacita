@@ -2,11 +2,12 @@
 // collaborative sessions.
 //
 // The microphone feeds VAD and the wake/end keyword spotter. Streaming ASR
-// supplies tentative previews; each completed dictation turn is re-decoded
-// offline (in capture order, on one worker) and saved as a recoverable
-// draft. Closing the session cleans, optionally polishes and pastes once at
-// the focused cursor. Meeting and collaborative captures are diarized after
-// Stop.
+// supplies tentative previews; every session also feeds an incremental
+// transcript (package transcript) that the offline recognizer decodes at
+// pauses, and dictation keeps its text so far as a recoverable draft.
+// Closing the session finishes the transcript, cleans, optionally polishes
+// and pastes once at the focused cursor. Meeting and collaborative
+// captures label each transcribed word with a speaker after Stop.
 package daemon
 
 import (
@@ -23,6 +24,7 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/llm"
 	"gitlab.com/integral-inference/dictatr/internal/meeting"
 	"gitlab.com/integral-inference/dictatr/internal/recovery"
+	"gitlab.com/integral-inference/dictatr/internal/transcript"
 )
 
 // blockSamples is the capture block (100 ms).
@@ -74,11 +76,6 @@ type command struct {
 	done chan struct{}
 }
 
-type dictationPart struct {
-	primary   string
-	alternate string
-}
-
 // Daemon is safe to control from any goroutine via Send/Reconfigure.
 type Daemon struct {
 	opts Options
@@ -107,6 +104,10 @@ type Daemon struct {
 	recBuf        [][]float32
 	recordDone    bool
 	recorder      *meeting.Recorder
+	stream        *transcript.Stream // the session's incremental transcript
+	wakeSession   bool               // started by the wake phrase
+	quiet         int                // blocks since the VAD last heard speech
+	longPaused    bool               // this silence already finalized the transcript
 	quit          bool
 
 	// Shared with workers; guarded by mu.
@@ -114,11 +115,10 @@ type Daemon struct {
 	state          State
 	enabled        bool
 	token          int64
-	parts          []dictationPart
+	alternates     []string // live recognizer's text per committed turn
 	draftID        int64
 	draftWarned    bool
 	dictationCount int
-	spillDir       string
 	processingPath string
 	sessionMode    string
 	startedAt      time.Time
@@ -610,9 +610,6 @@ func (d *Daemon) Close() {
 	d.pastes.wait()
 	d.pastes.close()
 	d.wg.Wait()
-	d.mu.Lock()
-	d.cleanupSpill()
-	d.mu.Unlock()
 	if d.engines != nil {
 		d.engines.Close()
 	}

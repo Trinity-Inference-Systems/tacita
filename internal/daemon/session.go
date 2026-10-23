@@ -1,17 +1,15 @@
 package daemon
 
 import (
-	"encoding/binary"
-	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"gitlab.com/integral-inference/dictatr/internal/audio"
 	"gitlab.com/integral-inference/dictatr/internal/config"
 	"gitlab.com/integral-inference/dictatr/internal/meeting"
+	"gitlab.com/integral-inference/dictatr/internal/transcript"
 )
 
 // shortTurn bounds turns that need recognized words to count (seconds).
@@ -49,10 +47,10 @@ func (d *Daemon) wake(keyword, mode string) {
 	}
 	d.mu.Lock()
 	d.token++
-	d.parts = nil
+	token := d.token
+	d.alternates = nil
 	d.draftID = 0
 	d.draftWarned = false
-	d.cleanupSpill()
 	d.dictationCount = 0
 	d.sessionMode = mode
 	d.startedAt = time.Now()
@@ -82,6 +80,7 @@ func (d *Daemon) wake(keyword, mode string) {
 		}
 		d.turn.RetainLast(0.4)
 	}
+	d.startTranscript(token, mode, keyword == "WAKE")
 	d.streamOpen = false
 	d.lastPreview = ""
 	d.sessionT0 = time.Now()
@@ -108,6 +107,67 @@ func roomFloor(blocks [][]float32) float64 {
 	return floor
 }
 
+// longPause is the silence after which everything said is complete.
+const longPause = 1.5
+
+// startTranscript opens the session's incremental transcript. Dictation
+// starts it with the turn's retained onset and keeps a recoverable draft;
+// meeting transcripts start with the recording so word times match its
+// audio.
+func (d *Daemon) startTranscript(token int64, mode string, wake bool) {
+	refiner := d.engines.Refiner
+	decode := func(samples []float32) ([]transcript.Token, error) {
+		toks, err := refiner.Recognize(samples)
+		out := make([]transcript.Token, len(toks))
+		for i, t := range toks {
+			out[i] = transcript.Token{Text: t.Text, Start: t.Start}
+		}
+		return out, err
+	}
+	var opts transcript.Options
+	if mode == config.ModeDictation {
+		opts.OnUpdate = func(toks []transcript.Token) { d.saveDraft(token, transcript.Text(toks), wake) }
+	}
+	if d.stream != nil {
+		d.stream.Cancel() // a session that ended without handing its transcript on
+	}
+	d.stream = transcript.New(decode, opts)
+	if mode == config.ModeDictation {
+		d.stream.Append(d.turn.Audio(), false)
+	}
+	d.wakeSession = wake
+	d.quiet, d.longPaused = 0, false
+}
+
+// saveDraft keeps the session's text so far recoverable. Called from the
+// transcript's decoding goroutine.
+func (d *Daemon) saveDraft(token int64, draft string, wake bool) {
+	if wake {
+		draft = stripLeading(draft, d.cfg().KWS.WakePhrase)
+	}
+	if draft == "" {
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.token != token {
+		return
+	}
+	id, err := d.opts.Recovery.Spool("draft", draft, d.sessionMode, "")
+	if err != nil {
+		d.log.Printf("    live draft recovery unavailable (%v)", err)
+		if !d.draftWarned {
+			d.draftWarned = true
+			d.opts.Overlay.Show("Draft recovery unavailable", "warn")
+		}
+		return
+	}
+	if d.draftID != 0 {
+		d.opts.Recovery.Drop(d.draftID)
+	}
+	d.draftID = id
+}
+
 // listen consumes one block of an open session.
 func (d *Daemon) listen(samples []float32) {
 	cfg := d.cfg()
@@ -124,6 +184,15 @@ func (d *Daemon) listen(samples []float32) {
 		d.recBuf = append(d.recBuf, samples)
 	}
 	speech := e.VAD.IsSpeech()
+	if d.stream != nil {
+		d.stream.Append(samples, speech)
+		if speech {
+			d.quiet, d.longPaused = 0, false
+		} else if d.quiet++; !d.longPaused && float64(d.quiet*blockSamples)/audio.SampleRate >= longPause {
+			d.stream.Pause(true)
+			d.longPaused = true
+		}
+	}
 	if !speech && !d.streamOpen {
 		// Track the room: drop quickly to a quieter floor, rise slowly.
 		rms := audio.RMS(samples)
@@ -231,10 +300,14 @@ func (d *Daemon) commitTurn(closeSession, submit bool) {
 	cfg := d.cfg()
 	if d.smode != config.ModeDictation {
 		d.wakeKW = ""
+		if !closeSession {
+			d.stream.Pause(false)
+		}
 		d.afterTurn(closeSession, nil, false)
 		return
 	}
-	// The streaming final is only a fallback for a failed offline re-decode.
+	// The live recognizer's text backs up the transcript and gives the
+	// optional polish an independent hypothesis.
 	final := d.engines.Streaming.Finalize(cfg.Turn.TailS)
 	kw := d.wakeKW
 	d.wakeKW = ""
@@ -255,20 +328,12 @@ func (d *Daemon) commitTurn(closeSession, submit bool) {
 	}
 	d.mu.Lock()
 	d.dictationCount++
-	token := d.token
+	d.alternates = append(d.alternates, final)
 	d.mu.Unlock()
-	// Queued PCM goes to private disk so a slow re-decode cannot grow RAM.
-	spill, spillFailed := d.spillTurn(turnAudio)
-	stripWake := kw == "WAKE"
-	if spill != "" {
-		d.submit(func() { d.dictationWorker(spill, nil, final, closeSession, submit, token, stripWake) })
-	} else {
-		d.submit(func() { d.dictationWorker("", turnAudio, final, closeSession, submit, token, stripWake) })
+	if !closeSession {
+		d.stream.Pause(false)
 	}
-	if spillFailed {
-		d.opts.Overlay.Show("Audio storage unavailable — finishing dictation", "warn")
-	}
-	d.afterTurn(closeSession || spillFailed, turnAudio, submit)
+	d.afterTurn(closeSession, turnAudio, submit)
 }
 
 func (d *Daemon) stripPhrases(text string, wake, closing, spokenEnd bool) string {
@@ -280,60 +345,6 @@ func (d *Daemon) stripPhrases(text string, wake, closing, spokenEnd bool) string
 		text = stripEnd(text, cfg.KWS.EndPhrase, spokenEnd)
 	}
 	return text
-}
-
-// spillTurn writes one turn's float32 PCM to the session's private spill
-// directory, returning "" and true when storage fails (the audio then stays
-// in memory and the session finishes).
-func (d *Daemon) spillTurn(samples []float32) (string, bool) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.spillDir == "" {
-		dir, err := d.opts.Recovery.SpillDir()
-		if err != nil {
-			d.log.Printf("    audio spill failed (%v); finishing session", err)
-			return "", true
-		}
-		d.spillDir = dir
-	}
-	path := filepath.Join(d.spillDir, fmt.Sprintf("%08d.f32", d.dictationCount))
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err == nil {
-		buf := make([]byte, 4*len(samples))
-		for i, s := range samples {
-			binary.LittleEndian.PutUint32(buf[i*4:], math.Float32bits(s))
-		}
-		_, err = f.Write(buf)
-		if cerr := f.Close(); err == nil {
-			err = cerr
-		}
-	}
-	if err != nil {
-		d.log.Printf("    audio spill failed (%v); finishing session", err)
-		_ = os.Remove(path)
-		return "", true
-	}
-	return path, false
-}
-
-func readSpill(path string) ([]float32, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]float32, len(data)/4)
-	for i := range out {
-		out[i] = math.Float32frombits(binary.LittleEndian.Uint32(data[i*4:]))
-	}
-	return out, nil
-}
-
-// cleanupSpill removes queued turn audio. Caller holds d.mu.
-func (d *Daemon) cleanupSpill() {
-	if d.spillDir != "" {
-		_ = os.RemoveAll(d.spillDir)
-		d.spillDir = ""
-	}
 }
 
 func (d *Daemon) afterTurn(closeSession bool, turnAudio []float32, submit bool) {
@@ -371,8 +382,9 @@ func (d *Daemon) finishSession(turnAudio []float32, submit bool) {
 	d.setState(Parsing)
 	d.opts.Overlay.State("processing")
 	d.opts.Overlay.Processing("Transcribing")
-	mode := d.smode
-	d.submit(func() { d.finishDictation(token, turnAudio, mode, submit) })
+	mode, stream, wake := d.smode, d.stream, d.wakeSession
+	d.stream = nil
+	d.submit(func() { d.finishDictation(token, stream, wake, turnAudio, mode, submit) })
 }
 
 func (d *Daemon) finishMeetingSession() {
@@ -393,6 +405,8 @@ func (d *Daemon) finishMeetingSession() {
 	if err != nil {
 		d.log.Printf("%s audio close failed (%v); kept %s", d.smode, err, path)
 		d.opts.Overlay.Result(Result{Text: "Audio not finalized — recording kept", Style: "error", AutoClose: 4, ShowText: true})
+		d.stream.Cancel()
+		d.stream = nil
 		d.finishUI(token)
 		return
 	}
@@ -404,10 +418,12 @@ func (d *Daemon) finishMeetingSession() {
 	d.setState(Parsing)
 	d.opts.Overlay.State("processing")
 	d.opts.Overlay.Processing("Identifying speakers")
+	stream := d.stream
+	d.stream = nil
 	if d.smode == config.ModeCollaborative {
-		d.submit(func() { d.processCollaborative(token, path) })
+		d.submit(func() { d.processCollaborative(token, path, stream) })
 	} else {
-		d.submit(func() { d.processMeeting(token, path) })
+		d.submit(func() { d.processMeeting(token, path, stream) })
 	}
 }
 
@@ -425,16 +441,19 @@ func (d *Daemon) cancelCapture() {
 		d.processingPath = ""
 	}
 	d.token++
-	d.parts = nil
+	d.alternates = nil
 	if d.draftID != 0 {
 		d.opts.Recovery.Drop(d.draftID)
 		d.draftID = 0
 	}
-	d.cleanupSpill()
 	d.dictationCount = 0
 	d.startedAt = time.Time{}
 	d.mu.Unlock()
 	d.opts.Overlay.Clear()
+	if d.stream != nil {
+		d.stream.Cancel()
+		d.stream = nil
+	}
 	d.turn.Close()
 	d.streamOpen = false
 	d.stopRecording()
@@ -450,9 +469,8 @@ func (d *Daemon) finishUI(token int64) {
 		d.mu.Unlock()
 		return
 	}
-	d.parts = nil
+	d.alternates = nil
 	d.draftID = 0
-	d.cleanupSpill()
 	d.dictationCount = 0
 	d.startedAt = time.Time{}
 	d.state = Idle
