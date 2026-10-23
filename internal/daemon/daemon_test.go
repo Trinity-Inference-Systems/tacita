@@ -68,7 +68,8 @@ func (v *fakeVAD) PopSegments() []float64 {
 	v.segs = nil
 	return s
 }
-func (v *fakeVAD) Clear() { *v = fakeVAD{minSilence: v.minSilence} }
+func (v *fakeVAD) Discard() { v.segs = nil }
+func (v *fakeVAD) Clear()   { *v = fakeVAD{minSilence: v.minSilence} }
 
 // fakeKWS spots marker blocks. Using it after its engines were closed
 // fails the test, as a freed native spotter would crash the process.

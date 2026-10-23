@@ -63,6 +63,8 @@ type VAD interface {
 	Accept(samples []float32)
 	IsSpeech() bool
 	PopSegments() []float64
+	// Discard drops completed segments unread.
+	Discard()
 	Clear()
 }
 

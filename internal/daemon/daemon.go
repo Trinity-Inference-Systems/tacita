@@ -291,6 +291,9 @@ func (d *Daemon) process(samples []float32) {
 	cfg := d.cfg()
 	switch d.getState() {
 	case Idle:
+		// Nothing reads segments while idle; queued ones would hold every
+		// utterance heard near the microphone in memory until the next session.
+		e.VAD.Discard()
 		d.mu.Lock()
 		enabled := d.enabled
 		d.mu.Unlock()

@@ -41,7 +41,15 @@ type VADConfig struct {
 // VAD is Silero VAD v5 fed with arbitrary-length audio.
 type VAD struct {
 	det *so.VoiceActivityDetector
+	fed int // samples accepted since the last reset
 }
+
+// vadResetAfter bounds the samples fed between resets. sherpa-onnx indexes
+// the detector's sample buffer with int32 positions that only ever grow, so
+// 2^31 samples (37 h at 16 kHz) without a reset crash the process in
+// AcceptWaveform. An hour leaves a wide margin and costs nothing: the reset
+// happens only in silence with no segment waiting.
+const vadResetAfter = 3600 * sampleRate
 
 // vadWindow is Silero's 32 ms input window at 16 kHz.
 const vadWindow = 512
@@ -73,10 +81,15 @@ func NewVAD(c VADConfig) (*VAD, error) {
 
 // Accept feeds samples in Silero-sized windows.
 func (v *VAD) Accept(samples []float32) {
+	if v.fed >= vadResetAfter && !v.det.IsSpeech() && v.det.IsEmpty() {
+		v.det.Reset()
+		v.fed = 0
+	}
 	for i := 0; i < len(samples); i += vadWindow {
 		end := min(i+vadWindow, len(samples))
 		v.det.AcceptWaveform(samples[i:end])
 	}
+	v.fed += len(samples)
 }
 
 // IsSpeech reports whether speech is currently detected.
@@ -94,8 +107,15 @@ func (v *VAD) PopSegments() []float64 {
 	return out
 }
 
+// Discard drops completed segments without copying their audio or
+// resetting the detector (speech heard while idle is never used).
+func (v *VAD) Discard() { v.det.Clear() }
+
 // Clear resets detector state.
-func (v *VAD) Clear() { v.det.Reset() }
+func (v *VAD) Clear() {
+	v.det.Reset()
+	v.fed = 0
+}
 
 // Close frees the detector.
 func (v *VAD) Close() {
