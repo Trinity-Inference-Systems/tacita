@@ -1,0 +1,1 @@
+stream {Context:4 MaxWindow:15 MinGap:0.6 PauseCut:1 StableTail:1 IdleKeep:0 OnUpdate:<nil>} n=24 WER=8.74% (187/2140) decoded/audio=3.24 finish p50=0.56s p90=1.27s max=1.59s

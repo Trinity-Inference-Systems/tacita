@@ -1,0 +1,27 @@
+experiments/results/models/fleurs-unified.jsonl.gz  vs  experiments/results/models/fleurs-v2.jsonl.gz  (647 shared items)
+  plain    A   5.97%  B   5.25%  A-B +0.72 [95% +0.31, +1.13]  words 14465  items A better 107, B better 153  sub/del/ins A 638/112/113 B 566/108/85
+  whisper  A   5.13%  B   4.58%  A-B +0.55 [95% +0.21, +0.91]  words 14557  items A better 100, B better 130  sub/del/ins A 550/115/82 B 485/114/68
+experiments/results/models/ami-ihm-unified.jsonl.gz  vs  experiments/results/models/ami-ihm-v2.jsonl.gz  (12643 shared items)
+  plain    A  10.91%  B  12.85%  A-B -1.94 [95% -2.22, -1.67]  words 90147  items A better 2634, B better 2079  sub/del/ins A 4534/4216/1082 B 6000/3508/2074
+  whisper  A   9.62%  B  11.18%  A-B -1.56 [95% -1.84, -1.30]  words 89648  items A better 2231, B better 1752  sub/del/ins A 3519/3798/1303 B 4405/3455/2162
+experiments/results/models/gigaspeech-unified.jsonl.gz  vs  experiments/results/models/gigaspeech-v2.jsonl.gz  (1500 shared items)
+  plain    A  11.36%  B  10.93%  A-B +0.43 [95% +0.22, +0.66]  words 32219  items A better 163, B better 215  sub/del/ins A 1877/1255/529 B 1893/1073/556
+  whisper  A   8.72%  B   8.64%  A-B +0.09 [95% -0.09, +0.27]  words 32992  items A better 163, B better 183  sub/del/ins A 1368/956/554 B 1420/823/606
+experiments/results/models/dictation-unified.jsonl.gz  vs  experiments/results/models/dictation-v2.jsonl.gz  (24 shared items)
+  plain    A   9.21%  B   8.18%  A-B +1.03 [95% -1.44, +3.59]  words 2140  items A better 9, B better 11  sub/del/ins A 127/54/16 B 115/26/34
+  whisper  A   8.09%  B   6.37%  A-B +1.72 [95% -0.05, +4.06]  words 2152  items A better 10, B better 9  sub/del/ins A 106/54/14 B 93/26/18
+experiments/results/models/meetings-sdm-unified.jsonl.gz  vs  experiments/results/models/meetings-sdm-v2.jsonl.gz  (6 shared items)
+  plain    A  27.41%  B  25.86%  A-B +1.55 [95% +0.66, +2.51]  words 29472  items A better 1, B better 5  sub/del/ins A 1344/6371/362 B 1812/5340/469
+  whisper  A  24.32%  B  23.02%  A-B +1.29 [95% +0.45, +2.44]  words 29359  items A better 1, B better 5  sub/del/ins A 1049/5775/315 B 1508/4781/470
+experiments/results/models/fleurs-sub-qwen17.jsonl.gz  vs  experiments/results/models/fleurs-v2.jsonl.gz  (216 shared items)
+  plain    A   4.88%  B   5.13%  A-B -0.26 [95% -1.24, +0.73]  words 4696  items A better 63, B better 42  sub/del/ins A 147/41/41 B 183/30/28
+  whisper  A   3.96%  B   4.46%  A-B -0.51 [95% -1.40, +0.38]  words 4726  items A better 62, B better 37  sub/del/ins A 113/43/31 B 159/31/21
+experiments/results/models/fleurs-sub-qwen17.jsonl.gz  vs  experiments/results/models/fleurs-unified.jsonl.gz  (216 shared items)
+  plain    A   4.88%  B   5.75%  A-B -0.87 [95% -1.87, +0.09]  words 4696  items A better 65, B better 36  sub/del/ins A 147/41/41 B 201/34/35
+  whisper  A   3.96%  B   5.12%  A-B -1.16 [95% -2.17, -0.21]  words 4726  items A better 65, B better 33  sub/del/ins A 113/43/31 B 178/34/30
+experiments/results/models/ami-sub-qwen17.jsonl.gz  vs  experiments/results/models/ami-ihm-v2.jsonl.gz  (1000 shared items)
+  plain    A  14.97%  B  12.96%  A-B +2.01 [95% +0.92, +3.12]  words 7213  items A better 158, B better 260  sub/del/ins A 498/465/117 B 483/278/174
+  whisper  A  10.70%  B  11.36%  A-B -0.67 [95% -1.65, +0.31]  words 7180  items A better 164, B better 181  sub/del/ins A 302/301/165 B 339/296/181
+experiments/results/models/ami-sub-qwen17.jsonl.gz  vs  experiments/results/models/ami-ihm-unified.jsonl.gz  (1000 shared items)
+  plain    A  14.97%  B  10.45%  A-B +4.52 [95% +3.59, +5.47]  words 7213  items A better 129, B better 295  sub/del/ins A 498/465/117 B 346/331/77
+  whisper  A  10.70%  B   9.19%  A-B +1.50 [95% +0.72, +2.32]  words 7180  items A better 136, B better 201  sub/del/ins A 302/301/165 B 255/308/97

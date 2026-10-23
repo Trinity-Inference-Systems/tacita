@@ -4,6 +4,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -17,7 +18,34 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/transcript"
 )
 
+// qwenLanguage is forced on every stream when the model is Qwen3-ASR, which
+// otherwise detects the language itself.
+var qwenLanguage string
+
 func newRec(dir string, threads int, method, hotwords string, score float32) *so.OfflineRecognizer {
+	if _, err := os.Stat(filepath.Join(dir, "conv_frontend.onnx")); err == nil {
+		// Qwen3-ASR, measured against Parakeet; dictatr does not use it.
+		qwenLanguage = "English"
+		cfg := so.OfflineRecognizerConfig{
+			FeatConfig: so.FeatureConfig{SampleRate: 16000, FeatureDim: 128},
+			ModelConfig: so.OfflineModelConfig{
+				Qwen3ASR: so.OfflineQwen3ASRModelConfig{
+					ConvFrontend: filepath.Join(dir, "conv_frontend.onnx"),
+					Encoder:      filepath.Join(dir, "encoder.int8.onnx"),
+					Decoder:      filepath.Join(dir, "decoder.int8.onnx"),
+					Tokenizer:    filepath.Join(dir, "tokenizer"),
+					MaxTotalLen:  512, // the export's KV cache length
+					MaxNewTokens: 256,
+					Temperature:  1e-6,
+					TopP:         0.8,
+					Seed:         42,
+				},
+				NumThreads: threads,
+				Provider:   "cpu",
+			},
+		}
+		return so.NewOfflineRecognizer(&cfg)
+	}
 	cfg := so.OfflineRecognizerConfig{
 		FeatConfig: so.FeatureConfig{SampleRate: 16000, FeatureDim: 80},
 		ModelConfig: so.OfflineModelConfig{
@@ -43,6 +71,9 @@ func decode(rec *so.OfflineRecognizer, samples []float32) (*so.OfflineRecognizer
 	t0 := time.Now()
 	s := so.NewOfflineStream(rec)
 	defer so.DeleteOfflineStream(s)
+	if qwenLanguage != "" {
+		s.SetOption("language", qwenLanguage)
+	}
 	s.AcceptWaveform(16000, samples)
 	rec.Decode(s)
 	return s.GetResult(), time.Since(t0)
@@ -50,16 +81,25 @@ func decode(rec *so.OfflineRecognizer, samples []float32) (*so.OfflineRecognizer
 
 func main() {
 	dir := flag.String("model", os.ExpandEnv("$HOME/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"), "")
-	mode := flag.String("mode", "probe", "probe | speed")
+	mode := flag.String("mode", "probe", "mkdict | oracle | simulate | stream | probe | speed")
 	method := flag.String("method", "greedy_search", "")
 	hot := flag.String("hotwords", "", "hotwords file")
 	score := flag.Float64("score", 1.5, "")
 	threads := flag.Int("threads", 4, "")
-	count := flag.Int("count", 24, "dictations to build")
+	count := flag.Int("count", 24, "dictations to build, or items to decode (0 = all)")
 	per := flag.Int("per", 4, "utterances per dictation")
 	pauses := flag.Int("pauses", 1, "mid-sentence pauses per utterance")
 	out := flag.String("out", "data/dictation-bench/dict", "")
+	hyp := flag.String("hyp", "", "oracle and stream: write each item's reference and hypothesis here (JSON lines)")
 	flag.Parse()
+	if *hyp != "" {
+		f, err := os.Create(*hyp)
+		if err != nil {
+			panic(err)
+		}
+		defer f.Close()
+		hypOut = json.NewEncoder(f)
+	}
 	switch *mode {
 	case "mkdict":
 		mkdict(*dir, "data/dictation-bench/utt/manifest.json", *out, *count, *per, 11, *pauses)

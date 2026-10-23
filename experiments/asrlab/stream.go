@@ -121,6 +121,7 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 		finalWin := float64(decoded.Load()-before) / 16000
 		so.DeleteVoiceActivityDetector(vad)
 		hyp := transcript.Text(toks)
+		writeHyp(it.Wav, it.Reference, hyp)
 		e := editDistance(norm(it.Reference), norm(hyp))
 		errs += e
 		words += len(norm(it.Reference))
