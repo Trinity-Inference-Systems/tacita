@@ -346,6 +346,13 @@ func customPaths() ([]string, error) {
 	return paths, nil
 }
 
+// gvariantString quotes s as a GVariant string literal; gsettings parses
+// values as GVariant text, so a bare value starting with a quote (the shell-
+// quoted command) is rejected.
+func gvariantString(s string) string {
+	return "'" + strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(s) + "'"
+}
+
 func setKeybinding(action HotkeyAction, binding, command string) error {
 	entry := owned[action]
 	paths, err := customPaths()
@@ -355,7 +362,7 @@ func setKeybinding(action HotkeyAction, binding, command string) error {
 	schema := mediaKeys + ".custom-keybinding:" + entry.path
 	// Complete the entry before listing it so GNOME never sees half of it.
 	for _, kv := range [][2]string{{"name", entry.name}, {"binding", binding}, {"command", command}} {
-		if _, err := Gsettings("set", schema, kv[0], kv[1]); err != nil {
+		if _, err := Gsettings("set", schema, kv[0], gvariantString(kv[1])); err != nil {
 			return err
 		}
 	}
