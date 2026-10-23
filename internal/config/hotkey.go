@@ -141,10 +141,14 @@ func (h Hotkey) Display(goos string) string {
 	return strings.Join(append(parts, keyLabel(h.Key, pcKeyNames)), "+")
 }
 
+// gnomeKeys maps portable key names to the X keysyms GNOME binds. xkb maps
+// F23 to XF86TouchpadOff, so the laptop Copilot key (super+shift+f23) only
+// matches under that name.
 var gnomeKeys = map[string]string{
 	"enter": "Return", "escape": "Escape", "pageup": "Page_Up", "pagedown": "Page_Down",
 	"backspace": "BackSpace", "delete": "Delete", "tab": "Tab", "up": "Up", "down": "Down",
 	"left": "Left", "right": "Right", "home": "Home", "end": "End", "insert": "Insert",
+	"f23": "XF86TouchpadOff",
 }
 
 // GNOME translates ctrl+alt+space into GNOME's <Control><Alt>space.
@@ -160,10 +164,10 @@ func (h Hotkey) GNOME() string {
 	}
 	key := h.Key
 	switch {
-	case len(key) > 1 && key[0] == 'f' && key[1] >= '0' && key[1] <= '9':
-		key = strings.ToUpper(key)
 	case gnomeKeys[key] != "":
 		key = gnomeKeys[key]
+	case len(key) > 1 && key[0] == 'f' && key[1] >= '0' && key[1] <= '9':
+		key = strings.ToUpper(key)
 	}
 	b.WriteString(key)
 	return b.String()

@@ -31,6 +31,10 @@ func TestHotkeysArePortableAndInvalidKeysRejected(t *testing.T) {
 	if got := f3.GNOME(); got != "<Shift><Super>F3" {
 		t.Errorf("GNOME = %q", got)
 	}
+	copilot, _ := ParseHotkey("super+shift+f23")
+	if got := copilot.GNOME(); got != "<Shift><Super>XF86TouchpadOff" {
+		t.Errorf("Copilot key GNOME = %q", got)
+	}
 	cmd, _ := ParseHotkey("cmd+enter")
 	if cmd.GNOME() != "<Super>Return" || cmd.Display("darwin") != "⌘↩" {
 		t.Errorf("cmd+enter renders %q / %q", cmd.GNOME(), cmd.Display("darwin"))
