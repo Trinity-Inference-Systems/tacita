@@ -1,0 +1,11 @@
+  EN2002b.Array1-01-300.wav th=0.00 DER=44.3% speakers=5 labelled=3 word-speaker-acc=64.9% (185 words, 295 recognized) diarize=5.629s (21x rt)
+  EN2002b.Array1-01-900.wav th=0.00 DER=20.8% speakers=3 labelled=3 word-speaker-acc=79.2% (226 words, 313 recognized) diarize=5.556s (22x rt)
+  TS3003a.Array1-01-300.wav th=0.00 DER=7.7% speakers=1 labelled=1 word-speaker-acc=100.0% (237 words, 249 recognized) diarize=6.992s (17x rt)
+  TS3003a.Array1-01-900.wav th=0.00 DER=47.7% speakers=3 labelled=1 word-speaker-acc=100.0% (13 words, 14 recognized) diarize=2.775s (43x rt)
+  ES2004c.Array1-01-300.wav th=0.00 DER=33.2% speakers=3 labelled=1 word-speaker-acc=74.0% (204 words, 246 recognized) diarize=5.875s (20x rt)
+  ES2004c.Array1-01-900.wav th=0.00 DER=3.7% speakers=2 labelled=2 word-speaker-acc=99.7% (297 words, 326 recognized) diarize=7.315s (16x rt)
+  ES2004b.Array1-01-300.wav th=0.00 DER=3.4% speakers=2 labelled=1 word-speaker-acc=96.8% (280 words, 311 recognized) diarize=7.163s (17x rt)
+  ES2004b.Array1-01-900.wav th=0.00 DER=0.7% speakers=1 labelled=1 word-speaker-acc=100.0% (322 words, 329 recognized) diarize=7.372s (16x rt)
+  TS3003b.Array1-01-900.wav th=0.00 DER=7.0% speakers=2 labelled=2 word-speaker-acc=94.6% (242 words, 264 recognized) diarize=6.729s (18x rt)
+  IS1009a.Array1-01-300.wav th=0.00 DER=39.2% speakers=5 labelled=4 word-speaker-acc=78.9% (95 words, 136 recognized) diarize=4.763s (25x rt)
+th=0.00 emb=nemo_en_titanet_small.onnx mean DER=20.8% mean word-speaker-acc=88.8%

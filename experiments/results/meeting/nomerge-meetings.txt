@@ -1,0 +1,4 @@
+  EN2002b.Array1-01.wav th=1.00 DER=42.9% speakers=30 word-speaker-acc=77.6% (3049 words, 4204 recognized) diarize=1m29.62s (20x rt)
+  TS3003a.Array1-01.wav th=1.00 DER=29.5% speakers=21 word-speaker-acc=82.5% (1527 words, 1837 recognized) diarize=1m10.987s (21x rt)
+  IS1009a.Array1-01.wav th=1.00 DER=21.9% speakers=18 word-speaker-acc=89.5% (1180 words, 1530 recognized) diarize=46.084s (18x rt)
+th=1.00 emb=nemo_en_titanet_small.onnx mean DER=31.4% mean word-speaker-acc=83.2%

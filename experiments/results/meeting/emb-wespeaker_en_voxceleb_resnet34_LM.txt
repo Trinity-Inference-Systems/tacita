@@ -1,0 +1,4 @@
+  IS1009a.Array1-01.wav th=0.50 DER=68.2% speakers=8 word-speaker-acc=42.6% (1128 words, 1530 recognized) diarize=2m55.755s (5x rt)
+th=0.50 emb=wespeaker_en_voxceleb_resnet34_LM.onnx mean DER=68.2% mean word-speaker-acc=42.6%
+  IS1009a.Array1-01.wav th=0.60 DER=65.0% speakers=4 word-speaker-acc=47.2% (1115 words, 1530 recognized) diarize=3m22.069s (4x rt)
+th=0.60 emb=wespeaker_en_voxceleb_resnet34_LM.onnx mean DER=65.0% mean word-speaker-acc=47.2%

@@ -1,0 +1,628 @@
+06:24:00.647196 dictatr daemon ready
+06:24:00.650052 === data/dictation-bench/dict/dict-00.wav
+06:24:01.025154     segpop dur=3.79s
+06:24:01.077898 turn capture=4.7s close=false final="TRAVELERS ARE STRONGLY ADVISED TO BE AWARE OF ANY RISK OF SPHERE WEATHER EFFECT"
+06:24:01.371069     segpop dur=1.93s
+06:24:01.432857 turn capture=2.8s close=false final="LARGE AREAS FURTHER NORTH ARE QUITE"
+06:24:01.761571     segpop dur=3.31s
+06:24:01.823189 turn capture=4.1s close=false final="SPARSELY POPULATED AND SOME IS NEARLY UNINHABITED WILDERNESS"
+06:24:02.017858     segpop dur=1.33s
+06:24:02.071903 turn capture=2.2s close=false final="THINK OF THE SKIING RO"
+06:24:02.313625     segpop dur=1.90s
+06:24:02.368340 turn capture=2.8s close=false final="AS OF A SIMILAR HIKING ROUT"
+06:24:02.777702     segpop dur=3.63s
+06:24:02.842089 turn capture=4.5s close=false final="AT THE OTHER END OF THE SPECTRUM ONE MORSE INTO AN UN"
+06:24:03.263614     refine:   "Travellers are strongly advised to be aware of any risk of severe weather affections"
+06:24:03.448929     refine:   "Large areas further north are quite"
+06:24:03.712106     refine:   "Sparsely populated, and some is nearly uninhabited wilderness."
+06:24:03.760730     segpop dur=7.60s
+06:24:03.824015 turn capture=8.5s close=false final="RECOGNIZABLE INDIVIDUAL THAT FEELS HE OR SHE MUST CHANGE EVERYTHING THE TEAM HAS BEEN DOING AND MAKE IT THEIR OWN"
+06:24:03.875197     refine:   "Think of the skiing route"
+06:24:04.017899     refine:   "as of a similar hiking route"
+06:24:04.235007     refine:   "At the other end of the spectrum, one morse into an un"
+06:24:04.614553     refine:   "recognizable individual that feels he or she must change everything the team has been doing and make it their own"
+06:24:04.649232     inserted: 
+06:24:04.854680 === data/dictation-bench/dict/dict-01.wav
+06:24:05.103906     segpop dur=2.38s
+06:24:05.159297 turn capture=3.2s close=false final="THE SHENZHEN ZONE HOWEVER WORK"
+06:24:05.366438     refine:   "The Shenzhen zone, however, works"
+06:24:05.502609     segpop dur=3.15s
+06:24:05.557375 turn capture=3.7s close=false final="SOMEWHAT LIKES ONE COUNTRY IN THIS RESPECT"
+06:24:05.788534     refine:   "Somewhat likes one country in this respect."
+06:24:06.258366     segpop dur=6.73s
+06:24:06.318249 turn capture=7.6s close=false final="SLEEP INTERRUPTION IS THE PROCESS OF PURPOSELY AWAKENING DURING YOUR NORMAL SLEEP PERIOD AND FALLING ASLEEP"
+06:24:06.737574     segpop dur=3.31s
+06:24:06.755505     refine:   "Sleep interruption is the process of purposely awakening during your normal sleep period and falling asleep"
+06:24:06.814927 turn capture=4.2s close=false final="A SHORT TIME LATER TEN TO SIXTY MINUTES"
+06:24:07.066511     segpop dur=1.49s
+06:24:07.093229     refine:   "A short time later, ten to sixty minutes."
+06:24:07.151887 turn capture=2.4s close=false final="CURRENTS ARE THE RETURNING FLOW FROM"
+06:24:07.306748     refine:   "Currents are the returning flow from"
+06:24:07.590822     segpop dur=3.73s
+06:24:07.652769 turn capture=4.6s close=false final="WAVES BREAKING OFF THE BEACH OFTEN AT A REACH REEF WERE SIMILAR"
+06:24:07.936460     refine:   "Waves breaking off the beach often at a reach, reef, or similar."
+06:24:08.044861     segpop dur=3.02s
+06:24:08.103806 turn capture=3.9s close=false final="A SIMPLE POPULAR DINNER ESPECIALLY DURING THE SUMMER IS"
+06:24:08.335949     refine:   "A simple popular dinner, especially during the summer, is the"
+06:24:08.782120     segpop dur=5.97s
+06:24:08.844679 turn capture=6.9s close=false final="BREAD WITH OLIVE OIL TOMATO AND ANY AVAILABLE CONDIMENTS SUCH AS CHEESE TUNA FISH ET CETERA"
+06:24:09.153488     refine:   "Bread with olive oil, tomato, and any available condiments such as cheese, tuna fish, etc."
+06:24:09.154439     inserted: 
+06:24:09.360003 === data/dictation-bench/dict/dict-02.wav
+06:24:09.652233     segpop dur=2.73s
+06:24:09.708581 turn capture=3.6s close=false final="HOWEVER DUE TO THE SLOW COMMUNICATION CHANNELS"
+06:24:09.926734     segpop dur=1.52s
+06:24:09.955575     refine:   "However, due to the slow communication channels"
+06:24:10.000538 turn capture=2.2s close=false final="STYLES IN THE WE"
+06:24:10.147702     refine:   "Styles in the West"
+06:24:10.355204     segpop dur=3.05s
+06:24:10.406275 turn capture=3.9s close=false final="COULD LAG BEHIND BY TWENTY FIVE TO THIRTY YEARS"
+06:24:10.658788     refine:   "could lag behind by twenty-five to thirty years."
+06:24:10.905458     segpop dur=3.79s
+06:24:10.969613 turn capture=4.7s close=false final="AS E P C EARLIER LAUNCHED WORLDWIDE FOR COST SAVING"
+06:24:11.262029     refine:   "Asus EPC earlier launched worldwide for cost savings"
+06:24:11.455992     segpop dur=4.40s
+06:24:11.511372 turn capture=5.3s close=false final="FUNCTIONALITY FACTORS BECAME A HOT TOPIC IN TWO THOUSAND AND SEVEN TAIPAI IT MONTH"
+06:24:11.840399     refine:   "Functionality factors became a hot topic in 2007 Tai Pai IT Month."
+06:24:11.992949     segpop dur=3.85s
+06:24:12.052602 turn capture=4.7s close=false final="EUROPE IS A CONTINENT THAT IS RELATIVELY SMALL BUT"
+06:24:12.336441     refine:   "Europe is a continent that is relatively small, but with"
+06:24:12.389762     segpop dur=2.29s
+06:24:12.450271 turn capture=3.1s close=false final="MANY INDEPENDENT COUNTRIES"
+06:24:12.646708     refine:   "many independent countries"
+06:24:13.574305     segpop dur=11.95s
+06:24:13.650276 turn capture=12.6s close=false final="UNDER NORMAL CIRCUMSTANCES TRAVELLING THROUGH MULTIPLE COUNTRIES WOULD MEAN HAVING TO GO THROUGH VISA APPLICATIONS AND PASSPORT CONTROL MULTIPLE TIMES"
+06:24:14.455954     refine:   "Under normal circumstances, traveling through multiple countries would mean having to go through visa applications and passport control multiple times."
+06:24:14.723768     segpop dur=9.90s
+06:24:14.775766 turn capture=10.8s close=false final="ENTERTAINMENT NEWS WEBSITE TMZ UNDERSTANDS THE PHOTOGRAPHER STOPPED HIS VEHICLE ON THE OTHER SIDE OF SUPER BOULEVARD AND"
+06:24:15.388867     refine:   "Entertainment news website TMZ understands the photographer stopped his vehicle on the other side of Sapufigo Boulevard and"
+06:24:15.951559     segpop dur=11.18s
+06:24:16.020089 turn capture=11.7s close=false final="TEMPTED TO TAKE PICTURES OF THE POLICE STOPPED BEFORE CROSSING THE ROAD AND CONTINUING PROMPTING THE CALIFORNIA HIGHWAY PATROL POLICE OFFICER CONDUCTING THE TRAFFIC STOP TO ORDER HIM BACK CROSS TWICE"
+06:24:16.527659     refine:   "Attempted to take pictures of the police stopped before crossing the road and continuing, prompting the California Highway Patrol police officer conducting the traffic stop to order him back cross twice."
+06:24:16.529012     inserted: 
+06:24:16.733658 === data/dictation-bench/dict/dict-03.wav
+06:24:17.263506     segpop dur=4.46s
+06:24:17.321491 turn capture=5.2s close=false final="IS RECOMMENDED THAT ANY WOMEN TRAVELERS SAY THAT THEY ARE MARRIED"
+06:24:17.639634     refine:   "Is recommended that any women travelers say that they are married"
+06:24:17.640233     segpop dur=2.29s
+06:24:17.715143 turn capture=3.1s close=false final="REGARDLESS OF ACTUAL MARITAL STATUS"
+06:24:17.912193     refine:   "regardless of actual marital status."
+06:24:18.008095     segpop dur=1.97s
+06:24:18.065746 turn capture=2.9s close=false final="ELEMENTS LIKE CALCIUM AND POTASSIUM ARE"
+06:24:18.256242     refine:   "Elements like calcium and potassium are con"
+06:24:18.456570     segpop dur=3.44s
+06:24:18.508237 turn capture=4.3s close=false final="SETTLED METALS OF COURSE THERE ARE ALSO METALS LIKE SILVER AND GOL"
+06:24:18.774115     refine:   "Set of metals, of course there are also metals like silver and gold."
+06:24:19.040220     segpop dur=4.91s
+06:24:19.097935 turn capture=5.8s close=false final="NASCAR OWNERSHIP ALSO LEADS TO A HIGHER INCIDENCE OF ACCIDENTS ON THE ROAD WHICH LEADS"
+06:24:19.452543     refine:   "Mass car ownership also leads to a higher incidence of accidents on the road, which leads"
+06:24:19.525745     segpop dur=3.37s
+06:24:19.581146 turn capture=4.2s close=false final="INVENTION OF NEW TECHNIQUES IN HEALTHCARE FOR REPAIRING DAMAGED BODIES"
+06:24:19.832580     refine:   "Invention of new techniques in healthcare for repairing damaged bodies."
+06:24:20.558860     segpop dur=9.39s
+06:24:20.626938 turn capture=10.3s close=false final="IRONING DAMP CLOTHES CAN HELP THEM DRY MANY HOTELS HAVE AN IRON AND IRONING BOARD AVAILABLE FOR LOAN EVEN IF ONE IS NOT PRESENT IN THE ROOM"
+06:24:21.079680     refine:   "Ironing damp clothes can help them dry. Many hotels have an iron and ironing board available for loan, even if one is not present in the room."
+06:24:21.081340     inserted: 
+06:24:21.285705 === data/dictation-bench/dict/dict-04.wav
+06:24:22.062322     segpop dur=7.95s
+06:24:22.118459 turn capture=8.9s close=false final="THE HAITIAN INSTITUTE FOR JUSTICE AND DEMOCRACY HAS REFERENCED INDEPENDENT STUDIES TO SUGGEST THAT NEPALESE UN PEACEKEEPING BATTALION AND"
+06:24:22.301370     segpop dur=1.07s
+06:24:22.372070 turn capture=1.9s close=false final="BROUGHT THE DISEASE TO HAITI"
+06:24:22.654292     refine:   "The Haitian Institute for Justice and Democracy, as referenced independent studies, was suggested that these human beings are not."
+06:24:22.676150     segpop dur=1.77s
+06:24:22.747890 turn capture=2.7s close=false final="IT IS RELATED TO BUT USUALLY NOT INVOLVED"
+06:24:22.996205     refine:   "It is related to, but usually not involved"
+06:24:23.371044     segpop dur=5.84s
+06:24:23.430909 turn capture=6.7s close=false final="ALPINE STYLE SKI TOURING OR MOUNTAINEERING THE LATTER ONES DONE IN STEEP TERRAIN AND REQUIRING MUCH STIFFER SKIS AND BOOTS"
+06:24:23.835210     refine:   "Alpine-style ski touring or mountaineering, the latter ones done in steep terrain and requiring much stiffer skis and boots."
+06:24:23.904455     segpop dur=3.98s
+06:24:23.961842 turn capture=4.8s close=false final="PEOPLE MAY NOT ANTICIPATE THAT PATIENCE AND UNDERSTANDING ARE ALSO NECESSARY FOR"
+06:24:24.140474     segpop dur=0.94s
+06:24:24.212073 turn capture=1.8s close=false final="TRAVELERS RETURNING HOME"
+06:24:24.254055     refine:   "People may not anticipate that patience and understanding are also necessary for"
+06:24:24.396615     refine:   "Travelers returning home."
+06:24:24.606540     segpop dur=3.09s
+06:24:24.667280 turn capture=4.0s close=false final="TWENTIETH CENTURY RESEARCH HAS SHOWN THAT THERE ARE TWO POOLS OF GENETIC"
+06:24:24.907327     segpop dur=1.49s
+06:24:24.980314 turn capture=2.4s close=false final="VARIATION HIDDEN AND EXPRESS"
+06:24:24.981216     refine:   "20th century research has shown that there are two pools of genetic"
+06:24:25.126192     refine:   "Variation hidden and expressed"
+06:24:25.127123     inserted: 
+06:24:25.330862 === data/dictation-bench/dict/dict-05.wav
+06:24:25.659203     segpop dur=3.44s
+06:24:25.715797 turn capture=4.3s close=false final="THIS OFFERS A GOOD OPPORTUNITY TO SEE THE AURORA BORELLIS AS"
+06:24:25.981419     segpop dur=1.93s
+06:24:26.008487     refine:   "This offers a good opportunity to see the Aurora Borellis as"
+06:24:26.040522 turn capture=2.9s close=false final="IT WILL BE DARK MORE OR LESS AROUND THE CLO"
+06:24:26.236615     refine:   "will be dark more or less around the clock."
+06:24:27.255773     segpop dur=13.01s
+06:24:27.314565 turn capture=13.8s close=false final="WORLD CIVILIZATION COMES FROM THE LATIN CIVILOUS MEANING CIVIL RELATED TO THE LATIN CIVIS MEANING CITIZEN AND CIVITAS MEANING CITY"
+06:24:27.492572     segpop dur=1.10s
+06:24:27.553987 turn capture=1.9s close=false final="OR CITY STATE"
+06:24:28.007395     segpop dur=4.08s
+06:24:28.086957 turn capture=4.7s close=false final="AND THAT ALSO SOMEHOW DEFINES THE SIZE OF SOCIETY"
+06:24:28.201683     refine:   "The word civilization comes from the Latin civilis, meaning civil, related to the Latin civis, meaning citizen, and civitas, meaning city"
+06:24:28.349963     refine:   "or city state."
+06:24:28.661233     refine:   "And that also somehow defines the size of society."
+06:24:28.961721     segpop dur=7.60s
+06:24:29.020819 turn capture=8.5s close=false final="SOME PEOPLE THOUGHT HE WAS RIGHT BUT MANY PEOPLE BELIEVE THE OPPOSITE THAT THE SOLAR SYSTEM MOVED AROUND THE EARTH INCLUDING THE SUN AND EVEN THE OTHER STARS"
+06:24:29.309090     segpop dur=2.16s
+06:24:29.407486 turn capture=3.0s close=false final="MOST OF THE BUILDINGS ON THE EDGES OF THE COMPLEX"
+06:24:29.539277     refine:   "Some people thought he was right, but many people believed the opposite, that the solar system moved around the Earth, including the Sun and even the other stars."
+06:24:29.756972     refine:   "Most of the buildings on the edges of the complex"
+06:24:29.918220     segpop dur=4.17s
+06:24:29.977841 turn capture=5.0s close=false final="HAVE BEEN REBUILT IN ORDER TO GIVE TOURISTS A BETTER IDEA OF HOW THEY ORIGINALLY APPEARED"
+06:24:30.218440     refine:   "Have been rebuilt in order to give tourists a better idea of how they originally appeared."
+06:24:30.219253     inserted: 
+06:24:30.424095 === data/dictation-bench/dict/dict-06.wav
+06:24:31.339458     segpop dur=9.68s
+06:24:31.403175 turn capture=10.6s close=false final="USA GYMNASTICS AND THE USOC HAVE THE SAME GOAL MAKING THE SPORT OF GYMNASTICS AND OTHERS ARE SAFE AS POSSIBLE FOR ATHLETES TO FOLLOW THEIR"
+06:24:31.664357     segpop dur=1.55s
+06:24:31.739082 turn capture=2.5s close=false final="POSITIVE AND EMPOWERED ENVIRON"
+06:24:32.015161     refine:   "USA Gymnastics and the USOC have the same goal, making the sport of gymnastics and others as safe as possible for athletes to follow their"
+06:24:32.207275     refine:   "Positive and empowered environment."
+06:24:32.219138     segpop dur=3.37s
+06:24:32.289096 turn capture=4.3s close=false final="RULED BY THE VICKY FRENCH THESE WERE FRENCH PEOPLE WHO HAD MADE PEACE"
+06:24:32.573906     refine:   "Ruled by the Vicky French, these were French people who had made peace"
+06:24:32.704985     segpop dur=3.44s
+06:24:32.766403 turn capture=4.3s close=false final="WITH THE GERMANS IN NINETEEN FORTY AND WORKED WITH THE INVADERS INSTEAD OF FIGHTING THEM"
+06:24:33.035993     refine:   "With the Germans in 1940 and worked with the invaders instead of fighting them."
+06:24:33.161767     segpop dur=2.96s
+06:24:33.218797 turn capture=3.8s close=false final="TRAFFIC FLOW IS A STUDY OF THE MOVEMENT OF INDIVIDUAL"
+06:24:33.464413     refine:   "Traffic flow is the study of the movement of individual"
+06:24:33.672573     segpop dur=4.24s
+06:24:33.728270 turn capture=5.0s close=false final="DRIVERS AND VEHICLES BETWEEN TWO POINTS AND THE INTERACTIONS THEY MAKE WITH ONE ANOTHER"
+06:24:34.048142     refine:   "drivers and vehicles between two points and the interactions they make with one another."
+06:24:34.469820     segpop dur=6.89s
+06:24:34.553020 turn capture=7.8s close=false final="THE DEBATE WAS SPARKED BY CONTROVERSY OVER SPINNING ON RELIEF AND RECONSTRUCTION IN THE WAKE OF HURRICANE KATRINA WHICH SOME FIS"
+06:24:34.978830     segpop dur=3.34s
+06:24:35.066974     refine:   "The debate was sparked by controversy over spending on relief and reconstruction in the wake of Hurricane Katrina, which some this"
+06:24:35.074671 turn capture=4.2s close=false final="CONSERVATIVES HAVE HUMOROUSLY LABELED BUSH'S NEW ORLEANS DEAL"
+06:24:35.294370     refine:   "conservatives have humorously labeled Bush's New Orleans deal."
+06:24:35.295286     inserted: 
+06:24:35.498966 === data/dictation-bench/dict/dict-07.wav
+06:24:35.794077     segpop dur=2.77s
+06:24:35.856118 turn capture=3.6s close=false final="THE ACCIDENT OCCURRED GIBSON WAS TRANSPORTED TO A HOSPITAL BUT"
+06:24:36.067224     segpop dur=1.42s
+06:24:36.103305     refine:   "The accident occurred, Gibson was transported to a hospital, but"
+06:24:36.150322 turn capture=2.3s close=false final="DIED SHORTLY AFTERWARDS"
+06:24:36.306823     refine:   "Died shortly afterwards"
+06:24:36.582161     segpop dur=3.92s
+06:24:36.637432 turn capture=4.8s close=false final="IN THE ARCHIPOLA GHOSTS AND LAKES YOU DO"
+06:24:36.903356     segpop dur=2.06s
+06:24:36.926771     refine:   "In the archipelagos and lakes, you do not"
+06:24:37.010600 turn capture=3.0s close=false final="NECESSARILY NEED A YACHT"
+06:24:37.228645     refine:   "necessarily need a yacht."
+06:24:37.270425     segpop dur=1.58s
+06:24:37.327692 turn capture=2.5s close=false final="AS A RESULT TWO FISH"
+06:24:37.500168     refine:   "As a result two fish"
+06:24:38.068727     segpop dur=7.66s
+06:24:38.121173 turn capture=8.6s close=false final="SPECIES HAVE BECOME EXTINCT AND TWO OTHERS HAVE BECOME ENDANGERED INCLUDING THE HUMPBACK CHUB"
+06:24:38.612166     refine:   "species have become extinct, and two others have become endangered, including the humpback chub."
+06:24:38.713168     segpop dur=4.97s
+06:24:38.777469 turn capture=5.8s close=false final="HIS WORK IS SUCH RECOGNIZED QUALITY AND DETAIL THAT HE IS"
+06:24:39.108185     refine:   "His work is of such recognized quality and detail that he is one"
+06:24:39.319870     segpop dur=4.85s
+06:24:39.381600 turn capture=5.5s close=false final="OF THE VERY FEW HOUSEHOLD NAMES AMONG PHILATES"
+06:24:39.674691     segpop dur=2.83s
+06:24:39.705872     refine:   "of the very few household names among philatelists."
+06:24:39.746322 turn capture=3.4s close=false final="SOME SPECIALIZE IN COLLECTING HIS WORK ALONE"
+06:24:39.925737     refine:   "Some specialize in collecting his work alone."
+06:24:39.926401     inserted: 
+06:24:40.130077 === data/dictation-bench/dict/dict-08.wav
+06:24:40.549081     segpop dur=3.60s
+06:24:40.604348 turn capture=4.5s close=false final="TAKE THE DRUGS NEEDED TO OVERCOME HIS PAIN AS THEY ARE BANNED FROM THE GAMES"
+06:24:40.893745     refine:   "Take the drugs needed to overcome his pain as they are banned from the gangs."
+06:24:41.179919     segpop dur=4.62s
+06:24:41.241687 turn capture=5.5s close=false final="FIELD TRIPS ARE A LARGE PART OF ANY CLASSROOM QUITE OFTEN A TEACHER WOULD LOVE TO TAKE HER"
+06:24:41.603814     refine:   "Field trips are a large part of any classroom. Quite often a teacher would love to take her students"
+06:24:41.664847     segpop dur=3.15s
+06:24:41.724706 turn capture=4.0s close=false final="THESE PLACES TO WHICH A BUS TRIP IS NOT AN OPTION"
+06:24:41.960902     refine:   "These places to which a bus trip is not an option"
+06:24:42.097872     segpop dur=2.73s
+06:24:42.153232 turn capture=3.6s close=false final="UNFORTUNATELY STUNNING TRAFFIC FLOW IS"
+06:24:42.450730     refine:   "Unfortunately, stunning traffic flow is"
+06:24:42.809833     segpop dur=6.64s
+06:24:42.866927 turn capture=7.3s close=false final="DIFFICULT BECAUSE DRIVER'S BEHAVIOR CANNOT BE PREDICTED WITH ONE HUNDRED PERCENT CERTAINTY"
+06:24:43.275786     refine:   "difficult because driver behavior cannot be predicted with 100% certainty."
+06:24:43.567310     segpop dur=5.26s
+06:24:43.622372 turn capture=6.2s close=false final="FEATURES AN ARRAY OF ART GALLERIES AND MUSEUMS THAT SHOWCASE CANNABIS PAST AND PRESENT"
+06:24:43.918360     refine:   "Features an array of art galleries and museums that show Peace Canada's past and present."
+06:24:43.919458     inserted: 
+06:24:44.124636 === data/dictation-bench/dict/dict-09.wav
+06:24:44.413190     segpop dur=2.64s
+06:24:44.498584 turn capture=3.5s close=false final="TAKE ADVICE FROM AUTHORITIES OF A BAIL SIGN"
+06:24:44.770942     segpop dur=1.77s
+06:24:44.775389     refine:   "Take advice from authorities. Obey all sign"
+06:24:44.841750 turn capture=2.6s close=false final="PAY CLOSE ATTENTION TO SAFETY WARNING"
+06:24:45.027918     refine:   "Pay close attention to safety warnings."
+06:24:45.303082     segpop dur=3.73s
+06:24:45.359092 turn capture=4.6s close=false final="SIMILARLY BY HAVING A SHEIGAN VISA YOU DO NOT NEED TO"
+06:24:45.654107     refine:   "Similarly, by having a Shegan visa, you do not need to apply"
+06:24:46.003497     segpop dur=6.29s
+06:24:46.061604 turn capture=7.2s close=false final="APPLY FOR VISAS TO EACH OF THE SHINGEN MEMBER COUNTRIES SEPARATELY HENCE SAVING TIME MONEY AND PAPERWORK"
+06:24:46.458103     refine:   "Apply for visas to each of the Shingon member countries separately, hence saving time, money, and paperwork."
+06:24:46.561334     segpop dur=3.57s
+06:24:46.617538 turn capture=4.4s close=false final="THEIR DISCIPLINED DEFENSE BALL HANDLING SKILLS AND EXCELLENT TEAMWORK MADE"
+06:24:46.910017     refine:   "Their discipline, defense, ball handling skills, and excellent teamwork made"
+06:24:46.986523     segpop dur=2.64s
+06:24:47.044000 turn capture=3.6s close=false final="THEM STAND OUT AND IT WAS CLEAR THAT THIS WAS THE TEAM TO BEAT"
+06:24:47.266956     refine:   "Them stand out, and it was clear that this was the team to be"
+06:24:47.365801     segpop dur=2.25s
+06:24:47.420271 turn capture=3.1s close=false final="THIS SEEMS SENSIBLE BECAUSE THE EARTH DOESN'T"
+06:24:47.639140     segpop dur=1.65s
+06:24:47.658888     refine:   "This seems sensible because the Earth doesn't feel"
+06:24:47.717737 turn capture=2.5s close=false final="FEEL AS IF IT'S MOVING DOES IT"
+06:24:47.851751     refine:   "Feel as if it's moving, does it?"
+06:24:47.852710     inserted: 
+06:24:48.058068 === data/dictation-bench/dict/dict-10.wav
+06:24:48.309293     segpop dur=2.19s
+06:24:48.367145 turn capture=3.1s close=false final="ACCEPTED WERE ARISTOTLE'S VIEWS ON ALL"
+06:24:48.563309     refine:   "Accepted were Aristotle's views on all matters"
+06:24:48.646059     segpop dur=1.97s
+06:24:48.710308 turn capture=2.8s close=false final="MATTERS OF SCIENCE INCLUDING PHYSIOLOG"
+06:24:48.870555     refine:   "Matters of science, including physiology"
+06:24:48.974139     segpop dur=1.52s
+06:24:49.030787 turn capture=2.4s close=false final="HE WAS INITIALLY"
+06:24:49.204187     refine:   "He was initially hospital"
+06:24:49.492910     segpop dur=4.43s
+06:24:49.575425 turn capture=5.4s close=false final="BRUTAL EYES IN THE JAMES PAGET HOSPITAL IN GREAT YARMOUTH"
+06:24:49.913403     refine:   "Lies in the James Paget Hospital in Great Yarmouth."
+06:24:49.930202     segpop dur=2.35s
+06:24:49.994949 turn capture=3.2s close=false final="IT ALSO ATTACKED ANYTHING THAT ENTERED THE WATER"
+06:24:50.192736     refine:   "It also attacked anything that entered the water"
+06:24:50.215863     segpop dur=1.71s
+06:24:50.281948 turn capture=2.5s close=false final="EVEN A GIANT DINOSAUR SUCH AS"
+06:24:50.451757     refine:   "even a giant dinosaur such as"
+06:24:50.548984     segpop dur=1.87s
+06:24:50.610153 turn capture=2.7s close=false final="T REX WOULD BE NO MATCH FOR IT"
+06:24:50.801141     refine:   "T-Rex would be no match for it."
+06:24:51.129458     segpop dur=4.56s
+06:24:51.222869 turn capture=5.4s close=false final="GREENLAND WAS SADDLED SPARCELY IN THE NORTH SAGAS THEY"
+06:24:51.570443     refine:   "Greenland was settled sparsely in the Norse sagas, they"
+06:24:52.222184     segpop dur=9.58s
+06:24:52.276931 turn capture=10.5s close=false final="DAYS THAT ERIC THE RED WAS EXILED FROM ICELAND FOR MURDER AND WHEN TRAVELING FURTHER WEST FOUND GREEN LAND AND NAMED IT"
+06:24:52.450338     segpop dur=1.13s
+06:24:52.508977 turn capture=1.9s close=false final="LAND"
+06:24:52.804674     refine:   "say that Eric the Red was exiled from Iceland for murder, and when travelling further west found Greenland and named it Green"
+06:24:52.918263     refine:   "Land."
+06:24:52.919189     inserted: 
+06:24:53.124258 === data/dictation-bench/dict/dict-11.wav
+06:24:54.090997     segpop dur=9.87s
+06:24:54.150703 turn capture=10.8s close=false final="DOCTOR MELA BALA SUBRAMANIAN TWENTY NINE WAS FOUND IN BLUE ASH OHIO A SUBURB APPROXIMATELY FIFTEEN MILES"
+06:24:54.811453     refine:   "Dr. Mala Balasubramanian, 29, was found in Blue Ash, Ohio, a suburb approximately 15 miles"
+06:24:55.089433     segpop dur=8.72s
+06:24:55.145018 turn capture=9.5s close=false final="NORTH OF CINCINNATI LYING ON THE GROUND BESIDE THE ROAD IN A T SHIRT AND UNDERWEAR IN AN APPARENTLY HEAVILY MEDICATED STATE"
+06:24:55.639809     segpop dur=3.41s
+06:24:55.705925     refine:   "North of Cincinnati, lying on the ground beside the road in a t-shirt and underwear in an apparently heavily medicated state."
+06:24:55.706931 turn capture=4.3s close=false final="FOR EXAMPLE THE MOST COMMON STILL IMAGE PHOTOGRAPH"
+06:24:56.000948     refine:   "For example, the most common still image photography"
+06:24:56.445041     segpop dur=6.89s
+06:24:56.507067 turn capture=7.7s close=false final="FORMAT IN THE WORLD IS THIRTY FIVE MILLIMETER WHICH WAS THE DOMINANT FILM SIZE AT THE CLOSE OF THE ANALOG FILM ERA"
+06:24:57.003099     segpop dur=3.18s
+06:24:57.013363     refine:   "Format in the world is 35 millimeter, which was the dominant film size at the close of the analog film era."
+06:24:57.078276 turn capture=4.1s close=false final="THESE ARE SOMETIMES CROWDED FAMILY BEACHES WITH A GOOD RAIN"
+06:24:57.333658     refine:   "These are sometimes crowded family beaches with a good range"
+06:24:57.442686     segpop dur=2.96s
+06:24:57.504259 turn capture=3.8s close=false final="AND DRIVE SHOPS LINING THE SHORE SWIMMING IS SAF"
+06:24:57.748575     refine:   "Of shops lining the shore. Swimming is safe."
+06:24:57.927448     segpop dur=2.80s
+06:24:57.983564 turn capture=3.7s close=false final="THE ARCHABELAGO LIES ONE HUNDRED AND TWENTY"
+06:24:58.229910     refine:   "The archipelago lies one hundred and twenty kilometers"
+06:24:58.686757     segpop dur=6.86s
+06:24:58.746593 turn capture=7.7s close=false final="KILOMETERS NORTH OF THE PENINSULA THE LARGEST IS KING GEORGE ISLAND WITH THE SETTLEMENT OF VIALUS ASTRIUS"
+06:24:59.095571     refine:   "kilometers north of the peninsula. The largest is King George Island with the settlement of Villa Las Estrellas."
+06:24:59.096634     inserted: 
+06:24:59.300120 === data/dictation-bench/dict/dict-12.wav
+06:24:59.651783     segpop dur=3.53s
+06:24:59.709712 turn capture=4.4s close=false final="DURING THE STRUGGLE FOR INDEPENDENCE ORGANIZED BY THE MAO MOVEMENT A PIECE"
+06:24:59.998223     refine:   "Struggle for independence or enhance by the Mao movement"
+06:25:00.054258     segpop dur=2.16s
+06:25:00.118961 turn capture=3.1s close=false final="TOWN RESULTED IN THE KILLING OF A PARAMOUNT CHIEF TO"
+06:25:00.737724     segpop dur=4.88s
+06:25:00.794686 turn capture=5.8s close=false final="A WELL-ROUNDED ATHLETE THE TIGER CAN CLIMB THOUGH NOT WELL SWIM LEAVE GREAT DISTANCE"
+06:25:01.165684     refine:   "A well rounded athlete, the tiger can climb, though not well, swim, lead great distance."
+06:25:01.221687     segpop dur=3.09s
+06:25:01.282774 turn capture=4.0s close=false final="SINCE I'M PULL WITH FIVE TIMES THE FORCE OF A STRONG HUMAN"
+06:25:01.532290     refine:   "And cold was five times the force of a strong human"
+06:25:01.548441     segpop dur=1.58s
+06:25:01.614022 turn capture=2.5s close=false final="WITH TWO YEARS OF THE END OF THE WAR THE"
+06:25:01.752162     refine:   "With two years of the end of the war."
+06:25:02.844982     segpop dur=11.41s
+06:25:02.901982 turn capture=12.3s close=false final="THE JOB OF NAIVES HAS TRADITIONALLY BEEN TO ENSURE THAT YOUR COUNTRY MAINTAINS THE ABILITY TO MOVE YOUR PEOPLE AND GOODS WHILE AT THE SAME TIME INTERFERING WITH YOUR"
+06:25:03.288360     segpop dur=3.18s
+06:25:03.358705 turn capture=3.8s close=false final="ENEMIES' ABILITY TO MOVE HIS PEOPLE AND GOOD"
+06:25:03.558506     refine:   "The job of Naviz has traditionally been to ensure that your country maintains the ability to move your people and goods while at the same time interfering with your"
+06:25:03.740682     refine:   "enemy's ability to move his people and goods."
+06:25:03.741664     inserted: 
+06:25:03.950101 === data/dictation-bench/dict/dict-13.wav
+06:25:04.285845     segpop dur=3.05s
+06:25:04.342755 turn capture=4.0s close=false final="DANIELLE LANTERGE A UN EXPERT ON THE DISEASE STATED"
+06:25:04.599768     refine:   "Danielle Lantagui, a UN expert on the deceased data"
+06:25:04.668360     segpop dur=2.35s
+06:25:04.728461 turn capture=3.3s close=false final="THE OUTBREAK WAS LIKELY CAUSED BY THE PEACEKEEPER"
+06:25:04.941113     refine:   "outbreak was likely caused by the peacekeepers."
+06:25:05.077913     segpop dur=2.73s
+06:25:05.134706 turn capture=3.6s close=false final="A SEARCH OF THE INTERNET FOR HOSTILE ENVIRONMENT COURSE WILL"
+06:25:05.342084     refine:   "A search of the Internet for Hostile Environment course will"
+06:25:05.364902     segpop dur=1.36s
+06:25:05.426754 turn capture=2.2s close=false final="THE ADDRESS OF A LOCAL COMPANY"
+06:25:05.575346     refine:   "address of a local company."
+06:25:06.134408     segpop dur=6.96s
+06:25:06.232821 turn capture=7.8s close=false final="HIGH WINDS HAIL EXCESSIVE PRECIPITATION AND WILDFIRES ARE FORMS AND EFFECTS OF SEVERE WEATHER"
+06:25:06.684414     refine:   "High winds hail excessive precipitation, and wild fires are forms and effects of severe weather"
+06:25:06.851283     segpop dur=4.85s
+06:25:06.909153 turn capture=5.7s close=false final="ARE THUNDERSTORMS TORNADOES WATER SPOUTS AND CYCLONE"
+06:25:07.233842     refine:   "Are thunderstorms, tornadoes, water spouts, and cyclones?"
+06:25:07.667569     segpop dur=6.70s
+06:25:07.725339 turn capture=7.5s close=false final="THE PRESENCE OF THE TRUE INVISIBLE TEAM LARSON AND LAFASTO NINETEEN EIGHTY NINE PAGE ONE HUNDRED AND NINE IS"
+06:25:08.055684     segpop dur=2.48s
+06:25:08.120079 turn capture=3.3s close=false final="SO A UNIQUE COMPONENT OF A VIRTUAL TEAM"
+06:25:08.164685     refine:   "The presence of the true invisible team, Larson and LaFasto, nineteen eighty nine, page one hundred and nine, is a"
+06:25:08.344578     refine:   "Also a unique component of a virtual team."
+06:25:08.345489     inserted: 
+06:25:08.550017 === data/dictation-bench/dict/dict-14.wav
+06:25:08.880268     segpop dur=3.41s
+06:25:08.934587 turn capture=4.3s close=false final="I TRUJAN HANDS ARE PROTONS THAT HAD THEIR ELECTRONS STRIPPED OFF THEM"
+06:25:09.222813     refine:   "Hydrogen ions are protons that have their electrons stripped off them"
+06:25:09.297171     segpop dur=2.89s
+06:25:09.355836 turn capture=3.7s close=false final="SINCE HYDROGEN ATOMS CONSIST OF ONE PROTON AND ONE ELECTRON"
+06:25:09.615589     refine:   "since hydrogen atoms consist of one photon and one electron."
+06:25:09.709043     segpop dur=2.70s
+06:25:09.760774 turn capture=3.6s close=false final="THIS WILL ALLOW IT TO BE BAGGUCE COMPATIBLE WITH"
+06:25:09.973605     segpop dur=1.65s
+06:25:10.001246     refine:   "This will allow it to be backwards compatible with"
+06:25:10.042351 turn capture=2.4s close=false final="EIGHT ZERO TWO POINT"
+06:25:10.221110     refine:   "Eight zero two point"
+06:25:11.200049     segpop dur=12.11s
+06:25:11.261484 turn capture=12.7s close=false final="ONE ONE A EIGHT ZERO TWO POINT ONE ONE B AND EIGHT ZERO TWO POINT ONE ONE G PROVIDED THAT THE BASE STATION HAS DUAL RADIOS"
+06:25:11.600603     segpop dur=2.61s
+06:25:11.697677 turn capture=3.5s close=false final="BUT THERE ARE A LOT OF THINGS ABOUT EARTH THAT"
+06:25:11.985639     refine:   "11A 802.11B and 802.11G provided that the base station has dual radios."
+06:25:12.009139     segpop dur=2.00s
+06:25:12.073164 turn capture=2.9s close=false final="LIKE A DINOSAUR"
+06:25:12.217783     refine:   "But there are a lot of things about the resistance."
+06:25:12.425343     refine:   "Like a dinosaur."
+06:25:13.066971     segpop dur=9.55s
+06:25:13.123193 turn capture=10.4s close=false final="WITH KODALI YOGA THE KODALI ENERGY ENLIGHTENMENT ENERGY IS AWAKENED THROUGH YOGA POSTURES BREATHING EXERCISES MANTRAS AND VISUALIZATIONS"
+06:25:13.576021     refine:   "With Kadali Yoga, the Kadali energy, enlightenment energy is awakened through yoga postures, breathing exercises, mantras, and visualizations"
+06:25:13.576798     inserted: 
+06:25:13.780775 === data/dictation-bench/dict/dict-15.wav
+06:25:14.455031     segpop dur=7.05s
+06:25:14.512347 turn capture=7.9s close=false final="THE OTHER NOMINATIONS INCLUDE BEST PICTURE DIRECTOR CINEMATOGRAPHY COSTUME DESIGN FILM EDITING ORIGINAL"
+06:25:15.022915     refine:   "The other nominations include Best Picture, Director, Cinematography, Costume Design, Film Editing, Original"
+06:25:15.172136     segpop dur=5.81s
+06:25:15.231249 turn capture=6.7s close=false final="FOUR PROGRESSIAN ZAI SILENT EDITING SOUND MIXING AND ORIGINAL SCREENPLA"
+06:25:15.620978     refine:   "for production design, sound editing, sound mixing, and original screenplay."
+06:25:15.626822     segpop dur=2.73s
+06:25:15.694698 turn capture=3.6s close=false final="ROMANTICISM HAD A LARGE ELEMENT OF CULTURE"
+06:25:15.921574     refine:   "Romanticism had a large element of cultural"
+06:25:16.154401     segpop dur=3.76s
+06:25:16.217096 turn capture=4.7s close=false final="DRAWN FROM WRITERS SUCH AS GOTH FITCHED AND SCHLEGEL"
+06:25:16.516415     refine:   "Drawn from writers such as Goth, Ficht, and Schlegel."
+06:25:16.608432     segpop dur=2.54s
+06:25:16.664662 turn capture=3.4s close=false final="SINCE THE FOUNDATION OF ASSUMPTION IN"
+06:25:16.889620     refine:   "Since the foundation of Assumption in Fifth"
+06:25:17.243578     segpop dur=5.52s
+06:25:17.305310 turn capture=6.3s close=false final="THIRTY SEVEN PARAGUAY HAS MANAGED TO KEEP A LOT OF ITS INDIGENOUS CHARACTER AND IDENTITY"
+06:25:17.678732     refine:   "Paraguay has managed to keep a lot of its indigenous character and identity."
+06:25:17.997976     segpop dur=5.84s
+06:25:18.050511 turn capture=6.8s close=false final="APPROPRIATE USE OF BLOGS CAN EMPOWER STUDENTS TO BECOME MORE ANALYTICAL AND CRITICAL THROUGH"
+06:25:18.461031     refine:   "Appropriate use of blogs can empower students to become more analytical and critical through act"
+06:25:19.243674     segpop dur=12.37s
+06:25:19.331375 turn capture=13.1s close=false final="MATERIALS STUDENTS CAN DEFINE THEIR POSITIONS IN THE CONTEXT OF OTHERS WRITING AS WELL OUTLINE WITH THEIR PERSPECTIVES ON PARTICULAR ISSUES"
+06:25:19.760294     segpop dur=3.18s
+06:25:19.838578 turn capture=4.1s close=false final="CORRUPTIVE TWO THOUSAND AND TWO"
+06:25:20.008532     refine:   "responding to internet materials, students can define their positions in the context of others. Writing as well outlined with their perspectives on particular issues."
+06:25:20.208628     refine:   "Proactive two thousand two."
+06:25:20.209782     inserted: 
+06:25:20.416069 === data/dictation-bench/dict/dict-16.wav
+06:25:20.898997     segpop dur=5.10s
+06:25:20.988891 turn capture=5.9s close=false final="MOST INTERPRETATIONS OF TECHNOLOGICAL DETERMINISM SHARE TWO GENERAL IDEAS THAT THE DEVELOPMENT OF"
+06:25:21.339387     refine:   "Most interpretations of technological determinism share two general ideas, the development of"
+06:25:21.914666     segpop dur=8.69s
+06:25:21.973512 turn capture=9.5s close=false final="DOLOGY ITSELF FOLLOWS A PATH LARGELY BEYOND CULTURAL OR POLITICAL INFLUENCE AND THAT TECHNOLOGY IN TURN HAS EFFECTS ON SOCIETY THAT ARE INHERENT RATHER THAN SOCIALLY CONDITIONED"
+06:25:22.347584     segpop dur=2.45s
+06:25:22.421136 turn capture=3.3s close=false final="THE GOVERNOR'S OFFICE SAID NINETEEN OF THE INJURED"
+06:25:22.518420     refine:   "Technology itself follows a path largely beyond cultural or political influence, and that technology in turn has effects on society that are inherent rather than socially conditioned."
+06:25:22.686686     segpop dur=1.23s
+06:25:22.750282     refine:   "The Governor's office said nineteen of the injured"
+06:25:22.755676 turn capture=2.1s close=false final="WHERE POLICE OFFICERS"
+06:25:22.895489     refine:   "were police officers."
+06:25:22.994581     segpop dur=0.97s
+06:25:23.057533 turn capture=1.8s close=false final="ANY OTHER CITIES OF ITALY"
+06:25:23.209818     refine:   "other cities of Italy."
+06:25:23.621694     segpop dur=5.13s
+06:25:23.679958 turn capture=6.1s close=false final="AND THEN THE REST OF THE WORLD PARTICULARLY IN POLAND SIMILAR SETUPS WERE MADE WHICH WERE VIEWED BY A GREAT NUMBER OF PEOPLE"
+06:25:23.955331     segpop dur=1.87s
+06:25:24.032182 turn capture=2.7s close=false final="THE OFFICIAL FALKLANDS CURRENCY IS"
+06:25:24.050153     refine:   "In the rest of the world, particularly in Poland, similar setups were made, which were viewed by a great number of people."
+06:25:24.176720     segpop dur=0.59s
+06:25:24.237237     refine:   "The official Falklands currency is a"
+06:25:24.243034 turn capture=1.5s close=false final="FALKLAND PO"
+06:25:24.368607     refine:   "Buckling Town."
+06:25:24.740127     segpop dur=4.14s
+06:25:24.795370 turn capture=5.0s close=false final="WHOSE VALUE IS AT EQUIVALENT TO THAT OF A BRITISH POUND G P"
+06:25:25.029493     refine:   "Whose value is set equivalent to that of a British pound, PPP."
+06:25:25.030656     inserted: 
+06:25:25.235330 === data/dictation-bench/dict/dict-17.wav
+06:25:25.553428     segpop dur=2.77s
+06:25:25.608201 turn capture=3.6s close=false final="THEY'RE ALMOST ALL SANDY BEACHES WITH SAFE SWIMMING AND MOST"
+06:25:25.825455     refine:   "Almost all sandy beaches with safe swimming, and most"
+06:25:26.023705     segpop dur=3.50s
+06:25:26.081373 turn capture=4.4s close=false final="TYPE OF SHADE PROVIDED BY PAHUTUAS TREES"
+06:25:26.362195     refine:   "Temple shade provided by Pahupua trees"
+06:25:26.508534     segpop dur=3.09s
+06:25:26.563733 turn capture=4.0s close=false final="LAHA SINGH PRESENTED THE SHOP"
+06:25:26.821679     refine:   "Loch Ha Singh presented the shop"
+06:25:26.880789     segpop dur=2.57s
+06:25:26.966891 turn capture=3.5s close=false final="TIME BLOCK BAJAN AS WELL"
+06:25:27.073459     segpop dur=0.65s
+06:25:27.147864 turn capture=1.3s close=false final="SINGER"
+06:25:27.201584     refine:   "Pen block Bashan as well."
+06:25:27.337785     refine:   "Singer"
+06:25:27.617024     segpop dur=4.17s
+06:25:27.673367 turn capture=4.8s close=false final="RASHU KHANDELL WAHL WAS ACCOMPANYING HIM"
+06:25:27.965546     refine:   "Raju Kandel was accompanying him"
+06:25:28.236015     segpop dur=4.56s
+06:25:28.323765 turn capture=5.4s close=false final="THIS SEDIMENT WAS NECESSARY FOR CREATING SIDEBARS"
+06:25:28.667992     refine:   "This sediment was uh necessary for creating sidebars in"
+06:25:28.736123     segpop dur=2.83s
+06:25:28.798879 turn capture=3.7s close=false final="WHICH SERVED AS WILDLIFE HABITAT"
+06:25:29.007578     refine:   "which served as wildlife habitats."
+06:25:29.616925     segpop dur=7.82s
+06:25:29.679203 turn capture=8.7s close=false final="SINCE NINETEEN SIXTY SIX THE SUN DARBANS HAVE BEEN A WILDLIFE SANCTUARY AND IS"
+06:25:30.189396     refine:   "Since 1966, the Sundarbans have been a wildlife sanctuary and it is estimated"
+06:25:30.661109     segpop dur=8.97s
+06:25:30.707806 turn capture=9.8s close=false final="TO ME THERE ARE NOW FOUR HUNDRED ROYAL BENGAL TIGERS AND ABOUT THIRTY THOUSAND SPOTTED DEER IN THE AREA"
+06:25:31.139950     refine:   "There are now four hundred royal Bengal tigers and about thirty thousand spotted deer in the area."
+06:25:31.140897     inserted: 
+06:25:31.346003 === data/dictation-bench/dict/dict-18.wav
+06:25:31.586455     segpop dur=2.32s
+06:25:31.640780 turn capture=3.2s close=false final="ALL NOUNS ALONGSIDE THE WORLD SAF"
+06:25:31.844777     refine:   "All nouns alongside the world safe"
+06:25:32.213255     segpop dur=5.33s
+06:25:32.268189 turn capture=6.2s close=false final="FOR YOU ALWAYS BEGIN WITH A CAPITAL LETTER EVEN IN THE MIDDLE OF A SENTENCE"
+06:25:32.645493     refine:   "For you, always begin with a capital letter, even in the middle of a sentence."
+06:25:32.871892     segpop dur=5.45s
+06:25:32.930484 turn capture=6.3s close=false final="IN TWO THOUSAND AND TWO GOMA WAS DESTROYED BY LAVA FROM THE NAIRA GONGO VOLCANO WHICH BURIED MOST"
+06:25:33.272252     segpop dur=2.67s
+06:25:33.347092     refine:   "In 2002, Goma was destroyed by lava from the Nairagongo volcano, which buried most"
+06:25:33.349047 turn capture=3.4s close=false final="OF THE TOWN STREETS PARTICULARLY THE TOWN CENTER"
+06:25:33.581873     refine:   "of the town's streets, particularly the town center."
+06:25:33.806305     segpop dur=3.79s
+06:25:33.865284 turn capture=4.6s close=false final="WE MAKE OUR HOUSES FROM PLANTS AND MAKE CLOTHES FROM PLANTS MOST FOOD"
+06:25:34.151758     refine:   "We make our houses from plants and make clothes from plants. Most food"
+06:25:34.301916     segpop dur=3.21s
+06:25:34.362345 turn capture=4.1s close=false final="SO WE EAT OUR PLANTS WITHOUT PLANTS ANIMALS COULD NOT SURVIVE"
+06:25:34.617472     refine:   "This is how we eat our plants. Without plants, animals could not survive."
+06:25:34.764514     segpop dur=3.31s
+06:25:34.825497 turn capture=4.2s close=false final="IF YOU HAVE WATCHED THE MOVIE NATIONAL TREASURE YOU MAY THINK A TREASURE MAP"
+06:25:35.102497     refine:   "If you have watched the movie National Treasure, you may think a treasure map"
+06:25:35.175636     segpop dur=2.48s
+06:25:35.234911 turn capture=3.4s close=false final="WAS WRITTEN ON THE BACK OF THE DECLARATION OF INDEPENDENCE"
+06:25:35.412394     refine:   "was written on the back of the Declaration of Independence."
+06:25:35.413584     inserted: 
+06:25:35.618053 === data/dictation-bench/dict/dict-19.wav
+06:25:36.422467     segpop dur=8.85s
+06:25:36.478828 turn capture=9.7s close=false final="CURRENT SENATOR IN ARGENTINA'S FIRST LADY CHRISTINA FERNANDEZ DAVE KIRSHNER ANNOUNCED HER PRESIDENTIAL CANDIDACY YESTERDAY"
+06:25:37.072990     refine:   "Current Senator and Argentine First Lady Christina Fernandez de Kirchner announced her presidential candidacy yesterday"
+06:25:37.359177     segpop dur=7.98s
+06:25:37.422221 turn capture=8.7s close=false final="EVENING IN LA PLATA A CITY FIFTY KILOMETRES THIRTY ONE MILES AWAY FROM BUENOS AIRES"
+06:25:37.793277     segpop dur=2.22s
+06:25:37.862721 turn capture=3.1s close=false final="WEDNESDAY STUPID CARPENTATIVE"
+06:25:37.922302     refine:   "evening in La Plata, a city fifty kilometers thirty one miles away from Buenos Aires."
+06:25:38.167698     segpop dur=2.19s
+06:25:38.232593 turn capture=3.1s close=false final="INTO INDIVIDUAL RACES AT CHAMPIONSHIP"
+06:25:38.432555     refine:   "In two individual races at the championships"
+06:25:38.470575     segpop dur=1.39s
+06:25:38.528678 turn capture=2.3s close=false final="THE CURRY IS A DISH"
+06:25:38.695479     refine:   "A curry is a dish."
+06:25:39.020132     segpop dur=4.49s
+06:25:39.109670 turn capture=5.4s close=false final="BASED ON HERBS AND SPICES TOGETHER WITH EITHER MEAT OR VEGETABLE"
+06:25:39.456924     refine:   "Based on herbs and spices, together with either meat or vegetables."
+06:25:39.637611     segpop dur=4.40s
+06:25:39.699855 turn capture=5.2s close=false final="RESTING ON THE TOP OF ONE OF THE MOUNTAINS NORTH OF MECCA THE CAVE THE CAVE IS"
+06:25:40.015960     refine:   "Resting on the top of one of the mountains north of Mecca, the cave the cave is"
+06:25:40.069810     segpop dur=2.80s
+06:25:40.129904 turn capture=3.6s close=false final="COSY ISOLATED FROM THE REST OF THE WORLD"
+06:25:40.314149     refine:   "Closely isolated from the rest of the world"
+06:25:40.315141     inserted: 
+06:25:40.519476 === data/dictation-bench/dict/dict-20.wav
+06:25:40.738952     segpop dur=2.22s
+06:25:40.798292 turn capture=3.1s close=false final="JUST LIKE THE MOON EXPERTS UPON THE EARTH"
+06:25:41.007393     refine:   "Just like the Moon experts, a pull on the Earth"
+06:25:41.279447     segpop dur=4.17s
+06:25:41.339337 turn capture=5.0s close=false final="CAUSING TIDES SO DOES THE MILKY WAY EXERT A FORCE ON THE SAGITTARIUS GALAXY"
+06:25:41.688190     refine:   "Causing tide, so does the Milky Way exert a force on the Sagittarius galaxy."
+06:25:41.697658     segpop dur=2.57s
+06:25:41.758796 turn capture=3.4s close=false final="IN THE WARM CLIMATE OF THE MIDDLE EAST THE HOUSE"
+06:25:41.968044     segpop dur=1.36s
+06:25:41.971678     refine:   "In the warm climate of the Middle East, the house"
+06:25:42.037297 turn capture=2.3s close=false final="WAS NOT SO IMPORTANT"
+06:25:42.197628     refine:   "This is not so important."
+06:25:42.803659     segpop dur=7.66s
+06:25:42.868518 turn capture=8.6s close=false final="ANGEL TWO THOUSAND SIX EXPLAINS THE CONTINUUM APPROACH AS A METHOD BEING USED TO HELP ORGANIZATIONS REACH A HIGHER LEVEL OF PERFORMANCE"
+06:25:43.161640     segpop dur=1.97s
+06:25:43.228638 turn capture=2.9s close=false final="IT HAS BROUGHT US THE TRAIN THE CAR"
+06:25:43.390446     refine:   "Angel, 2006, explains that continuum approach as a method being used to help organizations reach a higher level of performance."
+06:25:43.492267     segpop dur=1.36s
+06:25:43.560617 turn capture=2.3s close=false final="TRANSPORTATION DEVICES"
+06:25:43.597999     refine:   "It has brought us the dream, the car"
+06:25:43.719247     refine:   "transportation devices"
+06:25:43.719947     inserted: 
+06:25:43.923642 === data/dictation-bench/dict/dict-21.wav
+06:25:44.171526     segpop dur=2.35s
+06:25:44.225677 turn capture=3.2s close=false final="WHEN ALL AVAILABLE RESOURCES ARE EFFECTIVELY USED"
+06:25:44.426479     refine:   "When all available resources are effectively used"
+06:25:44.754973     segpop dur=4.94s
+06:25:44.835682 turn capture=5.9s close=false final="ACROSS THE FUNCTIONAL DEPARTMENTS OF AN ORGANIZATION CREATIVITY AND INGENUITY CAN TRANSPIRE"
+06:25:45.188141     refine:   "Across the functional departments of an organization, creativity and ingenuity can transpire."
+06:25:45.191266     segpop dur=2.38s
+06:25:45.252115 turn capture=3.2s close=false final="THE FIND ALSO GRABS INSIDE INTO THE EVOLUTION OF"
+06:25:45.425701     segpop dur=1.07s
+06:25:45.459238     refine:   "The find also grabs insight into the evolution of"
+06:25:45.512877 turn capture=2.0s close=false final="FEATHERS AND BIRD"
+06:25:45.647844     refine:   "Feathers and birds"
+06:25:45.746138     segpop dur=1.26s
+06:25:45.803031 turn capture=2.1s close=false final="IS AROUND EIGHT HUNDRED"
+06:25:45.921336     refine:   "It's about 800."
+06:25:46.330645     segpop dur=2.22s
+06:25:46.389771 turn capture=3.1s close=false final="THE SATELLITE WAS SENT INTO SPACE"
+06:25:46.599497     refine:   "The satellite was sent into space"
+06:25:47.120599     segpop dur=7.25s
+06:25:47.180573 turn capture=8.2s close=false final="SCIENTISTS USE TELESCOPES IN SPACE BECAUSE THE EARTH'S ATMOSPHERE DISTORTS SOME OF OUR LIGHT AND VIEW"
+06:25:47.545215     refine:   "Scientists use telescopes in space because the Earth's atmosphere distorts some of our light and view."
+06:25:47.546786     inserted: 
+06:25:47.751794 === data/dictation-bench/dict/dict-22.wav
+06:25:48.132949     segpop dur=4.05s
+06:25:48.181644 turn capture=4.9s close=false final="THE TWENTY FIVE DUNLAP BROADSIDE STILL KNOWN TO EXIST ARE THE OLDEST SURVIVING COP"
+06:25:48.505935     refine:   "The twenty five Dunlap roadsides still known to exist are the oldest surviving copies."
+06:25:48.640753     segpop dur=3.69s
+06:25:48.698399 turn capture=4.6s close=false final="PIECE OF THE DOCUMENT THE ORIGINAL HANDWRITTEN COPY HAS NOT SURVIVED"
+06:25:48.987658     refine:   "Copies of the document. The original handwritten copy has not survived."
+06:25:49.169413     segpop dur=3.98s
+06:25:49.222031 turn capture=4.8s close=false final="THE MOISTURE ON YOUR HANDS WILL REACT WITH THE ARROWD LAYERS WHICH WILL FEEL"
+06:25:49.515285     refine:   "The moisture on your hands will react with the outer layers, which will feel"
+06:25:49.548530     segpop dur=2.80s
+06:25:49.630495 turn capture=3.5s close=false final="FUNNY AND FORM A SORT OF SHELL"
+06:25:49.835958     refine:   "funny and form a sort of shell."
+06:25:50.101253     segpop dur=3.15s
+06:25:50.160331 turn capture=4.0s close=false final="ERAS IN ANCIENT CHINA'S HISTORY THOUSANDS"
+06:25:50.410943     refine:   "Eras in ancient China's history, thousands"
+06:25:50.559219     segpop dur=3.05s
+06:25:50.617540 turn capture=3.9s close=false final="FIGHTING TO STAY IN THE HIGHEST SEAT IN THE GRAND PALACE AT ZION"
+06:25:50.878771     refine:   "fighting to sit in the highest seat in the Grand Palace at Zaya."
+06:25:51.085264     segpop dur=3.76s
+06:25:51.145545 turn capture=4.6s close=false final="QOMO FIFTY THREE BEGAN HIS GOVERNORSHIP EARLIER THIS"
+06:25:51.466318     refine:   "Cuomo, fifty three, began his governorship earlier this"
+06:25:51.567120     segpop dur=3.44s
+06:25:51.625968 turn capture=4.3s close=false final="HERE AND SIGNED A BILL LAST MONTH LEGALIZING SAME SEX MARRIAGE"
+06:25:51.841111     refine:   "Year and signed a bill last month legalizing same-sex marriage"
+06:25:51.842065     inserted: 
+06:25:52.046150 === data/dictation-bench/dict/dict-23.wav
+06:25:52.335596     segpop dur=2.93s
+06:25:52.399288 turn capture=3.8s close=false final="CONGRESS BEGAN FUNDING THE OBSCENITY INITIATIVE"
+06:25:52.628701     refine:   "Congress began funding the Obscenity Initiative."
+06:25:52.971262     segpop dur=5.33s
+06:25:53.034316 turn capture=6.2s close=false final="AND FISCAL TWO THOUSAND FIVE AND SPECIFIED THAT THE F B I MUST DEVOTE TEN AGENTS TO ADULT PORNOGRAPHY"
+06:25:53.407570     refine:   "In fiscal 2005, it specified that the FBI must devote 10 agents to adult pornography."
+06:25:53.409744     segpop dur=2.64s
+06:25:53.500877 turn capture=3.5s close=false final="IF CROSSING THE NORTHERN BALTIC IN WINTER"
+06:25:53.783448     refine:   "If crossing the northern Baltic in winter"
+06:25:53.989115     segpop dur=4.56s
+06:25:54.046479 turn capture=5.2s close=false final="CHECK THE CABIN LOCATION AS GOING THROUGH ICE CAUSES QUITE"
+06:25:54.365622     refine:   "Check the cabin location as going through ice causes quite hard"
+06:25:54.458900     segpop dur=3.12s
+06:25:54.517192 turn capture=4.0s close=false final="HORRIBLE NOISES FOR THOSE MOST AFFECTED"
+06:25:54.767729     refine:   "Horrible noises for those most affected"
+06:25:55.267538     segpop dur=6.67s
+06:25:55.325627 turn capture=7.5s close=false final="THE U S CORPS OF ENGINEERS ESTIMATED THAT SIX INCHES OF RAINFALL COULD BREACH THE PREVIOUSLY DAMAGED LEVEES"
+06:25:55.527396     segpop dur=1.13s
+06:25:55.598614 turn capture=2.0s close=false final="ATOMS HAVE UNSTABLE NUCLEAR"
+06:25:55.762534     refine:   "The US Corps of Engineers estimated that six inches of rainfall could breach the previously damaged levees."
+06:25:55.973528     refine:   "Atoms have a single move"
+06:25:56.069273     segpop dur=3.37s
+06:25:56.124508 turn capture=4.3s close=false final="WHICH MEANS THAT THEY TEND TO BREAK APART WITH LITTLE OR NO NUDGING"
+06:25:56.335653     refine:   "Which means that they seem to break apart with little or no nudging"
+06:25:56.336332     inserted: 

@@ -1,0 +1,39 @@
+Meeting runs whose output went only to the console, copied verbatim.
+evalmeeting builds at the time: -thresholds 0.5 was the shipped default;
+runs before "with fragment merge" score Lines without mergeMinorSpeakers.
+
+== evalmeeting -manifest data/meeting-bench/meetings/subset.json -n 3 -speed 0 -thresholds 0.5 -old
+  EN2002b.Array1-01.wav th=0.50 DER=84.0% speakers=189 word-speaker-acc=27.4% (3078 words, 4204 recognized) diarize=1m32.895s (19x rt)
+    previous pipeline: word-speaker-acc=26.5% (3161 words, 4628 recognized) asr-after-stop=1m25s
+  TS3003a.Array1-01.wav th=0.50 DER=71.0% speakers=89 word-speaker-acc=38.3% (1622 words, 1837 recognized) diarize=1m15.772s (20x rt)
+    previous pipeline: word-speaker-acc=34.9% (1791 words, 1948 recognized) asr-after-stop=44s
+  IS1009a.Array1-01.wav th=0.50 DER=73.6% speakers=87 word-speaker-acc=31.5% (1214 words, 1530 recognized) diarize=45.282s (19x rt)
+    previous pipeline: word-speaker-acc=31.2% (1310 words, 1703 recognized) asr-after-stop=36s
+th=0.50 emb=nemo_en_titanet_small.onnx mean DER=76.2% mean word-speaker-acc=32.4%
+
+== evalmeeting -manifest data/meeting-bench/meetings/is1009a.json -n 1 -speed 0 -thresholds 0.6,0.7,0.8,0.9
+  IS1009a.Array1-01.wav th=0.60 DER=61.7% speakers=67 word-speaker-acc=48.5% (1207 words, 1530 recognized) diarize=58.282s (14x rt)
+  IS1009a.Array1-01.wav th=0.70 DER=59.9% speakers=52 word-speaker-acc=51.1% (1207 words, 1530 recognized) diarize=1m0.563s (14x rt)
+  IS1009a.Array1-01.wav th=0.80 DER=32.1% speakers=37 word-speaker-acc=80.6% (1183 words, 1530 recognized) diarize=51.884s (16x rt)
+  IS1009a.Array1-01.wav th=0.90 DER=28.3% speakers=26 word-speaker-acc=84.9% (1181 words, 1530 recognized) diarize=44.911s (19x rt)
+
+== with fragment merge: evalmeeting -manifest data/meeting-bench/meetings/subset.json -n 3 -speed 0 -thresholds 0.9,1.0,1.1
+  EN2002b.Array1-01.wav th=0.90 DER=42.9% speakers=51 word-speaker-acc=77.7% (3041 words, 4204 recognized) diarize=1m37.51s (18x rt)
+  TS3003a.Array1-01.wav th=0.90 DER=30.8% speakers=27 word-speaker-acc=82.1% (1538 words, 1837 recognized) diarize=1m16.24s (20x rt)
+  IS1009a.Array1-01.wav th=0.90 DER=28.3% speakers=26 word-speaker-acc=85.8% (1177 words, 1530 recognized) diarize=45.209s (19x rt)
+th=0.90 emb=nemo_en_titanet_small.onnx mean DER=34.0% mean word-speaker-acc=81.9%
+  EN2002b.Array1-01.wav th=1.00 DER=42.9% speakers=30 word-speaker-acc=77.7% (3044 words, 4204 recognized) diarize=1m36.424s (19x rt)
+  TS3003a.Array1-01.wav th=1.00 DER=29.5% speakers=21 word-speaker-acc=83.2% (1521 words, 1837 recognized) diarize=1m18.224s (19x rt)
+  IS1009a.Array1-01.wav th=1.00 DER=21.9% speakers=18 word-speaker-acc=90.2% (1176 words, 1530 recognized) diarize=46.722s (18x rt)
+th=1.00 emb=nemo_en_titanet_small.onnx mean DER=31.4% mean word-speaker-acc=83.7%
+  EN2002b.Array1-01.wav th=1.10 DER=36.2% speakers=13 word-speaker-acc=81.0% (3027 words, 4204 recognized) diarize=1m36.356s (19x rt)
+  TS3003a.Array1-01.wav th=1.10 DER=27.3% speakers=7 word-speaker-acc=85.5% (1501 words, 1837 recognized) diarize=1m18.517s (19x rt)
+  IS1009a.Array1-01.wav th=1.10 DER=20.5% speakers=8 word-speaker-acc=90.4% (1132 words, 1530 recognized) diarize=46.466s (18x rt)
+th=1.10 emb=nemo_en_titanet_small.onnx mean DER=28.0% mean word-speaker-acc=85.6%
+
+== production diarizer at 1.0: evalmeeting -manifest data/meeting-bench/meetings/is1009a.json -n 1 -speed 0 -thresholds 0
+  IS1009a.Array1-01.wav th=0.00 DER=21.9% speakers=18 word-speaker-acc=90.2% (1176 words, 1530 recognized) diarize=1m0.587s (14x rt)
+
+== python3 experiments/eval/meeting_wer.py EN2002b.ref.json EN2002b.Array1-01.new.txt EN2002b.Array1-01.old.txt
+EN2002b.Array1-01.new.txt: WER 41.3% (2506/6074), hyp words 4207
+EN2002b.Array1-01.old.txt: WER 42.3% (2569/6074), hyp words 4633

@@ -1,0 +1,1 @@
+stream beam=false {Context:3 MaxWindow:20 MinGap:0.6 PauseCut:1 StableTail:0 IdleKeep:0 OnUpdate:<nil>} n=24 WER=10.28% (220/2140) decoded/audio=2.66 finish p50=0.79s p90=1.68s max=1.83s

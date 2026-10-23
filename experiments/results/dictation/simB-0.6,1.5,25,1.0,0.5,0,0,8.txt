@@ -1,0 +1,1 @@
+simulate {minGap:0.6 longPause:1.5 maxWindow:25 stableTail:1 minSilence:0.5 ctx:0 gapAny:0 minWindow:8} n=24 WER=10.75% (230/2140) decodes=202 decoded/audio=1.46 wall=3m51s

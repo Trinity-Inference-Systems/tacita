@@ -1,0 +1,6 @@
+  IS1009a.Array1-01.wav th=0.50 DER=70.9% speakers=43 word-speaker-acc=30.5% (1206 words, 1530 recognized) diarize=1m51.877s (7x rt)
+th=0.50 emb=3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx mean DER=70.9% mean word-speaker-acc=30.5%
+  IS1009a.Array1-01.wav th=0.60 DER=68.1% speakers=34 word-speaker-acc=33.3% (1203 words, 1530 recognized) diarize=2m17.056s (6x rt)
+th=0.60 emb=3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx mean DER=68.1% mean word-speaker-acc=33.3%
+  IS1009a.Array1-01.wav th=0.70 DER=75.4% speakers=23 word-speaker-acc=32.0% (1207 words, 1530 recognized) diarize=2m16.334s (6x rt)
+th=0.70 emb=3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx mean DER=75.4% mean word-speaker-acc=32.0%
