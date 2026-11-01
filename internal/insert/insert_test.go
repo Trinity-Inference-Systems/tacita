@@ -115,12 +115,18 @@ func TestDryRunNeverTouchesTheDesktop(t *testing.T) {
 
 func TestLinuxChordMatchesTheFocusedApp(t *testing.T) {
 	for focus, want := range map[string]string{
-		"":                          "shift+Insert",
-		"tern|gnome:window:2":       "ctrl+shift+v",
-		"org.gnome.Ptyxis|window:3": "ctrl+shift+v",
-		"Alacritty|0x2":             "ctrl+shift+v",
-		"firefox|gnome:window:9":    "ctrl+v",
-		"gedit|1":                   "ctrl+v",
+		"":                                 "shift+Insert",
+		"tern|gnome:window:2":              "ctrl+shift+v",
+		"org.gnome.Ptyxis|window:3":        "ctrl+shift+v",
+		"Alacritty|0x2":                    "ctrl+shift+v",
+		"firefox|gnome:window:9":           "ctrl+v",
+		"gedit|1":                          "ctrl+v",
+		"foot|sway:12":                     "ctrl+shift+v",
+		"com.mitchellh.ghostty|niri:4":     "ctrl+shift+v",
+		"org.wezfurlong.wezterm|niri:5":    "ctrl+shift+v",
+		"kitty|hyprland:0x5f2a":            "ctrl+shift+v",
+		"org.gnome.Console|gnome:window:7": "ctrl+shift+v",
+		"firefox|hyprland:0x5f2b":          "ctrl+v",
 	} {
 		if got := LinuxChord(focus); got != want {
 			t.Errorf("LinuxChord(%q) = %q; want %q", focus, got, want)

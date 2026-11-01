@@ -183,7 +183,7 @@ func (a *App) routes(s *settingsServer) http.Handler {
 	api("GET /api/overlay/{state}", a.apiOverlayPreview)
 	api("POST /api/reveal", a.apiReveal)
 	api("POST /api/shortcuts/pause", a.apiPauseShortcuts)
-	api("POST /api/shortcuts/apply", a.apiApplyGNOME)
+	api("POST /api/shortcuts/apply", a.apiApplyShortcuts)
 	api("POST /api/control", a.apiControl)
 	api("POST /api/overlay/reset-position", a.apiResetPosition)
 	api("POST /api/mic/test", a.apiMicTest)
@@ -266,6 +266,7 @@ func (a *App) apiBootstrap(w http.ResponseWriter, r *http.Request) {
 		"login":          map[string]bool{"supported": login, "enabled": loginOn, "approval": approval},
 		"shortcut_error": a.shortcutError(),
 		"fn_key_action":  platform.FnKeyAction(),
+		"desktop":        a.desktop(),
 		"paths": map[string]string{
 			"config": paths.ConfigFile(), "data": paths.DataDir(), "logs": paths.LogFile(),
 			"models": paths.ModelsDir(), "meetings": paths.MeetingsDir(), "history": cfg.HistoryPath(),
@@ -802,14 +803,11 @@ func (a *App) apiPauseShortcuts(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true, "shortcut_error": a.shortcutError()})
 }
 
-func (a *App) apiApplyGNOME(w http.ResponseWriter, r *http.Request) {
-	if runtime.GOOS != "linux" {
-		fail(w, http.StatusBadRequest, platform.ErrUnsupported)
-		return
-	}
+// apiApplyShortcuts registers the shortcuts with a Linux desktop.
+func (a *App) apiApplyShortcuts(w http.ResponseWriter, r *http.Request) {
 	keys, err := a.cfg().Hotkeys.Parse()
 	if err == nil {
-		err = applyGNOME(keys, a.executable())
+		err = a.applyDesktopShortcuts(keys)
 	}
 	if err != nil {
 		fail(w, http.StatusBadRequest, err)

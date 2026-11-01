@@ -249,6 +249,7 @@ func (a *App) uiReady() {
 	if platform.HotkeysNeedRegistration() {
 		go a.escapeLoop()
 	}
+	a.watchDesktop()
 	a.applyShortcuts()
 	go func() {
 		a.runDaemon()
