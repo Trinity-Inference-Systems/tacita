@@ -210,7 +210,11 @@ func UnregisterHotkeys() { C.dictatr_hotkeys_clear() }
 
 // HotkeysNeedRegistration reports whether shortcuts are registered by the
 // app (macOS) rather than by the desktop (GNOME).
-const HotkeysNeedRegistration = true
+func HotkeysNeedRegistration() bool { return true }
+
+// SetEscapeHotkey grabs or releases the bare Escape key, reported to the
+// RegisterHotkeys handler as ActionEscape.
+func SetEscapeHotkey(bool) error { return ErrUnsupported }
 
 // ---- sounds ----
 

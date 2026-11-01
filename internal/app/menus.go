@@ -160,7 +160,7 @@ func (a *App) saveSetting(u config.Updates) {
 // applyShortcuts registers the configured global shortcuts (macOS) and the
 // fn hold monitor. On GNOME, shortcuts are applied explicitly from Settings.
 func (a *App) applyShortcuts() {
-	if a.opts.NoUI || !platform.HotkeysNeedRegistration {
+	if a.opts.NoUI || !platform.HotkeysNeedRegistration() {
 		return
 	}
 	cfg := a.cfg()

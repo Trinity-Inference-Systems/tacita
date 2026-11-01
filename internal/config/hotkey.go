@@ -43,6 +43,10 @@ type Hotkey struct {
 	Key  string
 }
 
+// Bound reports whether the shortcut is set; optional shortcuts are the
+// zero Hotkey when unbound.
+func (h Hotkey) Bound() bool { return h.Key != "" }
+
 // ParseHotkey parses a modifier+key binding. ctrl/alt/shift/super are the
 // canonical modifiers; control, option, cmd/command and meta are aliases.
 // Keys are a-z, 0-9, F1-F24 or a named key. At least one modifier is required.

@@ -103,11 +103,16 @@ type UI struct {
 }
 
 type Hotkeys struct {
-	Push       string `toml:"push"` // start / finish
-	Toggle     string `toml:"toggle"`
-	Cancel     string `toml:"cancel"`
-	HoldToTalk bool   `toml:"hold_to_talk"` // macOS: holding push records until release
-	FnHold     bool   `toml:"fn_hold"`      // macOS: hold the fn (🌐) key to dictate
+	Push      string `toml:"push"` // start / finish
+	Toggle    string `toml:"toggle"`
+	Cancel    string `toml:"cancel"`
+	PasteLast string `toml:"paste_last"` // paste the last delivered dictation again; "" = unbound
+	Raw       string `toml:"raw"`        // dictate without cleanup, snippets or polish; "" = unbound
+	// EscapeCancels grabs a bare Escape while a dictation records or
+	// transcribes (macOS, Windows); Wayland desktops use Cancel instead.
+	EscapeCancels bool `toml:"escape_cancels"`
+	HoldToTalk    bool `toml:"hold_to_talk"` // holding push records until release
+	FnHold        bool `toml:"fn_hold"`      // macOS: hold the fn (🌐) key to dictate
 }
 
 type Overlay struct {
@@ -168,7 +173,7 @@ func Default() *Config {
 			EmbeddingModel:    "models/nemo_en_titanet_small.onnx"},
 		UI: UI{LivePreview: true, Sounds: true, Theme: "dark", Accent: AccentGradient, IdleHandle: true},
 		Hotkeys: Hotkeys{Push: "ctrl+alt+space", Toggle: "ctrl+alt+t", Cancel: "ctrl+alt+x",
-			HoldToTalk: true, FnHold: true},
+			PasteLast: "ctrl+alt+v", EscapeCancels: true, HoldToTalk: true, FnHold: true},
 		Overlay: Overlay{Enabled: true},
 	}
 }
@@ -211,6 +216,18 @@ func (c *Config) decode(text string) error {
 	// only that exact value so custom model directories remain untouched.
 	if c.ASR.FinalEN == legacyFinalENModel {
 		c.ASR.FinalEN = defaultFinalENModel
+	}
+	// paste_last arrived after people chose their shortcuts: a default that
+	// collides with one of theirs stays unbound instead of invalidating the file.
+	if !md.IsDefined("hotkeys", "paste_last") && c.Hotkeys.PasteLast != "" {
+		probe := c.Hotkeys
+		probe.PasteLast = ""
+		if parsed, err := probe.Parse(); err == nil {
+			if pl, err := ParseHotkey(c.Hotkeys.PasteLast); err == nil && parsed.uses(pl) {
+				c.Hotkeys.PasteLast = ""
+				c.Warnings = append(c.Warnings, "hotkeys.paste_last left unbound: its default "+pl.String()+" is already in use")
+			}
+		}
 	}
 	for _, key := range md.Undecoded() {
 		c.Warnings = append(c.Warnings, fmt.Sprintf("ignored unknown setting %s", key.String()))
@@ -325,26 +342,43 @@ func (c *Config) Validate() error {
 	return errors.Join(errs...)
 }
 
-// ParsedHotkeys holds the three validated shortcuts.
+// ParsedHotkeys holds the validated shortcuts. PasteLast and Raw are the
+// zero Hotkey when unbound.
 type ParsedHotkeys struct {
-	Push, Toggle, Cancel Hotkey
+	Push, Toggle, Cancel, PasteLast, Raw Hotkey
 }
 
-// Parse validates the three shortcuts and requires them to be distinct.
+func (p ParsedHotkeys) uses(h Hotkey) bool {
+	for _, b := range []Hotkey{p.Push, p.Toggle, p.Cancel, p.PasteLast, p.Raw} {
+		if b.Bound() && b == h {
+			return true
+		}
+	}
+	return false
+}
+
+// Parse validates the shortcuts and requires the bound ones to be distinct.
 func (h Hotkeys) Parse() (ParsedHotkeys, error) {
 	var out ParsedHotkeys
-	var err error
-	if out.Push, err = ParseHotkey(h.Push); err != nil {
-		return out, fmt.Errorf("hotkeys.push: %w", err)
-	}
-	if out.Toggle, err = ParseHotkey(h.Toggle); err != nil {
-		return out, fmt.Errorf("hotkeys.toggle: %w", err)
-	}
-	if out.Cancel, err = ParseHotkey(h.Cancel); err != nil {
-		return out, fmt.Errorf("hotkeys.cancel: %w", err)
-	}
-	if out.Push == out.Toggle || out.Push == out.Cancel || out.Toggle == out.Cancel {
-		return out, errors.New("push, toggle, and cancel shortcuts must be distinct")
+	for _, f := range []struct {
+		name     string
+		binding  string
+		dst      *Hotkey
+		optional bool
+	}{{"push", h.Push, &out.Push, false}, {"toggle", h.Toggle, &out.Toggle, false},
+		{"cancel", h.Cancel, &out.Cancel, false}, {"paste_last", h.PasteLast, &out.PasteLast, true},
+		{"raw", h.Raw, &out.Raw, true}} {
+		if f.optional && strings.TrimSpace(f.binding) == "" {
+			continue
+		}
+		hk, err := ParseHotkey(f.binding)
+		if err != nil {
+			return out, fmt.Errorf("hotkeys.%s: %w", f.name, err)
+		}
+		if out.uses(hk) {
+			return out, errors.New("each shortcut must be distinct")
+		}
+		*f.dst = hk
 	}
 	return out, nil
 }

@@ -553,7 +553,11 @@ func (windowsBackend) Key(chord string) error { return sendChord(chord) }
 // ---- hotkeys ----------------------------------------------------------------
 
 // HotkeysNeedRegistration is true: Dictatr registers its own shortcuts.
-const HotkeysNeedRegistration = true
+func HotkeysNeedRegistration() bool { return true }
+
+// SetEscapeHotkey grabs or releases the bare Escape key, reported to the
+// RegisterHotkeys handler as ActionEscape.
+func SetEscapeHotkey(bool) error { return ErrUnsupported }
 
 const (
 	modAlt      = 0x0001

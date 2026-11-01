@@ -290,7 +290,11 @@ func evdevKeys(chord string) ([]string, error) {
 // ---- hotkeys (GNOME custom keybindings) ----
 
 // HotkeysNeedRegistration is false: GNOME owns shortcuts once applied.
-const HotkeysNeedRegistration = false
+func HotkeysNeedRegistration() bool { return false }
+
+// SetEscapeHotkey is unsupported: Wayland gives apps no transient global
+// grab, so the Cancel shortcut stands in for Escape.
+func SetEscapeHotkey(bool) error { return ErrUnsupported }
 
 // RegisterHotkeys is unsupported on GNOME; use ApplyGNOMEShortcuts.
 func RegisterHotkeys(config.ParsedHotkeys, func(HotkeyAction, bool)) error { return ErrUnsupported }

@@ -20,9 +20,14 @@ type Permission struct {
 type HotkeyAction string
 
 const (
-	ActionPush   HotkeyAction = "push"
-	ActionToggle HotkeyAction = "toggle"
-	ActionCancel HotkeyAction = "cancel"
+	ActionPush      HotkeyAction = "push"
+	ActionToggle    HotkeyAction = "toggle"
+	ActionCancel    HotkeyAction = "cancel"
+	ActionPasteLast HotkeyAction = "paste-last"
+	ActionRaw       HotkeyAction = "raw"
+	// ActionEscape is the bare Escape grabbed only while a dictation is
+	// active (see SetEscapeHotkey).
+	ActionEscape HotkeyAction = "escape"
 )
 
 // ErrUnsupported means the feature does not exist on this desktop.
