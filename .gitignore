@@ -8,3 +8,4 @@
 *.wav
 *.jsonl
 *.syso
+/data/
