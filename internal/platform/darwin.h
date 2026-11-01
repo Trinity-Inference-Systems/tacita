@@ -21,6 +21,10 @@ int dictatr_key(int chord);
 // 2 alt, 4 shift, 8 cmd. Returns 0 ok, -1 unknown key, else OSStatus.
 int dictatr_hotkey_register(int id, const char *key, int mods);
 void dictatr_hotkeys_clear(void);
+// Grabs (on 1) or releases (on 0) bare Escape as hotkey id; a no-op when
+// already in that state. dictatr_hotkeys_clear releases it too. Returns 0
+// ok, else OSStatus.
+int dictatr_hotkey_escape(int id, int on);
 
 // Fn (🌐) key monitor; events arrive in dictatrFnEvent(kind): 1 pressed alone,
 // 0 released, 2 another key pressed while held. Needs Accessibility.

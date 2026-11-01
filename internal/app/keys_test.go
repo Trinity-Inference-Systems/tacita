@@ -47,10 +47,18 @@ func TestFnTapDoesNothingAndHoldDictates(t *testing.T) {
 	expect(t, s) // a tap stays the system's 🌐 action
 
 	k.fn(platform.FnPressed)
-	time.Sleep(fnHoldDelay + 120*time.Millisecond)
+	time.Sleep(fnMinHold + 50*time.Millisecond)
 	expect(t, s, "dictate")
 	k.fn(platform.FnReleased)
 	expect(t, s, "dictate", "dictate") // release finishes the held session
+}
+
+func TestShortFnHoldDiscardsTheRecordingItStarted(t *testing.T) {
+	k, s := gestures(true, true)
+	k.fn(platform.FnPressed)
+	time.Sleep(fnHoldDelay + 40*time.Millisecond) // started, but well under fnMinHold
+	k.fn(platform.FnReleased)
+	expect(t, s, "dictate", "cancel")
 }
 
 func TestFnChordDiscardsTheRecordingItStarted(t *testing.T) {
@@ -113,4 +121,22 @@ func TestPausedShortcutsSendNothing(t *testing.T) {
 	k.hotkey(platform.ActionCancel, true)
 	k.hotkey(platform.ActionCancel, false)
 	expect(t, s, "cancel")
+}
+
+func TestShortcutsRoutePasteLastRawAndEscape(t *testing.T) {
+	k, s := gestures(true, true)
+	k.hotkey(platform.ActionPasteLast, true)
+	k.hotkey(platform.ActionPasteLast, false)
+	k.hotkey(platform.ActionEscape, true)
+	k.hotkey(platform.ActionEscape, false)
+	expect(t, s, "paste_last", "cancel")
+
+	k, s = gestures(true, true) // raw has push's tap and hold gestures
+	k.hotkey(platform.ActionRaw, true)
+	k.hotkey(platform.ActionRaw, false)
+	expect(t, s, "raw")
+	k.hotkey(platform.ActionRaw, true)
+	time.Sleep(holdThreshold + 50*time.Millisecond)
+	k.hotkey(platform.ActionRaw, false)
+	expect(t, s, "raw", "raw", "raw")
 }

@@ -16,23 +16,35 @@ const holdThreshold = 400 * time.Millisecond
 // syllable survives the delay.
 const fnHoldDelay = 180 * time.Millisecond
 
+// fnMinHold is the shortest fn hold that finishes a dictation; a hold
+// released sooner was an accidental press and is discarded.
+const fnMinHold = 300 * time.Millisecond
+
 // keyGestures turns global shortcut and fn key events into daemon commands.
-// A tap of the start shortcut starts or finishes a session; with hold to
-// talk, releasing a held shortcut finishes the session it began. Holding fn
-// starts dictation, releasing it finishes, and an fn+key chord discards the
-// recording it began; a quick fn tap does nothing.
+// A tap of the start shortcut (or the raw shortcut) starts or finishes a
+// session; with hold to talk, releasing a held shortcut finishes the
+// session it began. Holding fn starts dictation and releasing it finishes;
+// a hold shorter than fnMinHold or an fn+key chord discards the recording
+// it began, and a quick fn tap does nothing. Escape, grabbed only while a
+// dictation is active, cancels it.
 type keyGestures struct {
 	send       func(cmd string)
 	idle       func() bool // the daemon is idle (no session or processing)
 	holdToTalk func() bool
 
-	mu          sync.Mutex
-	paused      bool // Settings is recording a new shortcut
-	pushDownAt  time.Time
-	pushStarted bool
-	fnHeld      bool
-	fnStarted   bool
-	fnTimer     *time.Timer
+	mu        sync.Mutex
+	paused    bool // Settings is recording a new shortcut
+	push, raw startStop
+	fnHeld    bool
+	fnStarted bool
+	fnDownAt  time.Time
+	fnTimer   *time.Timer
+}
+
+// startStop tracks one start/finish shortcut between press and release.
+type startStop struct {
+	downAt  time.Time
+	started bool
 }
 
 func (k *keyGestures) setPaused(paused bool) {
@@ -55,25 +67,39 @@ func (k *keyGestures) hotkey(action platform.HotkeyAction, pressed bool) {
 	}
 	switch action {
 	case platform.ActionPush:
-		if pressed {
-			k.pushDownAt = time.Now()
-			k.pushStarted = k.idle()
-			k.send("push")
-			return
-		}
-		if k.pushStarted && k.holdToTalk() && time.Since(k.pushDownAt) >= holdThreshold {
-			k.send("push")
-		}
-		k.pushStarted = false
+		k.startStop(&k.push, "push", pressed)
+	case platform.ActionRaw:
+		k.startStop(&k.raw, "raw", pressed)
 	case platform.ActionToggle:
 		if pressed {
 			k.send("toggle")
 		}
-	case platform.ActionCancel:
+	case platform.ActionCancel, platform.ActionEscape:
 		if pressed {
 			k.send("cancel")
 		}
+	case platform.ActionPasteLast:
+		if pressed {
+			k.send("paste_last")
+		}
 	}
+}
+
+// startStop sends cmd on every press, and again on the release of a held
+// press that started a session (hold to talk). A short tap is never
+// discarded as accidental: it is how a hands-free session starts and
+// finishes, and the next press finishes what an accidental tap began.
+func (k *keyGestures) startStop(s *startStop, cmd string, pressed bool) {
+	if pressed {
+		s.downAt = time.Now()
+		s.started = k.idle()
+		k.send(cmd)
+		return
+	}
+	if s.started && k.holdToTalk() && time.Since(s.downAt) >= holdThreshold {
+		k.send(cmd)
+	}
+	s.started = false
 }
 
 func (k *keyGestures) fn(ev platform.FnEvent) {
@@ -87,7 +113,7 @@ func (k *keyGestures) fn(ev platform.FnEvent) {
 		if !k.idle() {
 			return
 		}
-		k.fnHeld, k.fnStarted = true, false
+		k.fnHeld, k.fnStarted, k.fnDownAt = true, false, time.Now()
 		if k.fnTimer != nil {
 			k.fnTimer.Stop()
 		}
@@ -108,7 +134,7 @@ func (k *keyGestures) fn(ev platform.FnEvent) {
 			return
 		}
 		k.fnStarted = false
-		if ev == platform.FnChord {
+		if ev == platform.FnChord || time.Since(k.fnDownAt) < fnMinHold {
 			k.send("cancel")
 		} else {
 			k.send("dictate") // finishes the held session

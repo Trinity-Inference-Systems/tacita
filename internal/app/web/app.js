@@ -158,7 +158,7 @@ function ago(ts) {
 }
 
 const bytes = (n) => (n >= 1 << 30 ? (n / (1 << 30)).toFixed(2) + " GB" : n >= 1 << 20 ? (n / (1 << 20)).toFixed(0) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
-const MODE_TITLES = { dictation: "Dictation", meeting: "Meeting notes", collaborative: "Collaborative draft" };
+const MODE_TITLES = { dictation: "Dictation", raw: "Raw dictation", meeting: "Meeting notes", collaborative: "Collaborative draft" };
 
 // ---- controls ----------------------------------------------------------------------
 
@@ -428,13 +428,15 @@ async function testMic() {
 
 // ---- pages: shortcuts -------------------------------------------------------------------------
 
-function shortcutField(key) {
+// shortcutField records a shortcut; optional ones show "Not set" and a Clear button.
+function shortcutField(key, opts = {}) {
   const binding = S.config.hotkeys[key];
   const recording = S.recordingShortcut === key;
   const el = h("button", { class: "shortcut" + (recording ? " recording" : ""), onclick: () => startRecording(key), title: "Click to record a new shortcut" },
-    recording ? h("span", { class: "hint" }, "Press keys…") : keyCaps(binding),
-    h("span", { class: "hint" }, recording ? "esc" : "Change"));
-  return el;
+    recording ? h("span", { class: "hint" }, "Press keys…") : binding ? keyCaps(binding) : h("span", { class: "hint" }, "Not set"),
+    h("span", { class: "hint" }, recording ? "esc" : binding ? "Change" : "Set"));
+  if (!opts.optional || !binding || recording) return el;
+  return [el, button("Clear", () => saveQuiet("hotkeys", key, ""), { kind: "plain", small: true })];
 }
 
 const CODE_KEYS = { Space: "space", Enter: "enter", NumpadEnter: "enter", Tab: "tab", Backspace: "backspace", Delete: "delete",
@@ -506,6 +508,11 @@ function shortcuts() {
     group("More shortcuts", [
       row("Voice input on / off", "Pause listening without quitting.", shortcutField("toggle")),
       row("Cancel", "Discard the current recording.", shortcutField("cancel")),
+      row("Paste last dictation", "Pastes your last dictation again at the cursor, without pressing Return.", shortcutField("paste_last", { optional: true })),
+      row("Raw dictation", "Optional. Like Start / finish, but pastes exactly what you said: no snippets, vocabulary, filler removal or AI polish.",
+        shortcutField("raw", { optional: true })),
+      S.boot.platform !== "linux" ? row("Esc cancels dictation", "While a dictation records or transcribes, Esc discards it. The rest of the time, and during meetings, Esc stays with your apps.",
+        toggle(c.hotkeys.escape_cancels, (v) => saveQuiet("hotkeys", "escape_cancels", v))) : null,
     ], !mac ? h("span", {}, button("Apply GNOME shortcuts", applyGnome, { small: true }), "  Registers these keys with GNOME (replacing earlier Dictatr entries).") : null),
     group("Hands-free", [
       row("Listen for the wake phrase", "Keeps the microphone open while idle so you can start by voice. macOS shows the orange microphone indicator.",

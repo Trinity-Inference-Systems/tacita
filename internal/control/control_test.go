@@ -112,3 +112,49 @@ func TestStaleSocketIsReplacedAfterACrash(t *testing.T) {
 		t.Fatal("restarted daemon not answering")
 	}
 }
+
+type confirmed struct {
+	Text string `json:"text"`
+	got  chan bool
+}
+
+func (c confirmed) Confirm(delivered bool) { c.got <- delivered }
+
+func TestPrintedRepliesAreConfirmedOnlyWhenTheClientGetsThem(t *testing.T) {
+	isolate(t)
+	got := make(chan bool, 1)
+	release := make(chan struct{})
+	srv, err := Listen(func(r Request) (any, error) {
+		if !r.Print {
+			return nil, errors.New("not a print request")
+		}
+		<-release
+		return confirmed{Text: "hello", got: got}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+
+	close(release)
+	resp, err := Print("stop")
+	var data map[string]string
+	if err != nil || json.Unmarshal(resp.Data, &data) != nil || data["text"] != "hello" || !<-got {
+		t.Fatalf("print reply %s (%v)", resp.Data, err)
+	}
+
+	if runtime.GOOS == "windows" {
+		return
+	}
+	release = make(chan struct{})
+	c, err := net.Dial("unix", paths.SocketPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = c.Write([]byte(`{"cmd":"stop","print":true}` + "\n"))
+	c.Close() // the caller gave up before the transcript was ready
+	close(release)
+	if <-got {
+		t.Fatal("a reply to a closed connection was confirmed")
+	}
+}

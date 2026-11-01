@@ -555,9 +555,46 @@ func (windowsBackend) Key(chord string) error { return sendChord(chord) }
 // HotkeysNeedRegistration is true: Dictatr registers its own shortcuts.
 func HotkeysNeedRegistration() bool { return true }
 
+// escapeHotkeyID is Escape's hotkey id, above the configured shortcuts'.
+const escapeHotkeyID = 6
+
 // SetEscapeHotkey grabs or releases the bare Escape key, reported to the
-// RegisterHotkeys handler as ActionEscape.
-func SetEscapeHotkey(bool) error { return ErrUnsupported }
+// RegisterHotkeys handler as ActionEscape. RegisterHotkeys and
+// UnregisterHotkeys release it too.
+func SetEscapeHotkey(on bool) error {
+	var regErr error
+	err := onThread(func() {
+		hotkeys.mu.Lock()
+		registered := hotkeys.vks[escapeHotkeyID] != 0
+		hotkeys.mu.Unlock()
+		switch {
+		case on == registered:
+		case on:
+			const vkEscape = 0x1B
+			if r, _, e := procRegisterHotKey.Call(thread.hwnd, escapeHotkeyID, modNoRepeat, vkEscape); r == 0 {
+				regErr = fmt.Errorf("Esc could not be registered (%v)", e)
+				return
+			}
+			hotkeys.mu.Lock()
+			if hotkeys.vks == nil {
+				hotkeys.vks, hotkeys.held = map[int]uint16{}, map[int]bool{}
+			}
+			hotkeys.vks[escapeHotkeyID] = vkEscape
+			hotkeys.mu.Unlock()
+		default:
+			procUnregisterHotKey.Call(thread.hwnd, escapeHotkeyID)
+			procKillTimer.Call(thread.hwnd, escapeHotkeyID)
+			hotkeys.mu.Lock()
+			delete(hotkeys.vks, escapeHotkeyID)
+			delete(hotkeys.held, escapeHotkeyID)
+			hotkeys.mu.Unlock()
+		}
+	})
+	if err != nil {
+		return err
+	}
+	return regErr
+}
 
 const (
 	modAlt      = 0x0001
@@ -577,19 +614,33 @@ var hotkeys struct {
 	held    map[int]bool
 }
 
-// RegisterHotkeys installs global shortcuts. handler receives presses and,
-// once the key is let go, releases. Failures name the shortcut.
+// RegisterHotkeys installs global shortcuts; unbound optional ones are
+// skipped. handler receives presses and, once the key is let go, releases.
+// Failures name the shortcut.
 func RegisterHotkeys(keys config.ParsedHotkeys, handler func(HotkeyAction, bool)) error {
+	bindings := []struct {
+		id     int
+		action HotkeyAction
+		hk     config.Hotkey
+	}{{1, ActionPush, keys.Push}, {2, ActionToggle, keys.Toggle}, {3, ActionCancel, keys.Cancel},
+		{4, ActionPasteLast, keys.PasteLast}, {5, ActionRaw, keys.Raw}}
 	var errs []error
 	err := onThread(func() {
 		unregisterAll()
 		hotkeys.mu.Lock()
 		hotkeys.handler = handler
-		hotkeys.actions = map[int]HotkeyAction{1: ActionPush, 2: ActionToggle, 3: ActionCancel}
+		hotkeys.actions = map[int]HotkeyAction{escapeHotkeyID: ActionEscape}
 		hotkeys.vks = map[int]uint16{}
 		hotkeys.held = map[int]bool{}
 		hotkeys.mu.Unlock()
-		for id, hk := range map[int]config.Hotkey{1: keys.Push, 2: keys.Toggle, 3: keys.Cancel} {
+		for _, b := range bindings {
+			if !b.hk.Bound() {
+				continue
+			}
+			id, hk := b.id, b.hk
+			hotkeys.mu.Lock()
+			hotkeys.actions[id] = b.action
+			hotkeys.mu.Unlock()
 			vk, ok := virtualKey(hk.Key)
 			if !ok {
 				errs = append(errs, fmt.Errorf("%s: key %q is not available on this keyboard", hk.Display("windows"), hk.Key))

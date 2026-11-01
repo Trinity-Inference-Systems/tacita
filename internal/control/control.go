@@ -17,10 +17,23 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
-// Request is one command.
+// Request is one command. Print asks for the result of the session the
+// command finishes instead of a paste (see PrintTimeout).
 type Request struct {
-	Cmd string `json:"cmd"`
-	Arg string `json:"arg,omitempty"`
+	Cmd   string `json:"cmd"`
+	Arg   string `json:"arg,omitempty"`
+	Print bool   `json:"print,omitempty"`
+}
+
+// PrintTimeout bounds how long a handler waits for a printed session: the
+// final decode and polish of a dictation, or the speaker labelling and
+// summary of an hour-long meeting.
+const PrintTimeout = 15 * time.Minute
+
+// Confirmer is implemented by handler data that must learn whether its
+// reply reached the client (a transcript handed over instead of pasted).
+type Confirmer interface {
+	Confirm(delivered bool)
 }
 
 // Response answers a Request.
@@ -103,16 +116,22 @@ func (s *Server) serve(handler Handler) {
 				return
 			}
 			var req Request
+			var data any
 			resp := Response{OK: true}
 			if err := json.Unmarshal(line, &req); err != nil || req.Cmd == "" {
 				resp = Response{Error: "malformed request"}
-			} else if data, err := handler(req); err != nil {
+			} else if data, err = handler(req); err != nil {
 				resp = Response{Error: err.Error()}
 			} else if data != nil {
 				resp.Data, _ = json.Marshal(data)
 			}
 			out, _ := json.Marshal(resp)
-			_, _ = conn.Write(append(out, '\n'))
+			// A printing handler may have waited far longer than the read deadline.
+			_ = conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+			_, err = conn.Write(append(out, '\n'))
+			if c, ok := data.(Confirmer); ok {
+				c.Confirm(err == nil)
+			}
 		}()
 	}
 }
@@ -126,13 +145,23 @@ func (s *Server) Close() {
 
 // Send delivers one command to the running daemon.
 func Send(cmd, arg string) (Response, error) {
+	return call(Request{Cmd: cmd, Arg: arg}, 10*time.Second)
+}
+
+// Print delivers a command and, when it finishes a session, waits for that
+// session's result instead of a paste.
+func Print(cmd string) (Response, error) {
+	return call(Request{Cmd: cmd, Print: true}, PrintTimeout+30*time.Second)
+}
+
+func call(r Request, timeout time.Duration) (Response, error) {
 	conn, err := net.DialTimeout("unix", paths.SocketPath(), time.Second)
 	if err != nil {
 		return Response{}, ErrNotRunning
 	}
 	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
-	req, _ := json.Marshal(Request{Cmd: cmd, Arg: arg})
+	_ = conn.SetDeadline(time.Now().Add(timeout))
+	req, _ := json.Marshal(r)
 	if _, err := conn.Write(append(req, '\n')); err != nil {
 		return Response{}, err
 	}

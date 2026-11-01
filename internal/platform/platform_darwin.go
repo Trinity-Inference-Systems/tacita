@@ -114,8 +114,11 @@ func (macBackend) Key(chord string) error {
 var (
 	hotkeyMu      sync.Mutex
 	hotkeyHandler func(HotkeyAction, bool)
-	hotkeyActions = map[int]HotkeyAction{}
+	hotkeyActions = map[int]HotkeyAction{escapeHotkeyID: ActionEscape}
 )
+
+// escapeHotkeyID is Escape's hotkey id, above the configured shortcuts'.
+const escapeHotkeyID = 6
 
 //export dictatrHotkeyEvent
 func dictatrHotkeyEvent(id, pressed C.int) {
@@ -127,16 +130,33 @@ func dictatrHotkeyEvent(id, pressed C.int) {
 	}
 }
 
-// RegisterHotkeys installs global shortcuts (requires the AppKit loop).
-// handler receives press and release events. Failures name the shortcut.
+// RegisterHotkeys installs global shortcuts (requires the AppKit loop);
+// unbound optional ones are skipped. handler receives press and release
+// events. Failures name the shortcut.
 func RegisterHotkeys(keys config.ParsedHotkeys, handler func(HotkeyAction, bool)) error {
+	bindings := []struct {
+		id     int
+		action HotkeyAction
+		hk     config.Hotkey
+	}{{1, ActionPush, keys.Push}, {2, ActionToggle, keys.Toggle}, {3, ActionCancel, keys.Cancel},
+		{4, ActionPasteLast, keys.PasteLast}, {5, ActionRaw, keys.Raw}}
 	C.dictatr_hotkeys_clear()
+	actions := map[int]HotkeyAction{escapeHotkeyID: ActionEscape}
+	for _, b := range bindings {
+		if b.hk.Bound() {
+			actions[b.id] = b.action
+		}
+	}
 	hotkeyMu.Lock()
 	hotkeyHandler = handler
-	hotkeyActions = map[int]HotkeyAction{1: ActionPush, 2: ActionToggle, 3: ActionCancel}
+	hotkeyActions = actions
 	hotkeyMu.Unlock()
 	var errs []error
-	for id, hk := range map[int]config.Hotkey{1: keys.Push, 2: keys.Toggle, 3: keys.Cancel} {
+	for _, b := range bindings {
+		if !b.hk.Bound() {
+			continue
+		}
+		id, hk := b.id, b.hk
 		mods := 0
 		if hk.Mods&config.ModCtrl != 0 {
 			mods |= 1
@@ -213,8 +233,22 @@ func UnregisterHotkeys() { C.dictatr_hotkeys_clear() }
 func HotkeysNeedRegistration() bool { return true }
 
 // SetEscapeHotkey grabs or releases the bare Escape key, reported to the
-// RegisterHotkeys handler as ActionEscape.
-func SetEscapeHotkey(bool) error { return ErrUnsupported }
+// RegisterHotkeys handler as ActionEscape. It runs on the AppKit thread
+// like every hotkey call; RegisterHotkeys and UnregisterHotkeys release
+// Escape too.
+func SetEscapeHotkey(on bool) error {
+	v := C.int(0)
+	if on {
+		v = 1
+	}
+	if rc := C.dictatr_hotkey_escape(escapeHotkeyID, v); rc != 0 {
+		if rc == -9878 { // eventHotKeyExistsErr
+			return errors.New("⎋ is already used by another app")
+		}
+		return fmt.Errorf("⎋ could not be registered (error %d)", int(rc))
+	}
+	return nil
+}
 
 // ---- sounds ----
 

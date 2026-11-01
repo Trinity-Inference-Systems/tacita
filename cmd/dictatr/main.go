@@ -21,8 +21,11 @@ Commands:
   recover               copy the latest saved transcript to the clipboard
   models install|verify [--meeting]
                         download or check offline model weights
-  ctl <command>         send push|dictate|meeting|collaborative|toggle|cancel|
-                        ptt|ptt-stop|reload to the daemon
+  ctl [--print] <command>
+                        send start|stop|push|dictate|raw|meeting|collaborative|
+                        ptt|ptt-stop|cancel|toggle|paste-last|reload to the
+                        daemon; --print writes the transcript of the session
+                        the command finishes to stdout instead of pasting it
   shortcuts apply|remove
                         register GNOME shortcuts (Linux)
   render-overlay        render overlay states to PNG files (diagnostics)

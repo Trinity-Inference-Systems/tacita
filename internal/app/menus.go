@@ -97,7 +97,11 @@ func (a *App) statusMenu() []ui.MenuItem {
 		ui.MenuItem{Title: "Voice input on", Action: "toggle", Checked: st.Enabled, Key: toggleKey, Mods: toggleMods},
 		ui.Separator)
 	_, hasRecovery := a.recovery.Latest()
-	items = append(items, ui.MenuItem{Title: "Copy last transcript", Action: "recover", Disabled: !hasRecovery})
+	pasteKey, pasteMods := keyEquivalent(cfg.Hotkeys.PasteLast)
+	items = append(items,
+		ui.MenuItem{Title: "Paste last dictation", Action: "paste_last", Key: pasteKey, Mods: pasteMods,
+			Disabled: st.State != daemon.Idle},
+		ui.MenuItem{Title: "Copy last transcript", Action: "recover", Disabled: !hasRecovery})
 	if exists(a.meetingsDir()) {
 		items = append(items, ui.MenuItem{Title: "Open meeting notes", Action: "open-meetings"})
 	}
@@ -124,7 +128,8 @@ func (a *App) overlayMenu() []ui.MenuItem {
 // menuAction runs on the UI thread; anything slow moves to a goroutine.
 func (a *App) menuAction(action string) {
 	switch {
-	case action == "push" || action == "dictate" || action == "meeting" || action == "cancel" || action == "toggle":
+	case action == "push" || action == "dictate" || action == "meeting" || action == "cancel" || action == "toggle" ||
+		action == "paste_last":
 		a.daemon.Send(action)
 	case strings.HasPrefix(action, "mode:"):
 		mode := strings.TrimPrefix(action, "mode:")
@@ -179,6 +184,7 @@ func (a *App) applyShortcuts() {
 	} else {
 		platform.StopFnMonitor()
 	}
+	a.syncEscape()
 }
 
 // shortcutError is the last registration failure ("" when every shortcut works).

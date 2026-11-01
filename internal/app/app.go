@@ -65,6 +65,7 @@ type App struct {
 
 	keys        keyGestures
 	shortcutErr atomic.Pointer[string]
+	escapeKick  chan struct{} // see syncEscape
 
 	installMu  sync.Mutex
 	installing context.CancelFunc
@@ -139,7 +140,8 @@ func (i inserter) CopyOnly(text string) insert.Result { return i.executor().Copy
 // Run starts the app and blocks until it quits. With a native UI it must be
 // called on the main thread.
 func Run(opts Options) error {
-	a := &App{opts: opts, log: log.New(os.Stderr, "", log.LstdFlags), events: newHub(), done: make(chan struct{})}
+	a := &App{opts: opts, log: log.New(os.Stderr, "", log.LstdFlags), events: newHub(), done: make(chan struct{}),
+		escapeKick: make(chan struct{}, 1)}
 	cfg, err := config.Load("")
 	if err != nil {
 		a.log.Printf("settings file error (using defaults): %v", err)
@@ -240,6 +242,9 @@ func (a *App) runDaemon() {
 // uiReady runs on the main thread once AppKit/GTK is running.
 func (a *App) uiReady() {
 	platform.SetMainLoopRunning(true)
+	if platform.HotkeysNeedRegistration() {
+		go a.escapeLoop()
+	}
 	a.applyShortcuts()
 	go func() {
 		a.runDaemon()
@@ -311,16 +316,24 @@ func (a *App) Quit() {
 
 // handleControl serves the control socket.
 func (a *App) handleControl(req control.Request) (any, error) {
-	switch req.Cmd {
+	cmd := strings.ReplaceAll(req.Cmd, "-", "_")
+	switch cmd {
+	case "push", "dictate", "meeting", "collaborative", "raw", "start", "stop", "ptt", "ptt_stop":
+		if req.Print {
+			return a.printSession(cmd)
+		}
+		a.daemon.Send(cmd)
+		return nil, nil
+	}
+	if req.Print {
+		return nil, fmt.Errorf("%s has no session result to print", req.Cmd)
+	}
+	switch cmd {
 	case "ping":
 		return nil, nil
 	case "status":
 		return a.statusInfo(), nil
-	case "push", "toggle", "cancel", "ptt", "ptt_stop", "ptt-stop", "dictate", "meeting", "collaborative", "identify":
-		cmd := req.Cmd
-		if cmd == "ptt-stop" {
-			cmd = "ptt_stop"
-		}
+	case "toggle", "cancel", "identify", "paste_last":
 		a.daemon.Send(cmd)
 		return nil, nil
 	case "settings":
@@ -337,11 +350,36 @@ func (a *App) handleControl(req control.Request) (any, error) {
 	return nil, fmt.Errorf("unknown command %q", req.Cmd)
 }
 
+// printedText is a session's result returned over the control socket; it
+// counts as delivered once the reply is written.
+type printedText struct {
+	Text string `json:"text"`
+	req  *daemon.PrintRequest
+}
+
+func (p printedText) Confirm(delivered bool) { p.req.Delivered(delivered) }
+
+// printSession sends cmd and, when it finishes a session, returns that
+// session's result instead of pasting it. Nil data means the command
+// finished nothing.
+func (a *App) printSession(cmd string) (any, error) {
+	r := a.daemon.Print(cmd)
+	res, finished := r.Wait(control.PrintTimeout)
+	switch {
+	case !finished:
+		return nil, nil
+	case res.Err != nil:
+		return nil, res.Err
+	}
+	return printedText{Text: res.Text, req: r}, nil
+}
+
 // statusChanged refreshes the menu bar icon, setup hint and Settings.
 func (a *App) statusChanged() {
 	if a.daemon == nil {
 		return
 	}
+	a.syncEscape()
 	st := a.statusInfo()
 	if !a.opts.NoUI && ui.Supported() {
 		icon := "idle"
