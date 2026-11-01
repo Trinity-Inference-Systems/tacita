@@ -1,0 +1,8 @@
+# 2026-11-01T07:50:44-06:00 load 2.38 2.73 3.10
+# gpubench data/gpu/bin/gpubench-cpu -engine tcpp -backend cpu -model data/gpu/models/unified-en/parakeet-unified-en-0.6b-Q8_0.gguf -mode oracle -repeat 1 data/dictation-bench/utt/manifest.json
+transcribe.cpp data/gpu/models/unified-en/parakeet-unified-en-0.6b-Q8_0.gguf on CPU
+engine=tcpp model=data/gpu/models/unified-en/parakeet-unified-en-0.6b-Q8_0.gguf threads=4 load=0.23s rss-after-load=rss peak 514MB now 503MB (anon 333MB, file 169MB)
+oracle n=647 plainWER=4.84% (700/14465) audio=6387.9s first=0.594s latency p50=0.545s p90=0.835s max=1.784s rtf=0.0581
+cpu: 1483.3s total, 0.232 CPU-s per audio-s while decoding; rss peak 1837MB now 1718MB (anon 1007MB, file 711MB); gpu peak vram 0MB gtt 0MB
+# done, load 5.25 4.09 3.59
+# 1-minute load during the run: mean 4.1, max 5.2

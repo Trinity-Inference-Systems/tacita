@@ -37,6 +37,7 @@ Experiment code and results behind the dictation and meeting changes on `team-ma
 - **eval/meeting_wer.py** computes speaker-agnostic WER of meeting transcripts in time order. It is for comparing pipelines, not an absolute score.
 - **eval/compare_models.sh** runs every recognizer comparison below; **eval/compare_sets.py** builds its subset manifests.
 - **eval/wer_normalized.py** compares two hypothesis files item by item. "whisper" scores the way NVIDIA's model cards and the leaderboard do (Whisper's English normalizer, split compounds not counted); "plain" only drops case and punctuation. The interval on the difference is a paired bootstrap over items.
+- **gpubench** (`experiments/gpubench`) measures transcribe.cpp on Vulkan and on the CPU against the sherpa-onnx recognizers; see the GPU section below.
 
 ## Results
 
@@ -174,3 +175,141 @@ NORM=prod /tmp/asrlab -mode oracle -count 0 -hyp ami.jsonl data/english-bench/co
 /tmp/evaldaemon -speed 1 -gap 15 -threshold 0.5 -manifest data/vad-bench/esc50/manifest.json -out esc50.jsonl
 /tmp/evalmeeting -manifest data/meeting-bench/meetings/subset.json -n 3 -speed 0 -tag norm -normalize
 ```
+## GPU path: transcribe.cpp (Vulkan) vs sherpa-onnx (CPU)
+
+Hex runs the same Parakeet models as GGUF files on transcribe.cpp (ggml) with Metal or Vulkan. This section measures that path against dictatr's sherpa-onnx int8 recognizers on one machine and the same audio, before any product change. Files are in `results/gpu`.
+
+### Setup
+
+- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM, Ubuntu 26.04.
+- **transcribe.cpp:** v0.4.1 (`4d7c1ccefd39e5a9ea36cca5f8fefc6dcc14b99b`, MIT), the release Hex pins (Hex adds one patch that only trims which Vulkan shaders are built). It is built the way Hex's Linux release is (`scripts/build-linux.sh` there): shared, `GGML_NATIVE=OFF` (AVX2 CPU kernels), no system BLAS. There is one build with Vulkan and one CPU-only build.
+- **Threads:** 4 for every engine, dictatr's default `asr.threads`.
+- **Audio:** the 24 dictations (`data/dictation-bench/dict`) and the 647 FLEURS utterances (`data/dictation-bench/utt`) from Data above.
+
+| Model | Source | sha256 |
+| --- | --- | --- |
+| Parakeet Unified English, GGUF Q8_0 | `handy-computer/parakeet-unified-en-0.6b-gguf` at `7e948f21b7bdbac698d3318db9d350f1096f3b6c` (Hex's pin) | `4b50b6dd…f38795` |
+| Parakeet TDT 0.6B v2, GGUF Q8_0 | `handy-computer/parakeet-tdt-0.6b-v2-gguf` at `07cee0616125a08ef619729bb47f40ef747e4bc4` (Hex's pin) | `f0d0e99c…4e5caa` |
+| Parakeet TDT 0.6B v3, GGUF Q8_0 | `handy-computer/parakeet-tdt-0.6b-v3-gguf` at `85ac09ea12fc4b1112fa76810059364bc6adc9de` (Hex's pin) | `5859f779…802cc7` |
+| Unified English, sherpa-onnx int8 | the installed `sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming` | encoder `6716910b…d577e0` |
+| TDT v2, sherpa-onnx int8 | the installed `sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8` | encoder `a32b12d1…51ab` |
+| TDT v2, sherpa-onnx fp32 (control) | `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2` at `86891485dd8ad7cb28cb1aade45c3e23d0197c30` | `encoder.weights` `90cd4bb6…a47cfe` |
+
+`build.sh` checks the full GGUF checksums.
+
+**gpubench** (`experiments/gpubench`) loads one engine (sherpa-onnx through `internal/speech`, or transcribe.cpp through its C API with `-tags tcpp`) and runs one mode:
+
+- `oracle` decodes each clip whole. This is the release-to-text of a recognizer without streaming. An item's latency is the median of round-robin passes (three for the dictations, one for FLEURS).
+- `stream` drives dictatr's `transcript.Stream` with the production options and the engine as its decoder, using asrlab's loop (VAD, pauses, Stop 0.3 s after the audio). It times `Finish`, which is the production release-to-text. `stream0` awaits each decode, as `SPEED=0` does; `stream1` paces the audio in real time. Its sherpa Unified run reproduces asrlab's 9.58% plain and 8.09% normalized WER.
+- `native` feeds 100 ms blocks to transcribe.cpp's own buffered stream for Unified English, with Hex's default of 5.6 s left context, 1.04 s chunk and 1.04 s right context. It times Finish from the end of the input. Hex's pause cap does not apply, because the inserted pauses are at most 1.4 s.
+
+Each run records:
+
+- CPU time per second of audio.
+- Peak RSS, split into anonymous memory and file pages.
+- The process's GPU memory, from its amdgpu `fdinfo` (`drm-memory-vram` and `drm-memory-gtt`, sampled every 25 ms).
+- Model load time and the first decode.
+- The 1-minute load average before, during and after the run.
+
+Timing runs started below a load of 3 on a machine shared with other work. gpubench's own threads count in the load, so sherpa-onnx and CPU runs read 4–5. Model files were in the page cache.
+
+```sh
+ln -s /path/to/main/checkout/data data   # in a worktree
+experiments/gpubench/build.sh            # data/gpu: transcribe.cpp, GGUF models, gpubench-{vulkan,cpu,sherpa}
+experiments/gpubench/run.sh              # results/gpu/*.txt, *.jsonl.gz and scores.txt
+```
+
+WER below uses "whisper" normalization. `scores.txt` has plain WER, intervals and error types for every pair.
+
+### Results
+
+Release-to-text, 24 dictations of 31–68 s (2,152 words):
+
+| Engine | Model | Path | WER | Latency p50 / p90 / max | CPU-s per audio-s | Peak memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| sherpa-onnx CPU | Unified int8 | whole clip | 15.61% | 1.96 / 3.12 / 3.36 s | 0.185 | RSS 2.73 GB |
+| sherpa-onnx CPU | v2 int8 | whole clip | 10.36% | 1.87 / 3.01 / 3.28 s | 0.178 | RSS 2.07 GB |
+| sherpa-onnx CPU | v2 fp32 | whole clip | 10.13% | 2.29 / 3.64 / 3.91 s | 0.219 | RSS 3.39 GB |
+| transcribe.cpp Vulkan | Unified Q8_0 | whole clip | 6.37% | 0.53 / 0.79 / 0.82 s | 0.012 | RSS 0.34 + GTT 0.98 + VRAM 0.16 GB |
+| transcribe.cpp Vulkan | v2 Q8_0 | whole clip | 9.67% | 0.46 / 1.37 / 1.40 s | 0.015 | RSS 0.35 + GTT 1.23 GB |
+| transcribe.cpp Vulkan | v3 Q8_0 | whole clip | 11.11% | 0.55 / 1.43 / 1.56 s | 0.023 | RSS 0.40 + GTT 1.24 GB |
+| transcribe.cpp CPU | Unified Q8_0 | whole clip | 6.37% | 2.82 / 4.43 / 4.81 s | 0.261 | RSS 1.51 GB (0.71 file) |
+| transcribe.cpp CPU | v2 Q8_0 | whole clip | 9.62% | 2.64 / 4.18 / 4.42 s | 0.243 | RSS 1.71 GB (0.71 file) |
+| sherpa-onnx CPU | Unified int8 | `transcript.Stream`, real time | 8.09% | 0.33 / 0.51 / 0.67 s | 0.513 | RSS 1.76 GB |
+| transcribe.cpp Vulkan | Unified Q8_0 | `transcript.Stream`, real time | 4.18% | 0.15 / 0.20 / 0.26 s | 0.088 | RSS 0.52 + GTT 0.70 + VRAM 0.08 GB |
+| transcribe.cpp CPU | Unified Q8_0 | `transcript.Stream`, real time | 4.18% | 0.48 / 0.81 / 0.97 s | 0.621 | RSS 1.82 GB (0.72 file) |
+| transcribe.cpp Vulkan | Unified Q8_0 | buffered stream (Hex), real time | 7.16% | 0.14 / 0.15 / 0.15 s | 0.091 | RSS 0.37 + GTT 0.70 GB |
+| transcribe.cpp CPU | Unified Q8_0 | buffered stream (Hex), real time | 6.97% | 0.43 / 0.45 / 0.46 s | 1.401 | RSS 1.29 GB (0.71 file) |
+
+`transcript.Stream` with each decode awaited (`stream0`, median of three passes):
+
+| Engine | Model | WER | Finish p50 / p90 / max | Peak memory |
+| --- | --- | --- | --- | --- |
+| sherpa-onnx CPU | Unified int8 | 8.09% | 0.24 / 0.44 / 0.71 s | RSS 1.84 GB |
+| sherpa-onnx CPU | v2 int8 | 6.37% | 0.30 / 0.62 / 0.70 s | RSS 1.67 GB |
+| transcribe.cpp Vulkan | Unified Q8_0 | 4.18% | 0.12 / 0.19 / 0.27 s | RSS 0.60 + GTT 0.70 + VRAM 0.08 GB |
+| transcribe.cpp Vulkan | v2 Q8_0 | 5.34% | 0.13 / 0.23 / 0.24 s | RSS 0.65 + GTT 0.70 + VRAM 0.08 GB |
+| transcribe.cpp CPU | Unified Q8_0 | 4.18% | 0.33 / 0.66 / 1.07 s | RSS 1.98 GB (0.72 file) |
+
+FLEURS, 647 utterances of 3.6–29.3 s (14,557 words), each decoded whole:
+
+| Engine | Model | WER | Latency p50 / p90 | Decode s per audio s | CPU-s per audio-s | Peak memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| sherpa-onnx CPU | Unified int8 | 5.13% | 0.37 / 0.56 s | 0.040 | 0.180 | RSS 1.94 GB |
+| sherpa-onnx CPU | v2 int8 | 4.58% | 0.36 / 0.53 s | 0.038 | 0.172 | RSS 1.78 GB |
+| sherpa-onnx CPU | v2 fp32 | 4.09% | 0.46 / 0.68 s | 0.048 | 0.224 | RSS 3.11 GB |
+| transcribe.cpp Vulkan | Unified Q8_0 | 3.48% | 0.13 / 0.17 s | 0.013 | 0.015 | RSS 0.77 + GTT 0.74 + VRAM 0.13 GB |
+| transcribe.cpp Vulkan | v2 Q8_0 | 3.62% | 0.12 / 0.16 s | 0.012 | 0.014 | RSS 0.72 + GTT 0.88 + VRAM 0.14 GB |
+| transcribe.cpp Vulkan | v3 Q8_0 | 4.37% | 0.16 / 0.21 s | 0.017 | 0.022 | RSS 0.81 + GTT 0.89 + VRAM 0.14 GB |
+| transcribe.cpp CPU | Unified Q8_0 | 3.47% | 0.55 / 0.84 s | 0.058 | 0.232 | RSS 1.84 GB (0.71 file) |
+| transcribe.cpp CPU | v2 Q8_0 | 3.63% | 0.54 / 0.83 s | 0.058 | 0.230 | RSS 1.85 GB (0.71 file) |
+
+- **Accuracy comes from the model files, not the GPU.**
+  - The Vulkan and CPU builds of transcribe.cpp give near-identical transcripts: 3.48% against 3.47% on FLEURS. Unified's transcripts are identical for all 24 dictations and for 634 of the 647 FLEURS utterances.
+  - Against sherpa-onnx's int8 exports of the same models, the GGUF Q8_0 files are 1.65 points better for Unified on FLEURS (interval −2.07, −1.25) and 0.96 points better for v2 (−1.25, −0.69).
+  - sherpa-onnx's fp32 v2 export recovers half of the v2 gap (4.09%), so int8 quantization explains part of it. The cause of the rest (export or front end) was not looked into.
+  - Decoding whole 31–68 s recordings, sherpa-onnx's int8 Unified drops words: 234 deletions against 62, for 15.61% against 6.37%.
+- **Through dictatr's own stream**, the GGUF Unified model makes half the errors: 4.18% against 8.09% (interval −7.36, −1.39; 17 dictations better, 2 worse). The CPU build gets the same 4.18%. v2 improves less: 5.34% against 6.37%. With these files Unified beats v2 on read speech, which reverses the sherpa-onnx result in the recognizer comparison above.
+- **Hex's buffered stream is less accurate than dictatr's windowing** on the same file: 7.16% against 4.18% (interval +1.23, +5.18), with 73 deletions against 16. Its Finish takes 0.14 s on Vulkan, no faster than `transcript.Stream` on Vulkan (0.15 s p50, 0.20 s p90). It decodes 0.08–0.13 s per second of audio on Vulkan, 7–10 times the whole-clip cost. On the CPU it keeps up (blocks at most 0.30 s late), but it occupies 1.4 cores for as long as the dictation lasts.
+- **Latency on Vulkan:**
+  - A whole FLEURS sentence takes 0.13 s against 0.37 s with sherpa-onnx. A 46 s dictation takes 0.53 s against 1.96 s.
+  - In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.
+  - transcribe.cpp on the CPU (AVX2, no BLAS, as Hex ships it) decodes about 1.45× slower than sherpa-onnx. In the real-time stream on the CPU, release-to-text rises to p50 0.48 s and p90 0.81 s, against 0.33 s and 0.51 s.
+- **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51. That leaves the cores and the battery to other work.
+- **Memory:** dictatr holds about 2 GB resident.
+  - **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.
+  - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.
+  - **Growth over time:** with transcribe.cpp the anonymous RSS grew from 0.05 GB after load to 0.69 GB over the 647 FLEURS decodes. Hex's session rotation (a fresh session after every decode, `-rotate`) left it at 0.66 GB, so a long-running daemon would need to watch it.
+  - **transcribe.cpp on the CPU:** peaks at 1.5–2.0 GB RSS, 0.71–0.72 GB of which is the memory-mapped GGUF in reclaimable page cache.
+- **Load and warm-up:**
+  - Loading a GGUF takes 0.23–0.67 s, including the 697 MiB copy to the device on Vulkan. The sherpa-onnx int8 models take 1.6–2.0 s, and the fp32 one 2.1–2.2 s.
+  - The first decode of a dictation takes 0.46 s on Vulkan against 1.6 s for sherpa-onnx. With Mesa's shader cache disabled (`oracle-dict-vk-unified-cold`) it takes 0.69 s.
+- **Build:** a first build linked to multi-threaded OpenBLAS, the default for transcribe.cpp source builds, spent about eight times the CPU time with no gain in speed during a smoke test. Hex's release links no BLAS, and neither do these builds.
+
+### Recommendation
+
+Adopt transcribe.cpp as the recognizer behind `transcript.Stream`: Vulkan where it works, its CPU backend everywhere else.
+
+- **What it replaces:** the sherpa-onnx Parakeet decoder, `speech.Offline` and the `Refiner` that wraps it. dictatr would load `parakeet-unified-en-0.6b-Q8_0.gguf`.
+- **What stays:** `transcript.Stream`'s windowing and live preview. Do not take Hex's buffered stream as the dictation text: it is less accurate and no faster here.
+- **On a working Vulkan driver:**
+  - Half the errors.
+  - Release-to-text of 0.15 s p50 and 0.20 s p90, against 0.33 s and 0.51 s.
+  - A sixth of the CPU time.
+  - 0.3–1.25 GB less memory.
+- **On the CPU alone:**
+  - The same halving of errors.
+  - 0.15 s more release-to-text at p50 and 0.30 s more at p90 (0.48 s and 0.81 s).
+  - About 20% more CPU time.
+
+  That trade favours accuracy. Native AVX-512 CPU kernels might narrow it, but they were not measured.
+
+Conditions:
+
+- **GPU backend:** use Vulkan only on a GPU device that passes a load-and-decode probe. Fall back to the CPU backend when the probe fails or the library reports `TRANSCRIBE_ERR_BACKEND`, which it documents as recoverable by reloading on the CPU. Only Mesa RADV on an RDNA3 integrated GPU was measured. NVIDIA, Intel, Windows drivers and Metal on macOS are not.
+- **Memory:** about 1 GB of GPU-visible memory (GTT or VRAM) for the weights and buffers. On integrated GPUs that is system memory, so the saving is the difference above, not the whole RSS.
+- **Build:** build as Hex does, with `GGML_NATIVE=OFF` and no system BLAS. The Vulkan shaders need `glslc` at build time and the Vulkan loader at run time. sherpa-onnx stays for the VAD, the wake phrase and diarization unless those move too. transcribe.cpp ships Silero VAD and Sortformer, which were not evaluated, so the binary carries both runtimes.
+- **Not measured:**
+  - Meetings and far-field audio.
+  - Cold page-cache loads.
+  - The RSS growth over a long-running process, which should be tested before shipping.
