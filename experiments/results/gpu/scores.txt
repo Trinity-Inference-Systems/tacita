@@ -64,3 +64,33 @@ experiments/results/gpu/native1-dict-vk-unified.jsonl.gz  vs  experiments/result
 experiments/results/gpu/native0-dict-vk-unified.jsonl.gz  vs  experiments/results/gpu/stream0-dict-vk-unified.jsonl.gz  (24 shared items)
   plain    A   8.64%  B   5.42%  A-B +3.22 [95% +1.46, +5.36]  words 2140  items A better 2, B better 16  sub/del/ins A 95/72/18 B 89/16/11
   whisper  A   7.16%  B   4.18%  A-B +2.97 [95% +1.23, +5.18]  words 2152  items A better 2, B better 16  sub/del/ins A 72/73/9 B 67/16/7
+experiments/results/gpu/oracle-fleurs-vk-unified-norm.jsonl.gz  vs  experiments/results/gpu/oracle-fleurs-sherpa-unified-norm.jsonl.gz  (647 shared items)
+  plain    A   4.60%  B   4.71%  A-B -0.11 [95% -0.34, +0.11]  words 14465  items A better 58, B better 47  sub/del/ins A 490/91/84 B 494/87/100
+  whisper  A   3.57%  B   3.53%  A-B +0.03 [95% -0.13, +0.20]  words 14557  items A better 42, B better 42  sub/del/ins A 383/89/47 B 371/88/55
+experiments/results/gpu/oracle-fleurs-sherpa-unified-norm.jsonl.gz  vs  experiments/results/gpu/oracle-fleurs-sherpa-unified.jsonl.gz  (647 shared items)
+  plain    A   4.71%  B   5.97%  A-B -1.26 [95% -1.74, -0.80]  words 14465  items A better 139, B better 49  sub/del/ins A 494/87/100 B 638/112/113
+  whisper  A   3.53%  B   5.13%  A-B -1.60 [95% -2.03, -1.21]  words 14557  items A better 140, B better 31  sub/del/ins A 371/88/55 B 550/115/82
+experiments/results/gpu/oracle-fleurs-vk-unified-norm.jsonl.gz  vs  experiments/results/gpu/oracle-fleurs-vk-unified.jsonl.gz  (647 shared items)
+  plain    A   4.60%  B   4.38%  A-B +0.22 [95% -0.01, +0.45]  words 14465  items A better 33, B better 55  sub/del/ins A 490/91/84 B 460/93/80
+  whisper  A   3.57%  B   3.48%  A-B +0.08 [95% -0.07, +0.23]  words 14557  items A better 23, B better 37  sub/del/ins A 383/89/47 B 365/92/50
+experiments/results/gpu/oracle-dict-vk-unified-norm.jsonl.gz  vs  experiments/results/gpu/oracle-dict-sherpa-unified-norm.jsonl.gz  (24 shared items)
+  plain    A   5.56%  B   7.15%  A-B -1.59 [95% -3.64, -0.15]  words 2140  items A better 7, B better 3  sub/del/ins A 91/19/9 B 91/51/11
+  whisper  A   4.60%  B   6.41%  A-B -1.81 [95% -3.86, -0.40]  words 2152  items A better 8, B better 1  sub/del/ins A 73/19/7 B 76/52/10
+experiments/results/gpu/oracle-dict-sherpa-unified-norm.jsonl.gz  vs  experiments/results/gpu/oracle-dict-sherpa-unified.jsonl.gz  (24 shared items)
+  plain    A   7.15%  B  16.21%  A-B -9.07 [95% -16.37, -3.43]  words 2140  items A better 18, B better 3  sub/del/ins A 91/51/11 B 103/233/11
+  whisper  A   6.41%  B  15.61%  A-B -9.20 [95% -16.57, -3.47]  words 2152  items A better 18, B better 3  sub/del/ins A 76/52/10 B 93/234/9
+experiments/results/gpu/oracle-dict-vk-unified-norm.jsonl.gz  vs  experiments/results/gpu/oracle-dict-vk-unified.jsonl.gz  (24 shared items)
+  plain    A   5.56%  B   7.24%  A-B -1.68 [95% -3.39, -0.28]  words 2140  items A better 7, B better 5  sub/del/ins A 91/19/9 B 83/61/11
+  whisper  A   4.60%  B   6.37%  A-B -1.77 [95% -3.49, -0.35]  words 2152  items A better 7, B better 4  sub/del/ins A 73/19/7 B 66/62/9
+experiments/results/gpu/stream0-dict-vk-unified-norm.jsonl.gz  vs  experiments/results/gpu/stream0-dict-sherpa-unified-norm.jsonl.gz  (24 shared items)
+  plain    A   5.79%  B   5.65%  A-B +0.14 [95% -0.36, +0.69]  words 2140  items A better 6, B better 5  sub/del/ins A 94/14/16 B 91/15/15
+  whisper  A   4.18%  B   4.37%  A-B -0.19 [95% -0.54, +0.19]  words 2152  items A better 7, B better 3  sub/del/ins A 68/14/8 B 70/15/9
+experiments/results/gpu/stream0-dict-sherpa-unified-norm.jsonl.gz  vs  experiments/results/gpu/stream0-dict-sherpa-unified.jsonl.gz  (24 shared items)
+  plain    A   5.65%  B   9.21%  A-B -3.55 [95% -6.88, -1.14]  words 2140  items A better 16, B better 4  sub/del/ins A 91/15/15 B 127/54/16
+  whisper  A   4.37%  B   8.09%  A-B -3.72 [95% -7.07, -1.36]  words 2152  items A better 17, B better 3  sub/del/ins A 70/15/9 B 106/54/14
+experiments/results/gpu/stream0-dict-vk-unified-norm.jsonl.gz  vs  experiments/results/gpu/stream0-dict-vk-unified.jsonl.gz  (24 shared items)
+  plain    A   5.79%  B   5.42%  A-B +0.37 [95% -0.09, +0.98]  words 2140  items A better 4, B better 7  sub/del/ins A 94/14/16 B 89/16/11
+  whisper  A   4.18%  B   4.18%  A-B +0.00 [95% -0.42, +0.40]  words 2152  items A better 5, B better 6  sub/del/ins A 68/14/8 B 67/16/7
+experiments/results/gpu/native0-dict-vk-unified.jsonl.gz  vs  experiments/results/gpu/stream0-dict-vk-unified-norm.jsonl.gz  (24 shared items)
+  plain    A   8.64%  B   5.79%  A-B +2.85 [95% +0.91, +5.24]  words 2140  items A better 3, B better 14  sub/del/ins A 95/72/18 B 94/14/16
+  whisper  A   7.16%  B   4.18%  A-B +2.97 [95% +1.08, +5.41]  words 2152  items A better 2, B better 16  sub/del/ins A 72/73/9 B 68/14/8

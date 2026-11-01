@@ -84,6 +84,14 @@ run oracle-fleurs-vk-unified-rotate vk-unified-rotate -mode oracle -repeat 1 "$F
 run oracle-dict-vk-unified-rotate vk-unified-rotate -mode oracle -repeat 3 "$DICT"
 run oracle-dict-vk-unified-cold vk-unified-cold -mode oracle -repeat 1 -count 3 "$DICT"
 
+# Accuracy with the daemon's decode-window level normalization
+# (audio.Normalized, -norm) on both engines; timings not needed.
+for e in sherpa-unified vk-unified; do
+    MAXLOAD=1000 run "oracle-fleurs-$e-norm" "$e" -norm -mode oracle -repeat 1 "$FLEURS"
+    MAXLOAD=1000 run "oracle-dict-$e-norm" "$e" -norm -mode oracle -repeat 1 "$DICT"
+    MAXLOAD=1000 run "stream0-dict-$e-norm" "$e" -norm -mode stream -speed 0 -repeat 1 "$DICT"
+done
+
 # Whisper-normalized WER, transcribe.cpp (A) against sherpa-onnx (B).
 pairs=()
 for set in oracle-fleurs oracle-dict; do
@@ -103,4 +111,10 @@ pairs+=("$R/stream0-dict-vk-unified.jsonl.gz" "$R/stream0-dict-sherpa-unified.js
     "$R/stream0-dict-cpu-unified.jsonl.gz" "$R/stream0-dict-sherpa-unified.jsonl.gz"
     "$R/native1-dict-vk-unified.jsonl.gz" "$R/stream1-dict-sherpa-unified.jsonl.gz"
     "$R/native0-dict-vk-unified.jsonl.gz" "$R/stream0-dict-vk-unified.jsonl.gz")
+for set in oracle-fleurs oracle-dict stream0-dict; do
+    pairs+=("$R/$set-vk-unified-norm.jsonl.gz" "$R/$set-sherpa-unified-norm.jsonl.gz"
+        "$R/$set-sherpa-unified-norm.jsonl.gz" "$R/$set-sherpa-unified.jsonl.gz"
+        "$R/$set-vk-unified-norm.jsonl.gz" "$R/$set-vk-unified.jsonl.gz")
+done
+pairs+=("$R/native0-dict-vk-unified.jsonl.gz" "$R/stream0-dict-vk-unified-norm.jsonl.gz")
 uv run --script experiments/eval/wer_normalized.py "${pairs[@]}" >"$R/scores.txt"

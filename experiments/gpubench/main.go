@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.com/integral-inference/dictatr/internal/audio"
 	"gitlab.com/integral-inference/dictatr/internal/speech"
 	"gitlab.com/integral-inference/dictatr/internal/transcript"
 )
@@ -53,6 +54,14 @@ func (s sherpa) Recognize(samples []float32) ([]transcript.Token, error) {
 		out[i] = transcript.Token{Text: t.Text, Start: t.Start}
 	}
 	return out, err
+}
+
+// leveled applies the daemon's decode-window normalization
+// (audio.Normalized) to everything the engine decodes.
+type leveled struct{ engine }
+
+func (l leveled) Recognize(samples []float32) ([]transcript.Token, error) {
+	return l.engine.Recognize(audio.Normalized(samples))
 }
 
 type item struct {
@@ -124,6 +133,7 @@ func main() {
 	chunk := flag.Int("chunk", 1040, "native: chunk (ms)")
 	right := flag.Int("right", 1040, "native: right context (ms)")
 	hyp := flag.String("hyp", "", "write each item's reference, hypothesis and latency here (JSON lines)")
+	normalize := flag.Bool("norm", false, "oracle, stream: normalize each decode window's level as the daemon does (audio.Normalized)")
 	flag.Parse()
 	if flag.NArg() != 1 {
 		fmt.Fprintln(os.Stderr, "usage: gpubench [flags] MANIFEST")
@@ -156,6 +166,10 @@ func main() {
 	fmt.Printf("engine=%s model=%s threads=%d load=%.2fs rss-after-load=%s\n",
 		*eng, *model, *threads, load.Seconds(), memStatus())
 
+	raw := e // native streaming feeds its own stream, unnormalized
+	if *normalize {
+		e = leveled{e}
+	}
 	var res result
 	switch *mode {
 	case "oracle":
@@ -167,7 +181,7 @@ func main() {
 		}
 		res = stream(e, items, *speed, *repeat, o)
 	case "native":
-		s, ok := e.(interface {
+		s, ok := raw.(interface {
 			Streamer(left, chunk, right int) (streamer, error)
 		})
 		if !ok {

@@ -1,0 +1,8 @@
+# 2026-11-01T08:56:04-06:00 load 1.89 3.11 2.75
+# gpubench data/gpu/bin/gpubench-vulkan -engine tcpp -backend vulkan -model data/gpu/models/unified-en/parakeet-unified-en-0.6b-Q8_0.gguf -norm -mode oracle -repeat 1 data/dictation-bench/dict/manifest.json
+transcribe.cpp data/gpu/models/unified-en/parakeet-unified-en-0.6b-Q8_0.gguf on Vulkan0
+engine=tcpp model=data/gpu/models/unified-en/parakeet-unified-en-0.6b-Q8_0.gguf threads=4 load=0.27s rss-after-load=rss peak 128MB now 128MB (anon 50MB, file 77MB)
+oracle n=24 plainWER=5.79% (124/2140) audio=1116.8s first=0.455s latency p50=0.540s p90=0.787s max=0.887s rtf=0.0123
+cpu: 14.8s total, 0.013 CPU-s per audio-s while decoding; rss peak 393MB now 393MB (anon 313MB, file 79MB); gpu peak vram 155MB gtt 982MB
+# done, load 2.95 3.29 2.82
+# 1-minute load during the run: mean 2.8, max 2.8
