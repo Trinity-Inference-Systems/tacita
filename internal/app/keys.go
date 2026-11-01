@@ -31,6 +31,7 @@ type keyGestures struct {
 	send       func(cmd string)
 	idle       func() bool // the daemon is idle (no session or processing)
 	holdToTalk func() bool
+	clock      clock // nil: wall clock
 
 	mu        sync.Mutex
 	paused    bool // Settings is recording a new shortcut
@@ -38,7 +39,27 @@ type keyGestures struct {
 	fnHeld    bool
 	fnStarted bool
 	fnDownAt  time.Time
-	fnTimer   *time.Timer
+	fnStop    func() bool // cancels the pending fn hold timer
+}
+
+// clock is the time source for gesture thresholds; tests replace it so they
+// don't depend on scheduler timing.
+type clock interface {
+	Now() time.Time
+	AfterFunc(d time.Duration, f func()) (stop func() bool)
+}
+
+type wallClock struct{}
+
+func (wallClock) Now() time.Time { return time.Now() }
+
+func (wallClock) AfterFunc(d time.Duration, f func()) func() bool { return time.AfterFunc(d, f).Stop }
+
+func (k *keyGestures) clk() clock {
+	if k.clock == nil {
+		return wallClock{}
+	}
+	return k.clock
 }
 
 // startStop tracks one start/finish shortcut between press and release.
@@ -91,12 +112,12 @@ func (k *keyGestures) hotkey(action platform.HotkeyAction, pressed bool) {
 // finishes, and the next press finishes what an accidental tap began.
 func (k *keyGestures) startStop(s *startStop, cmd string, pressed bool) {
 	if pressed {
-		s.downAt = time.Now()
+		s.downAt = k.clk().Now()
 		s.started = k.idle()
 		k.send(cmd)
 		return
 	}
-	if s.started && k.holdToTalk() && time.Since(s.downAt) >= holdThreshold {
+	if s.started && k.holdToTalk() && k.clk().Now().Sub(s.downAt) >= holdThreshold {
 		k.send(cmd)
 	}
 	s.started = false
@@ -113,11 +134,11 @@ func (k *keyGestures) fn(ev platform.FnEvent) {
 		if !k.idle() {
 			return
 		}
-		k.fnHeld, k.fnStarted, k.fnDownAt = true, false, time.Now()
-		if k.fnTimer != nil {
-			k.fnTimer.Stop()
+		k.fnHeld, k.fnStarted, k.fnDownAt = true, false, k.clk().Now()
+		if k.fnStop != nil {
+			k.fnStop()
 		}
-		k.fnTimer = time.AfterFunc(fnHoldDelay, func() {
+		k.fnStop = k.clk().AfterFunc(fnHoldDelay, func() {
 			k.mu.Lock()
 			defer k.mu.Unlock()
 			if k.fnHeld && !k.fnStarted {
@@ -127,14 +148,14 @@ func (k *keyGestures) fn(ev platform.FnEvent) {
 		})
 	case platform.FnReleased, platform.FnChord:
 		k.fnHeld = false
-		if k.fnTimer != nil {
-			k.fnTimer.Stop()
+		if k.fnStop != nil {
+			k.fnStop()
 		}
 		if !k.fnStarted {
 			return
 		}
 		k.fnStarted = false
-		if ev == platform.FnChord || time.Since(k.fnDownAt) < fnMinHold {
+		if ev == platform.FnChord || k.clk().Now().Sub(k.fnDownAt) < fnMinHold {
 			k.send("cancel")
 		} else {
 			k.send("dictate") // finishes the held session
