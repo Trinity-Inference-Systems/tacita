@@ -28,6 +28,7 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/paths"
 	"gitlab.com/integral-inference/dictatr/internal/platform"
 	"gitlab.com/integral-inference/dictatr/internal/recovery"
+	"gitlab.com/integral-inference/dictatr/internal/sdnotify"
 	"gitlab.com/integral-inference/dictatr/internal/ui"
 	"gitlab.com/integral-inference/dictatr/internal/version"
 )
@@ -192,6 +193,9 @@ func Run(opts Options) error {
 		}
 		defer a.control.Close()
 	}
+	if err := sdnotify.Notify("READY=1"); err != nil {
+		a.log.Print(err)
+	}
 	a.ctx, a.cancel = context.WithCancel(context.Background())
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
@@ -304,6 +308,7 @@ func (a *App) watchPermissions() {
 // Quit stops the daemon (finishing accepted work) and the UI.
 func (a *App) Quit() {
 	a.quitOnce.Do(func() {
+		_ = sdnotify.Notify("STOPPING=1")
 		a.daemon.Send("quit")
 		a.cancel()
 	})

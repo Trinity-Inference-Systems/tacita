@@ -7,11 +7,19 @@
 #          to the app's binary).
 #   Linux: ~/.local/lib/dictatr/ (binary and speech runtime libraries) and
 #          ~/.local/bin/dictatr. --desktop also installs the launcher, icon,
-#          GNOME focus extension (not enabled) and a systemd user unit (not
-#          enabled; an existing unit is kept).
+#          GNOME focus extension (not enabled) and systemd user units (not
+#          enabled; an existing unit is replaced only when unedited).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN_DIR="${HOME}/.local/bin"
+# The template's ExecStart, rewritten to the installed binary.
+UNIT_EXEC='ExecStart=/usr/bin/dictatr run'
+# sha256 of each dictatr.service template earlier versions installed, with
+# ExecStart as in the template. An installed unit matching one (or the
+# current template) was never edited, so it is safe to replace.
+SHIPPED_UNITS=(
+    ec22214e54ff0b8bbe980a90d3b602c567f34e4b03f3b621ea60f58208ed460d # 7e059aa
+)
 usage() {
     printf 'usage: scripts/install [--desktop]\n' >&2
     exit 2
@@ -101,15 +109,71 @@ install_desktop() {
     install -m 644 "packaging/linux/gnome_focus@dictatr/metadata.json" "$ext/metadata.json"
     install -m 644 "packaging/linux/gnome_focus@dictatr/extension.js" "$ext/extension.js"
     printf 'GNOME focus extension installed but NOT enabled: gnome-extensions enable gnome_focus@dictatr\n'
-    local name
-    for name in dictatr ydotoold; do
-        if [[ ! -e "$units/$name.service" && ! -L "$units/$name.service" ]]; then
-            install -m 644 "packaging/linux/$name.service" "$units/$name.service"
-            printf 'Unit installed but NOT enabled: %s\n' "$units/$name.service"
+    if [[ ! -e "$units/ydotoold.service" && ! -L "$units/ydotoold.service" ]]; then
+        install -m 644 packaging/linux/ydotoold.service "$units/ydotoold.service"
+        printf 'Unit installed but NOT enabled: %s\n' "$units/ydotoold.service"
+    else
+        printf 'Existing unit kept: %s\n' "$units/ydotoold.service"
+    fi
+    install_unit "$units/dictatr.service"
+}
+
+# unit_exec prints the template's ExecStart for the installed binary,
+# escaped for systemd.
+unit_exec() {
+    local exe="$BIN_DIR/dictatr"
+    exe=${exe//\\/\\\\}
+    exe=${exe//\"/\\\"}
+    exe=${exe//%/%%}
+    exe=${exe//\$/\$\$}
+    printf 'ExecStart="%s" run\n' "$exe"
+}
+
+# swap_line FROM TO copies stdin to stdout, replacing lines equal to FROM.
+swap_line() {
+    local line
+    while IFS= read -r line || [[ -n $line ]]; do
+        if [[ $line == "$1" ]]; then
+            printf '%s\n' "$2"
         else
-            printf 'Existing unit kept: %s\n' "$units/$name.service"
+            printf '%s\n' "$line"
         fi
     done
+}
+
+# unit_unedited reports whether the installed unit $1 is a template some
+# version of this script installed, unchanged since.
+unit_unedited() {
+    local sum current known
+    sum="$(swap_line "$(unit_exec)" "$UNIT_EXEC" < "$1" | sha256sum)"
+    current="$(sha256sum < packaging/linux/dictatr.service)"
+    for known in "${SHIPPED_UNITS[@]}" "${current%% *}"; do
+        [[ ${sum%% *} == "$known" ]] && return 0
+    done
+    return 1
+}
+
+install_unit() {
+    local target="$1" new="$staging/dictatr.service"
+    swap_line "$UNIT_EXEC" "$(unit_exec)" < packaging/linux/dictatr.service > "$new"
+    if [[ ! -e $target && ! -L $target ]]; then
+        install -m 644 "$new" "$target"
+        printf 'Unit installed but NOT enabled: %s\n' "$target"
+    elif cmp -s "$new" "$target"; then
+        printf 'Unit up to date: %s\n' "$target"
+        return
+    elif [[ ! -L $target ]] && unit_unedited "$target"; then
+        install -m 644 "$new" "$target"
+        printf 'Unit updated: %s\n' "$target"
+    else
+        printf 'Existing unit kept (changed locally): %s\n' "$target"
+        printf '  To update it, move it aside and run scripts/install --desktop again; keep\n'
+        printf '  local changes in a drop-in instead: systemctl --user edit dictatr\n'
+        return
+    fi
+    if command -v systemctl >/dev/null; then
+        systemctl --user daemon-reload 2>/dev/null || true
+    fi
 }
 
 case "$(uname -s)" in

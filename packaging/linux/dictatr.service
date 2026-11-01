@@ -1,16 +1,24 @@
-# Template: installed (never enabled) by `scripts/install --desktop`.
-# Enable after models and audio work: systemctl --user enable --now dictatr
-# The unit needs the desktop session's variables (GNOME normally exports them):
-#   systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP DBUS_SESSION_BUS_ADDRESS
+# Systemd user unit. Packages install it to /usr/lib/systemd/user;
+# `scripts/install --desktop` installs it to ~/.config/systemd/user with
+# ExecStart pointing at the installed binary. Neither enables it.
+# Start at login once models and audio work: systemctl --user enable dictatr
+# `dictatr start` (the launcher) starts this unit and hands it the session's
+# display variables through %t/dictatr/session.env; `dictatr run` also
+# finds the live Wayland display and compositor sockets on its own.
 [Unit]
 Description=Dictatr dictation
-After=graphical-session.target
 PartOf=graphical-session.target
+After=graphical-session.target
 
 [Service]
-ExecStart=%h/.local/bin/dictatr run
+# Ready once the control socket answers, before the speech models load.
+Type=notify
+NotifyAccess=main
+EnvironmentFile=-%t/dictatr/session.env
+ExecStart=/usr/bin/dictatr run
 Restart=on-failure
 RestartSec=3
+TimeoutStartSec=30
 
 [Install]
 WantedBy=graphical-session.target

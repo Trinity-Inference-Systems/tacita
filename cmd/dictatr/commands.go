@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,12 +39,17 @@ func cmdRun(args []string) error {
 	if o.Input != "" {
 		o.NoUI = true
 	}
+	platform.RepairSession(log.Printf)
 	err := app.Run(o)
 	if errors.Is(err, control.ErrAlreadyRunning) {
 		if o.OpenSettings {
 			_, _ = control.Send("settings", "")
 		}
-		fmt.Fprintln(os.Stderr, "dictatr is already running")
+		if unit := activeUnit(); unit != "" {
+			fmt.Fprintf(os.Stderr, "dictatr is already running as systemd user unit %s (systemctl --user status %s)\n", unit, unit)
+		} else {
+			fmt.Fprintln(os.Stderr, "dictatr is already running")
+		}
 		return nil
 	}
 	return err
@@ -102,11 +108,6 @@ func launch(extra ...string) error {
 			return exec.Command("open", args...).Run()
 		}
 	}
-	if runtime.GOOS == "linux" && len(extra) == 0 {
-		if err := exec.Command("systemctl", "--user", "cat", "dictatr.service").Run(); err == nil {
-			return exec.Command("systemctl", "--user", "start", "dictatr.service").Run()
-		}
-	}
 	logf, err := openLog()
 	if err != nil {
 		return err
@@ -142,7 +143,17 @@ func openLog() (*os.File, error) {
 }
 
 func cmdStart(args []string) error {
+	if len(args) == 0 {
+		if ok, err := startService(); ok {
+			if err == nil {
+				fmt.Println("dictatr is running")
+			}
+			return err
+		}
+	}
 	if control.Running() {
+		// A launcher click gets visible feedback.
+		_, _ = control.Send("identify", "")
 		fmt.Println("dictatr is running")
 		return nil
 	}
@@ -209,6 +220,13 @@ func cmdSettings(args []string) error {
 	}
 	if _, err := control.Send("settings", page); err == nil {
 		return nil
+	}
+	if ok, err := startService(); ok {
+		if err != nil {
+			return err
+		}
+		_, err = control.Send("settings", page)
+		return err
 	}
 	if err := launch("--open-settings"); err != nil {
 		return err
