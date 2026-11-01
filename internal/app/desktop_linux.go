@@ -86,19 +86,22 @@ func shellWord(s string) string {
 }
 
 // compositorSnippets writes the bound shortcuts as Hyprland, Sway and niri
-// config. Hyprland and Sway bind key releases, so hold to talk maps to ptt
-// on press and ptt-stop on release; niri binds presses only.
+// config. Hyprland's global dispatcher hands presses and releases to the
+// GlobalShortcuts portal session (appid:shortcut-id), so hold to talk works
+// through it. The exec binds suit setups without the portal: Hyprland and
+// Sway bind key releases, so hold to talk maps to ptt on press and ptt-stop
+// on release; niri binds presses only.
 func compositorSnippets(keys config.ParsedHotkeys, hold bool, exe string) []snippet {
 	type bind struct {
-		key        config.Hotkey
-		press, rel string
+		key            config.Hotkey
+		id, press, rel string
 	}
-	push := bind{keys.Push, "push", ""}
+	push := bind{keys.Push, "push", "push", ""}
 	if hold {
-		push = bind{keys.Push, "ptt", "ptt-stop"}
+		push = bind{keys.Push, "push", "ptt", "ptt-stop"}
 	}
-	binds := []bind{push, {keys.Toggle, "toggle", ""}, {keys.Cancel, "cancel", ""},
-		{keys.PasteLast, "paste-last", ""}, {keys.Raw, "raw", ""}}
+	binds := []bind{push, {keys.Toggle, "toggle", "toggle", ""}, {keys.Cancel, "cancel", "cancel", ""},
+		{keys.PasteLast, "paste-last", "paste-last", ""}, {keys.Raw, "raw", "raw", ""}}
 	cmd := shellWord(exe) + " ctl "
 	mods := func(h config.Hotkey, names [4]string) []string {
 		var out []string
@@ -109,7 +112,8 @@ func compositorSnippets(keys config.ParsedHotkeys, hold bool, exe string) []snip
 		}
 		return out
 	}
-	var hypr, sway, niri strings.Builder
+	var global, hypr, sway, niri strings.Builder
+	global.WriteString("# ~/.config/hypr/hyprland.conf\n")
 	hypr.WriteString("# ~/.config/hypr/hyprland.conf\n")
 	sway.WriteString("# ~/.config/sway/config\n")
 	niri.WriteString("// ~/.config/niri/config.kdl\nbinds {\n")
@@ -118,6 +122,7 @@ func compositorSnippets(keys config.ParsedHotkeys, hold bool, exe string) []snip
 			continue
 		}
 		hm := strings.Join(mods(b.key, [4]string{"CTRL", "ALT", "SHIFT", "SUPER"}), " ")
+		fmt.Fprintf(&global, "bind = %s, %s, global, %s:%s\n", hm, b.key.Keysym(), platform.PortalAppID, b.id)
 		fmt.Fprintf(&hypr, "bind = %s, %s, exec, %s%s\n", hm, b.key.Keysym(), cmd, b.press)
 		combo := strings.Join(append(mods(b.key, [4]string{"Ctrl", "Mod1", "Shift", "Mod4"}), b.key.Keysym()), "+")
 		fmt.Fprintf(&sway, "bindsym %s exec %s%s\n", combo, cmd, b.press)
@@ -133,5 +138,6 @@ func compositorSnippets(keys config.ParsedHotkeys, hold bool, exe string) []snip
 		fmt.Fprintf(&niri, "    %s { spawn %q \"ctl\" %q; }\n", niriCombo, exe, press)
 	}
 	niri.WriteString("}\n")
-	return []snippet{{"Hyprland", hypr.String()}, {"Sway", sway.String()}, {"niri", niri.String()}}
+	return []snippet{{"Hyprland global shortcuts", global.String()}, {"Hyprland", hypr.String()},
+		{"Sway", sway.String()}, {"niri", niri.String()}}
 }

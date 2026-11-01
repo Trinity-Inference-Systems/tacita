@@ -62,6 +62,7 @@ type fakePortal struct {
 	keys       []string
 	bound      []shortcutSpec
 	bindCode   uint32
+	keyless    bool
 	closed     []dbus.ObjectPath
 }
 
@@ -192,14 +193,17 @@ func startFakePortal(t *testing.T) *fakePortal {
 		"BindShortcuts": func(s dbus.Sender, _ dbus.ObjectPath, list []shortcutSpec, _ string, opts map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
 			f.mu.Lock()
 			f.bound = list
-			code := f.bindCode
+			code, keyless := f.bindCode, f.keyless
 			f.mu.Unlock()
 			var out []shortcutSpec
 			for _, sc := range list {
 				trigger, _ := sc.Opts["preferred_trigger"].Value().(string)
+				if trigger = "Press " + trigger; keyless {
+					trigger = "" // xdg-desktop-portal-hyprland: keys come from hyprland.conf
+				}
 				out = append(out, shortcutSpec{sc.ID, map[string]dbus.Variant{
 					"description":         sc.Opts["description"],
-					"trigger_description": dbus.MakeVariant("Press " + trigger)}})
+					"trigger_description": dbus.MakeVariant(trigger)}})
 			}
 			return f.respond(s, opts, code, map[string]dbus.Variant{"shortcuts": dbus.MakeVariant(out)}), nil
 		},
@@ -403,5 +407,43 @@ func TestCancelledShortcutConfirmationKeepsGNOMEKeybindings(t *testing.T) {
 	}
 	if state["custom-keybindings"] != list {
 		t.Fatalf("GNOME keybindings changed to %s", state["custom-keybindings"])
+	}
+}
+
+func TestKeylessPortalIsActiveButNotAssigned(t *testing.T) {
+	// xdg-desktop-portal-hyprland binds shortcuts without keys; Hyprland's
+	// global dispatcher delivers them once hyprland.conf binds dictatr:<id>.
+	f := startFakePortal(t)
+	desktop(t, "wayland", "Hyprland")
+	t.Setenv("HYPRLAND_INSTANCE_SIGNATURE", "abc")
+	portalShortcuts = shortcutPortal{}
+	t.Cleanup(UnregisterHotkeys)
+	f.set(func() { f.keyless = true })
+	keys, _ := config.Default().Hotkeys.Parse()
+	events := make(chan HotkeyAction, 2)
+	if err := RegisterHotkeys(keys, func(a HotkeyAction, pressed bool) {
+		if !pressed {
+			events <- a
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	st := PortalShortcuts()
+	if !st.Active || st.Assigned || len(st.Shortcuts) == 0 {
+		t.Fatalf("state %+v: want active, no key assigned", st)
+	}
+	portalShortcuts.mu.Lock()
+	session := portalShortcuts.session
+	portalShortcuts.mu.Unlock()
+	if err := f.conn.Emit(portalPath, globalShortcuts+".Deactivated", session, "push", uint64(1), map[string]dbus.Variant{}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case a := <-events:
+		if a != ActionPush {
+			t.Fatalf("released %s", a)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("release not delivered")
 	}
 }

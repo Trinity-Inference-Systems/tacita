@@ -24,7 +24,7 @@ const (
 	portalRegistry = "org.freedesktop.host.portal.Registry"
 	// portalAppID names dictatr.desktop; the portal only accepts an app id
 	// whose launcher is installed.
-	portalAppID = "dictatr"
+	PortalAppID = "dictatr"
 )
 
 // errPortalCancelled is a portal request the user dismissed.
@@ -49,9 +49,9 @@ func openPortal() (*portal, error) {
 		return nil, err
 	}
 	p := &portal{conn: conn, obj: conn.Object(portalBus, portalPath)}
-	if err := p.obj.Call(portalRegistry+".Register", 0, portalAppID, map[string]dbus.Variant{}).Err; err != nil {
+	if err := p.obj.Call(portalRegistry+".Register", 0, PortalAppID, map[string]dbus.Variant{}).Err; err != nil {
 		conn.Close()
-		return nil, fmt.Errorf("desktop portal refused app id %q (needs xdg-desktop-portal 1.19+ and dictatr.desktop installed): %w", portalAppID, err)
+		return nil, fmt.Errorf("desktop portal refused app id %q (needs xdg-desktop-portal 1.19+ and dictatr.desktop installed): %w", PortalAppID, err)
 	}
 	return p, nil
 }
