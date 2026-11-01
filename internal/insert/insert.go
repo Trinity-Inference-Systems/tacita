@@ -107,9 +107,13 @@ func (e *Executor) CopyOnly(text string) Result {
 	return Result{OK: true, Message: "transcript copied to clipboard"}
 }
 
-// terminalApps use Ctrl+Shift+V on Linux.
+// terminalApps use Ctrl+Shift+V on Linux. Matched as substrings of the
+// lowercased app id or WM class, so reverse-DNS ids such as
+// com.mitchellh.ghostty and org.wezfurlong.wezterm match too.
 var terminalApps = []string{"gnome-terminal", "ghostty", "kitty", "alacritty", "foot",
-	"wezterm", "tilix", "xterm", "konsole", "ptyxis"}
+	"wezterm", "tilix", "xterm", "konsole", "ptyxis", "kgx", "org.gnome.console",
+	"xfce4-terminal", "mate-terminal", "lxterminal", "qterminal", "terminator", "rxvt",
+	"blackbox", "contour", "terminology"}
 
 // LinuxChord picks the paste shortcut for the focused Linux app. Unknown
 // focus uses Shift+Insert, which most toolkits honour.

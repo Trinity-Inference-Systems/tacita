@@ -46,6 +46,24 @@ func TestHotkeysArePortableAndInvalidKeysRejected(t *testing.T) {
 	}
 }
 
+func TestXDGTriggersUseShortcutsSpecSyntax(t *testing.T) {
+	for binding, want := range map[string]string{
+		"ctrl+alt+space":   "CTRL+ALT+space",
+		"super+shift+f23":  "SHIFT+LOGO+XF86TouchpadOff",
+		"ctrl+alt+v":       "CTRL+ALT+v",
+		"cmd+enter":        "LOGO+Return",
+		"alt+shift+pageup": "ALT+SHIFT+Page_Up",
+	} {
+		h, err := ParseHotkey(binding)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := h.XDG(); got != want {
+			t.Errorf("%s: XDG = %q, want %q", binding, got, want)
+		}
+	}
+}
+
 func TestShortcutsMustBeDistinctAcrossSpellings(t *testing.T) {
 	h := Default().Hotkeys
 	h.Cancel = "control+option+t" // same chord as the default toggle, other spelling

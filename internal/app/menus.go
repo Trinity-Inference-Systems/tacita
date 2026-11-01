@@ -157,8 +157,10 @@ func (a *App) saveSetting(u config.Updates) {
 
 // ---- shortcuts --------------------------------------------------------------
 
-// applyShortcuts registers the configured global shortcuts (macOS) and the
-// fn hold monitor. On GNOME, shortcuts are applied explicitly from Settings.
+// applyShortcuts registers the configured global shortcuts (macOS, Windows,
+// Linux desktops with the GlobalShortcuts portal) and the fn hold monitor.
+// Without the portal, GNOME shortcuts are applied explicitly from Settings
+// and other Linux desktops bind `dictatr ctl` commands.
 func (a *App) applyShortcuts() {
 	if a.opts.NoUI || !platform.HotkeysNeedRegistration() {
 		return

@@ -33,67 +33,6 @@ func pasteBlocked() (string, string) { return "", "" }
 // SetMainLoopRunning is a no-op on Linux (GTK work is scheduled by the UI).
 func SetMainLoopRunning(bool) {}
 
-func probeFocus() string {
-	if os.Getenv("XDG_SESSION_TYPE") == "wayland" {
-		return waylandFocus()
-	}
-	return x11Focus()
-}
-
-// waylandFocus asks the optional GNOME Shell extension for the compositor's
-// focused window, trusting only a reply from the running gnome-shell.
-func waylandFocus() string {
-	conn, err := dbus.ConnectSessionBus()
-	if err != nil {
-		return ""
-	}
-	defer conn.Close()
-	bus := conn.BusObject()
-	var owner string
-	if bus.Call("org.freedesktop.DBus.GetNameOwner", 0, focusBus).Store(&owner) != nil {
-		return ""
-	}
-	var pid uint32
-	if bus.Call("org.freedesktop.DBus.GetConnectionUnixProcessID", 0, owner).Store(&pid) != nil {
-		return ""
-	}
-	exe, err := os.Readlink(fmt.Sprintf("/proc/%d/exe", pid))
-	if err != nil || filepath.Base(exe) != "gnome-shell" {
-		return ""
-	}
-	var app, title, identity string
-	call := conn.Object(owner, focusPath).Call(focusBus+".GetFocusedWindow", 0)
-	if call.Err != nil || call.Store(&app, &title, &identity) != nil || app == "" || identity == "" {
-		return ""
-	}
-	return app + "|gnome:" + identity
-}
-
-// x11Focus tags the X11 keyboard focus with its WM_CLASS.
-func x11Focus() string {
-	out, err := exec.Command("xdotool", "getwindowfocus").Output()
-	if err != nil {
-		return ""
-	}
-	xid := strings.TrimSpace(string(out))
-	if xid == "" {
-		return ""
-	}
-	class, err := exec.Command("xprop", "-id", xid, "WM_CLASS").Output()
-	if err != nil {
-		return ""
-	}
-	app := ""
-	if _, rest, ok := strings.Cut(string(class), "="); ok {
-		parts := strings.Split(rest, ",")
-		app = strings.Trim(strings.TrimSpace(parts[len(parts)-1]), `"`)
-	}
-	if app == "" {
-		return ""
-	}
-	return app + "|x11:" + xid
-}
-
 func pasteChord(focus string) string { return insert.LinuxChord(focus) }
 
 // Pause between clipboard write and chord, and before restoring: a short
@@ -193,8 +132,8 @@ func (linuxBackend) Paste(text, chord, expected string, probe func() string) err
 	if expected != "" && probe != nil && probe() != expected {
 		return insert.ErrFocusChanged
 	}
-	if !sendKey(chord) {
-		return errors.New("no key sender worked (install ydotool; ydotool 1.x also needs ydotoold running)")
+	if err := sendKey(chord); err != nil {
+		return fmt.Errorf("could not press %s (%w)", chord, err)
 	}
 	time.Sleep(pasteDelay)
 	// After success, never overwrite a concurrent clipboard change.
@@ -215,40 +154,102 @@ func (linuxBackend) Copy(text string) error {
 	return nil
 }
 
-func (linuxBackend) Key(chord string) error {
-	if !sendKey(chord) {
-		return errors.New("no key sender available")
-	}
-	return nil
+func (linuxBackend) Key(chord string) error { return sendKey(chord) }
+
+// keySender presses a chord in the focused window.
+type keySender struct {
+	name string
+	send func(chord string) error
 }
 
-// sendKey injects only through senders that reach the active desktop;
-// xdotool would target Xwayland's last window under Wayland.
-func sendKey(chord string) bool {
-	var senders [][]string
-	if args, err := ydotoolKey(chord); err == nil {
-		senders = append(senders, append([]string{"ydotool"}, args...))
+// keySenders lists the senders that can reach this desktop, best first.
+// wtype speaks the virtual-keyboard protocol (wlroots, Hyprland, niri) and
+// exits at once where the compositor lacks it (GNOME, KDE). The
+// RemoteDesktop portal serves GNOME and KDE, but only with a grant the user
+// gave from Settings. ydotool works everywhere yet needs the input group,
+// which lets it read every keyboard. Under Wayland xdotool would type into
+// Xwayland's last window, so only X11 uses it.
+func keySenders() []keySender {
+	if Desktop() == "x11" {
+		return []keySender{{"xdotool", xdotoolSend}, {"ydotool", ydotoolSend}}
 	}
-	if os.Getenv("XDG_SESSION_TYPE") != "wayland" {
-		senders = append(senders, []string{"xdotool", "key", chord})
-	} else {
-		parts := strings.Split(chord, "+")
-		w := []string{"wtype"}
-		for _, m := range parts[:len(parts)-1] {
-			w = append(w, "-M", m)
+	return []keySender{{"wtype", wtypeSend}, {"portal", portalKeys.send}, {"ydotool", ydotoolSend}}
+}
+
+var (
+	senderMu   sync.Mutex
+	lastSender string // the sender that worked last; tried first
+)
+
+// sendKey tries the sender that worked last, then the rest in order, so
+// one desktop's failing tools are not respawned on every paste.
+func sendKey(chord string) error {
+	senderMu.Lock()
+	defer senderMu.Unlock()
+	senders := keySenders()
+	for i, s := range senders {
+		if s.name == lastSender && i > 0 {
+			copy(senders[1:i+1], senders[:i])
+			senders[0] = s
+			break
 		}
-		w = append(w, "-k", parts[len(parts)-1])
-		for i := len(parts) - 2; i >= 0; i-- {
-			w = append(w, "-m", parts[i])
-		}
-		senders = append(senders, w)
 	}
-	for _, argv := range senders {
-		if _, err := run(3*time.Second, argv[0], argv[1:]...); err == nil {
-			return true
+	failed := make([]string, 0, len(senders))
+	for _, s := range senders {
+		err := s.send(chord)
+		if err == nil {
+			lastSender = s.name
+			return nil
 		}
+		failed = append(failed, s.name+": "+err.Error())
 	}
-	return false
+	lastSender = ""
+	return errors.New(strings.Join(failed, "; "))
+}
+
+// runSender runs a key-sending tool, naming a missing one plainly.
+func runSender(name string, args ...string) error {
+	if !have(name) {
+		return errors.New("not installed")
+	}
+	_, err := run(3*time.Second, name, args...)
+	return err
+}
+
+func xdotoolSend(chord string) error { return runSender("xdotool", "key", chord) }
+
+// wtypeKeysyms are the xkb names of keys whose chord spelling differs.
+var wtypeKeysyms = map[string]string{"enter": "Return", "insert": "Insert"}
+
+// wtypeArgs holds chord's modifiers around its key.
+func wtypeArgs(chord string) []string {
+	parts := strings.Split(chord, "+")
+	mods, key := parts[:len(parts)-1], parts[len(parts)-1]
+	if k, ok := wtypeKeysyms[strings.ToLower(key)]; ok {
+		key = k
+	}
+	args := make([]string, 0, 4*len(mods)+2)
+	for _, m := range mods {
+		args = append(args, "-M", strings.ToLower(m))
+	}
+	args = append(args, "-k", key)
+	for i := len(mods) - 1; i >= 0; i-- {
+		args = append(args, "-m", strings.ToLower(mods[i]))
+	}
+	return args
+}
+
+func wtypeSend(chord string) error { return runSender("wtype", wtypeArgs(chord)...) }
+
+func ydotoolSend(chord string) error {
+	if !have("ydotool") {
+		return errors.New("not installed")
+	}
+	args, err := ydotoolKey(chord)
+	if err != nil {
+		return err
+	}
+	return runSender("ydotool", args...)
 }
 
 // ydotoolKey returns ydotool's arguments for chord. ydotool 1.x takes raw
@@ -268,36 +269,59 @@ func ydotoolKey(chord string) ([]string, error) {
 // every key Dictatr sends.
 var evdevCodes = map[string]int{"ctrl": 29, "shift": 42, "enter": 28, "insert": 110, "v": 47}
 
-// evdevKeys presses chord's keys in order and releases them in reverse, as
-// ydotool 1.x KEYCODE:STATE arguments.
-func evdevKeys(chord string) ([]string, error) {
+// evdevChord maps chord to evdev keycodes in press order.
+func evdevChord(chord string) ([]int, error) {
 	parts := strings.Split(strings.ToLower(chord), "+")
-	args := make([]string, 1, 1+2*len(parts))
-	args[0] = "key"
-	for _, p := range parts {
+	codes := make([]int, len(parts))
+	for i, p := range parts {
 		code, ok := evdevCodes[p]
 		if !ok {
 			return nil, fmt.Errorf("no keycode for %q", p)
 		}
-		args = append(args, fmt.Sprintf("%d:1", code))
+		codes[i] = code
 	}
-	for i := len(parts) - 1; i >= 0; i-- {
-		args = append(args, fmt.Sprintf("%d:0", evdevCodes[parts[i]]))
+	return codes, nil
+}
+
+// evdevKeys presses chord's keys in order and releases them in reverse, as
+// ydotool 1.x KEYCODE:STATE arguments.
+func evdevKeys(chord string) ([]string, error) {
+	codes, err := evdevChord(chord)
+	if err != nil {
+		return nil, err
+	}
+	args := make([]string, 1, 1+2*len(codes))
+	args[0] = "key"
+	for _, c := range codes {
+		args = append(args, fmt.Sprintf("%d:1", c))
+	}
+	for i := len(codes) - 1; i >= 0; i-- {
+		args = append(args, fmt.Sprintf("%d:0", codes[i]))
 	}
 	return args, nil
 }
 
-// ---- hotkeys (GNOME custom keybindings) ----
+// ---- hotkeys (GlobalShortcuts portal, else GNOME custom keybindings) ----
 
-// HotkeysNeedRegistration is false: GNOME owns shortcuts once applied.
-func HotkeysNeedRegistration() bool { return false }
+// HotkeysNeedRegistration reports whether the GlobalShortcuts portal can
+// bind Dictatr's shortcuts. Without it GNOME gets custom keybindings from
+// Settings and other desktops bind `dictatr ctl` commands themselves.
+func HotkeysNeedRegistration() bool { return portalShortcuts.usable() }
 
 // SetEscapeHotkey is unsupported: Wayland gives apps no transient global
 // grab, so the Cancel shortcut stands in for Escape.
 func SetEscapeHotkey(bool) error { return ErrUnsupported }
 
-// RegisterHotkeys is unsupported on GNOME; use ApplyGNOMEShortcuts.
-func RegisterHotkeys(config.ParsedHotkeys, func(HotkeyAction, bool)) error { return ErrUnsupported }
+// RegisterHotkeys binds the shortcuts through the GlobalShortcuts portal.
+// It returns once the desktop has answered or after a short wait when the
+// desktop asks the user to confirm new shortcuts; PortalShortcuts and
+// WatchShortcuts report the outcome.
+func RegisterHotkeys(keys config.ParsedHotkeys, handler func(HotkeyAction, bool)) error {
+	if !portalShortcuts.usable() {
+		return ErrUnsupported
+	}
+	return portalShortcuts.register(keys, handler)
+}
 
 // FnEvent is an fn key transition (unsupported on Linux).
 type FnEvent int
@@ -320,15 +344,30 @@ func FnKeyAction() int { return -1 }
 // FnSupported reports whether hold-fn dictation exists on this system.
 const FnSupported = false
 
-// UnregisterHotkeys is a no-op on GNOME.
-func UnregisterHotkeys() {}
+// UnregisterHotkeys closes the portal shortcut session, releasing its keys.
+func UnregisterHotkeys() { portalShortcuts.unregister() }
 
 const mediaKeys = "org.gnome.settings-daemon.plugins.media-keys"
 
+const customKeybindings = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
+
 var owned = map[HotkeyAction]struct{ path, name string }{
-	ActionPush:   {"/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictatr-ptt/", "Voice push-to-talk"},
-	ActionToggle: {"/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictatr-toggle/", "Voice on/off"},
-	ActionCancel: {"/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictatr-cancel/", "Voice cancel"},
+	ActionPush:      {customKeybindings + "dictatr-ptt/", "Voice push-to-talk"},
+	ActionToggle:    {customKeybindings + "dictatr-toggle/", "Voice on/off"},
+	ActionCancel:    {customKeybindings + "dictatr-cancel/", "Voice cancel"},
+	ActionPasteLast: {customKeybindings + "dictatr-paste-last/", "Voice paste last"},
+	ActionRaw:       {customKeybindings + "dictatr-raw/", "Voice raw dictation"},
+}
+
+type actionKey struct {
+	action HotkeyAction
+	key    config.Hotkey
+}
+
+// actionKeys pairs every shortcut action with its key (zero when unbound).
+func actionKeys(keys config.ParsedHotkeys) []actionKey {
+	return []actionKey{{ActionPush, keys.Push}, {ActionToggle, keys.Toggle}, {ActionCancel, keys.Cancel},
+		{ActionPasteLast, keys.PasteLast}, {ActionRaw, keys.Raw}}
 }
 
 // Gsettings runs gsettings (replaceable in tests).
@@ -380,23 +419,37 @@ func setKeybinding(action HotkeyAction, binding, command string) error {
 	return err
 }
 
-// ApplyGNOMEShortcuts registers dictatr's three shortcuts, leaving every
-// other custom keybinding untouched.
+// ApplyGNOMEShortcuts registers dictatr's bound shortcuts and unregisters
+// its unbound optional ones, leaving every other custom keybinding untouched.
 func ApplyGNOMEShortcuts(keys config.ParsedHotkeys, executable string) error {
-	for _, item := range []struct {
-		action HotkeyAction
-		key    config.Hotkey
-	}{{ActionPush, keys.Push}, {ActionToggle, keys.Toggle}, {ActionCancel, keys.Cancel}} {
+	var unbound []HotkeyAction
+	for _, item := range actionKeys(keys) {
+		if !item.key.Bound() {
+			unbound = append(unbound, item.action)
+			continue
+		}
 		command := fmt.Sprintf("'%s' ctl %s", strings.ReplaceAll(executable, "'", `'\''`), item.action)
 		if err := setKeybinding(item.action, item.key.GNOME(), command); err != nil {
 			return fmt.Errorf("GNOME shortcut %s: %w", item.action, err)
 		}
 	}
-	return nil
+	return removeKeybindings(unbound...)
 }
 
 // RemoveGNOMEShortcuts unregisters only dictatr's keybindings.
 func RemoveGNOMEShortcuts() error {
+	all := make([]HotkeyAction, 0, len(owned))
+	for a := range owned {
+		all = append(all, a)
+	}
+	return removeKeybindings(all...)
+}
+
+// removeKeybindings drops the given dictatr entries from GNOME's list.
+func removeKeybindings(actions ...HotkeyAction) error {
+	if len(actions) == 0 {
+		return nil
+	}
 	paths, err := customPaths()
 	if err != nil {
 		return err
@@ -404,8 +457,8 @@ func RemoveGNOMEShortcuts() error {
 	var keep []string
 	for _, p := range paths {
 		mine := false
-		for _, e := range owned {
-			mine = mine || p == e.path
+		for _, a := range actions {
+			mine = mine || p == owned[a].path
 		}
 		if !mine {
 			keep = append(keep, p)
@@ -481,35 +534,95 @@ func focusBridgeActive() bool {
 	return conn.BusObject().Call("org.freedesktop.DBus.GetNameOwner", 0, focusBus).Store(&owner) == nil
 }
 
-// Permissions reports desktop dependencies.
-func Permissions() []Permission {
-	state := func(ok bool) string {
-		if ok {
-			return "granted"
-		}
-		return "missing"
+// presence is the permission state of an installable dependency.
+func presence(ok bool) string {
+	if ok {
+		return "granted"
 	}
-	out := []Permission{
-		{ID: "clipboard", Title: "Clipboard (wl-clipboard)", Required: true, State: state(have("wl-copy") && have("wl-paste")),
-			Detail: "Moves finished text to the clipboard for pasting.", Action: "install"},
-		{ID: "keys", Title: "Key sender (ydotool)", Required: true, State: state(have("ydotool") || have("wtype")),
-			Detail: "Sends the paste shortcut to the focused app. ydotool 1.x also needs ydotoold running.", Action: "install"},
-	}
-	if os.Getenv("XDG_SESSION_TYPE") == "wayland" {
-		bridge := Permission{ID: "focus", Title: "GNOME focus bridge", Detail: "Verifies the target window " +
-			"before pasting and allows the spoken end phrase to press Enter. Enable with: gnome-extensions enable gnome_focus@dictatr"}
-		if focusBridgeActive() {
-			bridge.State = "granted"
-		} else {
-			bridge.State = "optional"
-		}
-		out = append(out, bridge)
-	}
-	return out
+	return "missing"
 }
 
-// RequestPermission is unsupported: Linux dependencies are installed by the user.
-func RequestPermission(string) error { return ErrUnsupported }
+// Permissions reports what the current desktop needs for pasting.
+func Permissions() []Permission {
+	kind := Desktop()
+	return []Permission{
+		{ID: "clipboard", Title: "Clipboard (wl-clipboard)", Required: true, State: presence(have("wl-copy") && have("wl-paste")),
+			Detail: "Moves finished text to the clipboard for pasting.", Action: "install"},
+		keysPermission(kind),
+		focusPermission(kind),
+	}
+}
+
+const ydotoolNote = " ydotool also works when you are in the input group (which lets it read every keyboard); version 1.x needs ydotoold running."
+
+func keysPermission(kind string) Permission {
+	p := Permission{ID: "keys", Required: true, Action: "install"}
+	switch {
+	case kind == "x11":
+		p.Title, p.State = "Key sender (xdotool)", presence(have("xdotool") || have("ydotool"))
+		p.Detail = "Sends the paste shortcut to the focused app."
+	case wlroots(kind):
+		p.Title, p.State = "Key sender (wtype)", presence(have("wtype") || have("ydotool"))
+		p.Detail = "Sends the paste shortcut through the compositor's virtual keyboard. Install the wtype package."
+	case (kind == "gnome" || kind == "kde") && remoteDesktopAvailable():
+		p.Title = "Keyboard control"
+		if loadRestoreToken() != "" {
+			p.State, p.Action = "granted", ""
+			p.Detail = "Dictatr presses the paste shortcut through the desktop's remote desktop permission."
+			if kind == "gnome" {
+				p.Detail += " The top bar shows a sharing icon for a few seconds after each paste."
+			}
+			break
+		}
+		p.State, p.Action = "prompt", "request"
+		p.Detail = "Lets Dictatr press the paste shortcut for you. The desktop asks once — it calls this remote " +
+			"desktop or remote interaction; Dictatr only uses the keyboard — and remembers your answer."
+		if have("ydotool") {
+			p.Required = false
+			p.Detail += " Until then Dictatr uses ydotool."
+		}
+	default:
+		p.Title, p.State = "Key sender (ydotool)", presence(have("ydotool"))
+		p.Detail = "Sends the paste shortcut to the focused app." + ydotoolNote
+	}
+	return p
+}
+
+// focusPermission describes how the desktop reveals the focused window,
+// which lets Dictatr verify the paste target and press the spoken Enter.
+func focusPermission(kind string) Permission {
+	const why = "Verifies the target window before pasting and allows the spoken end phrase to press Enter."
+	p := Permission{ID: "focus", Title: "Window check", Detail: why}
+	switch kind {
+	case "gnome":
+		p.Title = "GNOME focus bridge"
+		p.Detail = why + " Enable with: gnome-extensions enable gnome_focus@dictatr"
+		p.State = "optional"
+		if focusBridgeActive() {
+			p.State = "granted"
+		}
+	case "x11":
+		p.Title, p.State, p.Action = "Window check (xdotool, xprop)", presence(have("xdotool") && have("xprop")), "install"
+	case "hyprland", "sway", "niri":
+		tool := map[string]string{"hyprland": "hyprctl", "sway": "swaymsg", "niri": "niri"}[kind]
+		p.Title, p.State = "Window check ("+tool+")", presence(have(tool))
+	default:
+		p.State = "optional"
+		p.Detail = "This desktop doesn't tell apps which window has focus, so Dictatr pastes without " +
+			"verifying the target and the spoken end phrase doesn't press Enter."
+	}
+	return p
+}
+
+// RequestPermission asks for keyboard control through the RemoteDesktop
+// portal; the desktop shows its own dialog. Other dependencies are
+// installed by the user.
+func RequestPermission(id string) error {
+	if kind := Desktop(); id != "keys" || (kind != "gnome" && kind != "kde") {
+		return ErrUnsupported
+	}
+	return portalKeys.requestKeyboard()
+}
 
 // OpenPermissionSettings is unsupported on Linux.
 func OpenPermissionSettings(string) error { return ErrUnsupported }

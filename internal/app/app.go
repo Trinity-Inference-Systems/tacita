@@ -240,6 +240,7 @@ func (a *App) runDaemon() {
 // uiReady runs on the main thread once AppKit/GTK is running.
 func (a *App) uiReady() {
 	platform.SetMainLoopRunning(true)
+	a.watchDesktop()
 	a.applyShortcuts()
 	go func() {
 		a.runDaemon()

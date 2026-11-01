@@ -365,9 +365,9 @@ function overview() {
   steps.push(row([check(!needModels), "Speech models"],
     needModels ? "About 840 MB, downloaded once. Nothing is sent anywhere." : "Installed",
     needModels ? button(S.installing ? "Downloading…" : "Download", () => installModels("all"), { kind: "primary", small: true, disabled: S.installing }) : null));
-  for (const id of ["microphone", "accessibility"]) {
+  for (const id of ["microphone", "accessibility", "keys"]) {
     const p = perm(id);
-    if (!p) continue;
+    if (!p || (id === "keys" && p.action !== "request")) continue; // Linux: only the desktop's keyboard grant
     const ok = p.state === "granted";
     steps.push(row([check(ok), p.title], p.detail,
       ok ? null : button(p.action === "settings" ? "Open Settings" : "Allow…", () => requestPermission(id), { small: true })));
@@ -491,8 +491,8 @@ function shortcuts() {
     rows.push(row(h("span", {}, "Hold ", h("kbd", {}, "fn"), " to dictate"),
       "Hold the fn (🌐) key and speak; release to paste. A quick tap does nothing.", toggle(c.hotkeys.fn_hold, (v) => saveQuiet("hotkeys", "fn_hold", v))));
   }
-  rows.push(row("Start / finish", "Press to start, press again to paste." + (mac ? "" : " GNOME needs “Apply GNOME shortcuts” below."), shortcutField("push")));
-  if (mac) {
+  rows.push(row("Start / finish", "Press to start, press again to paste." + linuxShortcutNote(), shortcutField("push")));
+  if (mac || linuxPortal()) {
     rows.push(row("Hold shortcut to talk", "Holding the shortcut records until you let go; a tap keeps recording until the next press.",
       toggle(c.hotkeys.hold_to_talk, (v) => saveQuiet("hotkeys", "hold_to_talk", v))));
   }
@@ -506,7 +506,8 @@ function shortcuts() {
     group("More shortcuts", [
       row("Voice input on / off", "Pause listening without quitting.", shortcutField("toggle")),
       row("Cancel", "Discard the current recording.", shortcutField("cancel")),
-    ], !mac ? h("span", {}, button("Apply GNOME shortcuts", applyGnome, { small: true }), "  Registers these keys with GNOME (replacing earlier Dictatr entries).") : null),
+    ], linuxShortcutsFooter()),
+    linuxDesktopGroups(),
     group("Hands-free", [
       row("Listen for the wake phrase", "Keeps the microphone open while idle so you can start by voice. macOS shows the orange microphone indicator.",
         toggle(c.kws.enabled, (v) => saveQuiet("kws", "enabled", v))),
@@ -520,13 +521,67 @@ function shortcuts() {
     ], c.meeting.mode === "collaborative" ? "Collaborative records several people on one microphone and pastes an editable, speaker-labelled draft. It never presses Return." : null));
 }
 
-async function applyGnome() {
+async function applyDesktopShortcuts() {
   try {
     await api("POST", "/api/shortcuts/apply");
-    toast("GNOME shortcuts applied");
+    toast(S.boot.desktop && S.boot.desktop.gnome_apply ? "GNOME shortcuts applied" : "Shortcuts registered");
   } catch (e) {
     toast(e.message, "error");
   }
+}
+
+// ---- Linux desktop shortcuts ---------------------------------------------------------------------
+
+const desktopInfo = () => (S.boot && S.boot.platform === "linux" && S.boot.desktop) || null;
+const linuxPortal = () => !!(desktopInfo() && desktopInfo().portal.active);
+const COMPOSITORS = { hyprland: "Hyprland", sway: "Sway", niri: "niri" };
+const ACTION_TITLES = { push: "Start / finish", toggle: "Voice input on / off", cancel: "Cancel", "paste-last": "Paste last dictation", raw: "Dictate without cleanup" };
+
+function linuxShortcutNote() {
+  const d = desktopInfo();
+  if (!d || d.portal.active || d.portal.available) return "";
+  if (d.gnome_apply) return " GNOME needs “Apply GNOME shortcuts” below.";
+  return COMPOSITORS[d.kind] ? " Bind it in your compositor's config (see below)." : " Bind it in your desktop's keyboard settings (see below).";
+}
+
+function linuxShortcutsFooter() {
+  const d = desktopInfo();
+  if (!d) return null;
+  if (d.gnome_apply && !d.portal.available) {
+    return h("span", {}, button("Apply GNOME shortcuts", applyDesktopShortcuts, { small: true }), "  Registers these keys with GNOME (replacing earlier Dictatr entries).");
+  }
+  if (d.portal.available && !d.portal.active && !d.portal.pending) {
+    return h("span", {}, button("Register with the desktop", applyDesktopShortcuts, { small: true }), "  Your desktop asks you to confirm the keys once.");
+  }
+  return null;
+}
+
+function snippetRow(title, text) {
+  const copy = () => navigator.clipboard.writeText(text).then(() => toast("Copied"), (e) => toast(e.message, "error"));
+  return row(title, h("pre", { class: "snippet" }, text), button("Copy", copy, { small: true }), { stack: true });
+}
+
+function linuxDesktopGroups() {
+  const d = desktopInfo();
+  if (!d) return null;
+  const out = [];
+  const portal = d.portal;
+  if (portal.pending) out.push(banner("", "warn", "Confirm the shortcuts", "Your desktop is asking whether Dictatr may use these keys."));
+  else if (portal.error) out.push(banner("danger", "warn", "The desktop didn't register the shortcuts", portal.error));
+  if (portal.active) {
+    out.push(group("Registered with your desktop", (portal.shortcuts || []).map((s) =>
+      row(ACTION_TITLES[s.action] || s.action, null, s.trigger ? h("kbd", {}, s.trigger) : h("span", { class: "muted" }, "No key assigned"))),
+      "Your desktop owns these keys and reports when you let go, so holding the shortcut works. Change them in the desktop's keyboard settings; the keys above are only suggested when a shortcut is first registered."));
+  }
+  const compositor = COMPOSITORS[d.kind];
+  if (compositor || (!portal.active && !portal.available && !d.gnome_apply)) {
+    const snippets = (d.snippets || []).filter((s) => !compositor || s.title === compositor);
+    const commands = d.commands.map((c) => c.command + "    # " + c.title).join("\n");
+    out.push(group(compositor ? "Bind keys in " + compositor : "Bind keys in your desktop",
+      snippets.map((s) => snippetRow(s.title, s.text)).concat(snippetRow("Commands", commands)),
+      "For hold to talk, bind ptt to the key press and ptt-stop to its release; a tap binding uses push."));
+  }
+  return out;
 }
 
 // ---- pages: dictation --------------------------------------------------------------------------
@@ -887,6 +942,9 @@ function connectEvents() {
       S.status = ev.data;
       renderChrome();
       if (before !== JSON.stringify([S.status.issues, S.status.permissions, S.status.blocking]) && ["overview", "system", "dictation"].includes(S.page)) render();
+    } else if (ev.type === "desktop") {
+      S.boot.desktop = ev.data;
+      if (S.page === "shortcuts" && !S.recordingShortcut) render();
     } else if (ev.type === "config") {
       S.config = ev.data;
       if (!S.recordingShortcut) render();

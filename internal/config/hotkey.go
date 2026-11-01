@@ -145,14 +145,27 @@ func (h Hotkey) Display(goos string) string {
 	return strings.Join(append(parts, keyLabel(h.Key, pcKeyNames)), "+")
 }
 
-// gnomeKeys maps portable key names to the X keysyms GNOME binds. xkb maps
-// F23 to XF86TouchpadOff, so the laptop Copilot key (super+shift+f23) only
-// matches under that name.
+// gnomeKeys maps portable key names to X keysyms. xkb maps F23 to
+// XF86TouchpadOff, so the laptop Copilot key (super+shift+f23) only matches
+// under that name.
 var gnomeKeys = map[string]string{
 	"enter": "Return", "escape": "Escape", "pageup": "Page_Up", "pagedown": "Page_Down",
 	"backspace": "BackSpace", "delete": "Delete", "tab": "Tab", "up": "Up", "down": "Down",
 	"left": "Left", "right": "Right", "home": "Home", "end": "End", "insert": "Insert",
 	"f23": "XF86TouchpadOff",
+}
+
+// Keysym is the xkb keysym name of the shortcut's key, as GNOME, the
+// shortcuts spec and wlroots compositors spell it.
+func (h Hotkey) Keysym() string {
+	switch key := h.Key; {
+	case gnomeKeys[key] != "":
+		return gnomeKeys[key]
+	case len(key) > 1 && key[0] == 'f' && key[1] >= '0' && key[1] <= '9':
+		return strings.ToUpper(key)
+	default:
+		return key
+	}
 }
 
 // GNOME translates ctrl+alt+space into GNOME's <Control><Alt>space.
@@ -166,13 +179,23 @@ func (h Hotkey) GNOME() string {
 			b.WriteString(m.name)
 		}
 	}
-	key := h.Key
-	switch {
-	case gnomeKeys[key] != "":
-		key = gnomeKeys[key]
-	case len(key) > 1 && key[0] == 'f' && key[1] >= '0' && key[1] <= '9':
-		key = strings.ToUpper(key)
+	b.WriteString(h.Keysym())
+	return b.String()
+}
+
+// XDG translates ctrl+alt+space into the XDG shortcuts-spec trigger
+// CTRL+ALT+space, the GlobalShortcuts portal's preferred_trigger.
+func (h Hotkey) XDG() string {
+	var b strings.Builder
+	for _, m := range []struct {
+		mod  Mod
+		name string
+	}{{ModCtrl, "CTRL"}, {ModAlt, "ALT"}, {ModShift, "SHIFT"}, {ModSuper, "LOGO"}} {
+		if h.Mods&m.mod != 0 {
+			b.WriteString(m.name)
+			b.WriteByte('+')
+		}
 	}
-	b.WriteString(key)
+	b.WriteString(h.Keysym())
 	return b.String()
 }
