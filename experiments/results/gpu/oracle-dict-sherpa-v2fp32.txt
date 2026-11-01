@@ -1,0 +1,7 @@
+# 2026-11-01T07:30:01-06:00 load 2.27 3.49 2.63
+# gpubench data/gpu/bin/gpubench-sherpa -engine sherpa -model data/gpu/models/sherpa-v2-fp32 -mode oracle -repeat 3 data/dictation-bench/dict/manifest.json
+engine=sherpa model=data/gpu/models/sherpa-v2-fp32 threads=4 load=2.11s rss-after-load=rss peak 2155MB now 2155MB (anon 2134MB, file 21MB)
+oracle n=24 plainWER=11.21% (240/2140) audio=1116.8s first=1.761s latency p50=2.289s p90=3.642s max=3.914s rtf=0.0528
+cpu: 744.7s total, 0.219 CPU-s per audio-s while decoding; rss peak 3394MB now 3394MB (anon 3082MB, file 312MB); gpu peak vram 0MB gtt 0MB
+# done, load 4.75 4.11 3.03
+# 1-minute load during the run: mean 4.0, max 5.0
