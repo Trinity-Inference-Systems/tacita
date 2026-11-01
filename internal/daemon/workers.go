@@ -66,15 +66,14 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bo
 	}
 	alternate := strings.TrimSpace(strings.Join(d.alternates, " "))
 	d.mu.Unlock()
+	// The live text stands in only when the final decode failed: when it
+	// heard no words, the live recognizer's text is a laugh or a cough
+	// rendered as filler ("嘿嘿").
 	joined := ""
 	if err != nil {
 		d.log.Printf("    final ASR failed (%v); live transcript fallback", err)
-	} else {
-		joined = strings.TrimSpace(d.stripPhrases(transcript.Text(toks), wake, true, submit))
-	}
-	if joined == "" {
 		joined, alternate = alternate, ""
-	} else {
+	} else if joined = strings.TrimSpace(d.stripPhrases(transcript.Text(toks), wake, true, submit)); joined != "" {
 		d.log.Printf("    final:    %q", joined)
 	}
 	result := joined

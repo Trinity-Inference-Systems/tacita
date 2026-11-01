@@ -39,9 +39,14 @@ type meetingItem struct {
 var models = os.ExpandEnv("$HOME/.local/share/dictatr/models")
 
 // tokensFor runs the production transcript stream over the meeting the way
-// the daemon does and caches the tokens next to the WAV.
-func tokensFor(m meetingItem, speed float64) []transcript.Token {
-	cache := strings.TrimSuffix(m.Wav, ".wav") + ".tokens.json"
+// the daemon does and caches the tokens next to the WAV, as
+// NAME[.tag].tokens.json, with their text in NAME[.tag].tokens.txt.
+func tokensFor(m meetingItem, speed float64, tag string, normalize bool) []transcript.Token {
+	base := strings.TrimSuffix(m.Wav, ".wav")
+	if tag != "" {
+		base += "." + tag
+	}
+	cache := base + ".tokens.json"
 	if data, err := os.ReadFile(cache); err == nil {
 		var toks []transcript.Token
 		if json.Unmarshal(data, &toks) == nil {
@@ -61,6 +66,9 @@ func tokensFor(m meetingItem, speed float64) []transcript.Token {
 	dec := func(s []float32) ([]transcript.Token, error) {
 		inflight.Add(1)
 		defer inflight.Add(-1)
+		if normalize {
+			s = audio.Normalized(s)
+		}
 		toks, err := rec.Recognize(s)
 		out := make([]transcript.Token, len(toks))
 		for i, t := range toks {
@@ -84,7 +92,7 @@ func tokensFor(m meetingItem, speed float64) []transcript.Token {
 		if speed > 0 {
 			return
 		}
-		time.Sleep(300 * time.Microsecond)
+		time.Sleep(2 * time.Millisecond) // under load the decode may not have started yet
 		for inflight.Load() > 0 {
 			time.Sleep(200 * time.Microsecond)
 		}
@@ -122,6 +130,7 @@ func tokensFor(m meetingItem, speed float64) []transcript.Token {
 	}
 	data, _ := json.Marshal(toks)
 	_ = os.WriteFile(cache, data, 0o644)
+	_ = os.WriteFile(base+".tokens.txt", []byte(transcript.Text(toks)), 0o644)
 	return toks
 }
 
@@ -336,6 +345,8 @@ func main() {
 	thresholds := flag.String("thresholds", "0", "comma-separated clustering thresholds (0 = the production diarizer)")
 	shift := flag.Float64("shift", 0.1, "segmentation window shift ratio")
 	old := flag.Bool("old", false, "also score the previous per-region pipeline and write both transcripts next to the WAV")
+	normalize := flag.Bool("normalize", false, "decode windows through audio.Normalized")
+	tag := flag.String("tag", "", "cache the transcript as NAME.TAG.tokens.json (\"\" = NAME.tokens.json)")
 	manifest := flag.String("manifest", "data/meeting-bench/meetings/manifest.json", "")
 	flag.Parse()
 	var items []meetingItem
@@ -354,7 +365,7 @@ func main() {
 		fmt.Sscanf(th, "%g", &t)
 		var sumDER, sumWSA float64
 		for _, m := range items {
-			toks := tokensFor(m, *speed)
+			toks := tokensFor(m, *speed, *tag, *normalize)
 			samples, _, err := audio.ReadWAV(m.Wav)
 			if err != nil {
 				panic(err)

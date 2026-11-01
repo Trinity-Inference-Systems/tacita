@@ -323,10 +323,12 @@ func blocks(n int, fill func([]float32)) []step {
 
 func silence(n int) []step { return blocks(n, nil) }
 
+// talk is speech louder than audio.Normalized's target, so the windows
+// holding it reach the recognizer unscaled with their block ids intact.
 func talk(n int) []step {
 	return blocks(n, func(b []float32) {
 		for i := range b {
-			b[i] = 0.3 * float32(1-2*(i%2))
+			b[i] = 0.75 * float32(1-2*(i%2))
 		}
 	})
 }
@@ -554,6 +556,24 @@ func TestShortTurnWithoutWordsIsDiscarded(t *testing.T) {
 		t.Fatalf("pasted %+v", got)
 	}
 	if !h.ov.has("clear") || h.ov.last() != "state:idle" {
+		t.Errorf("overlay %q", h.ov.events)
+	}
+}
+
+func TestLiveTextIsNotPastedWhenTheFinalDecodeHearsNoWords(t *testing.T) {
+	h := newHarness(t, nil)
+	h.vad.minSilence = 2
+	h.asr.final = "嘿嘿" // a laugh, as the live decoder renders it
+	h.run(silence(3), []step{h.send("push")}, talk(20), silence(3), []step{h.send("push")}, silence(2))
+
+	waitFor(t, "the session to end", func() bool { return h.ov.last() == "state:idle" })
+	if h.ref.count() == 0 {
+		t.Fatal("the final decoder never ran; the turn was discarded before the gate")
+	}
+	if got := h.ins.all(); len(got) != 0 {
+		t.Fatalf("pasted %+v", got)
+	}
+	if !h.ov.has("result:error:Didn't catch that") {
 		t.Errorf("overlay %q", h.ov.events)
 	}
 }

@@ -77,6 +77,7 @@ func oracle(dir, manifest, method, hotwords string, score float32, threads, limi
 		items = items[:limit]
 	}
 	rec := newRec(dir, threads, method, hotwords, score)
+	level := leveler()
 	var errs, words int
 	var total time.Duration
 	var secs float64
@@ -89,7 +90,8 @@ func oracle(dir, manifest, method, hotwords string, score float32, threads, limi
 		if err != nil {
 			panic(err)
 		}
-		r, dt := decode(rec, s)
+		applyGain(s)
+		r, dt := decode(rec, level(s))
 		total += dt
 		secs += float64(len(s)) / 16000
 		e := editDistance(norm(ref), norm(r.Text))

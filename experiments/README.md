@@ -107,3 +107,70 @@ Both models are the int8 sherpa-onnx exports dictatr installs, greedy decoding, 
 - **Scoring conventions:** AMI spells acronyms as letters ("T. V.", "L. C. D."). Unified writes "TV" and "LCD", which counts as errors, so its headset-meeting advantage is if anything understated.
 - **The earlier choices:** the earlier benchmark (`docs/HANDOFF.md`, 40 FLEURS clips) found v2 better on read speech (6.80% against 7.37%), as here. The switch to Unified (`e1daa14`) cited NVIDIA's model cards, whose 5.91% against 6.04% average rests mostly on headset AMI (10.14% against 11.16%). That claim reproduces, but neither source measured far-field meetings.
 - **Qwen3-ASR 1.7B**, the leaderboard's best open model (4.94% against v2's 5.45% over its nine public sets): on a FLEURS subset 3.96% against v2's 4.46% (interval −1.40, +0.38) and Unified's 5.12%; on an AMI headset subset 10.70% against Unified's 9.19% and v2's 11.36%. Through sherpa-onnx it decodes 0.43–0.87 s per second of audio, against 0.06–0.08 for either Parakeet, and returns no token times, which the incremental transcript and speaker labels need.
+
+### VAD threshold, silent captures and recognizer level (`results/vad`)
+
+The question was whether a Silero threshold of 0.4 (Hex's setting) catches more quiet speech than 0.5, and whether a capture with no speech can paste text.
+
+Data: `uv run --script experiments/eval/vad_bench.py` builds `data/vad-bench` after ESC-50 is unpacked there (`curl -L -o esc50.zip https://github.com/karolpiczak/ESC-50/archive/master.zip`, then unzip into `data/vad-bench/source`; CC BY-NC 3.0, never committed). It contains:
+
+- `att20` and `att30`: the 24 dictations 20 and 30 dB down, over a −80 dBFS pink floor. FLEURS levels vary widely, so peaks run from −20 to −66 dBFS.
+- `whisper` and `whisper20`: the same dictations whispered (the voice replaced by noise under the same LPC envelope), at the recorded level and 20 dB down.
+- `nonspeech`: 18 synthetic captures. Digital silence, FLEURS room tone at 0 and +30 dB, pink noise from −70 to −40 dBFS, typing with clicks peaking at −30 to −6 dBFS, breaths at −40 to −20 dBFS, mains hum and fan rumble.
+- `esc50`: 48 recorded ESC-50 clips, four from each of breathing, coughing, sneezing, laughing, snoring, typing, mouse clicks, sipping, knocking, a ticking clock, footsteps and clapping.
+- `single-att20`, `single-att30` and `single-click`: the 96 single utterances 20 and 30 dB down, and 20 dB down with one full-scale 2 ms click.
+
+Programs:
+
+- `THRESHOLD=t SPEED=0 asrlab -mode stream` uses a fresh detector per dictation and reports as `no-turn` the dictations in which the VAD commits no turn; the daemon cancels those, so they score as empty.
+- `asrlab -mode vad MANIFEST 0.5,0.4,...` lists what Silero flags at each threshold.
+- `GAIN=dB` and `NORM=prod|MODE:TARGET:CAP` on oracle and stream change the level of each decode window (`NORM=prod` is the daemon's `audio.Normalized`).
+- `evaldaemon -threshold t -gap 15` replays a manifest through the daemon with 15 s of quiet between items. Without that gap Silero is still adapted to the previous loud clip and hears almost nothing. For items with an empty reference it reports committed turns and anything pasted.
+- `evalmeeting -tag NAME -normalize` caches the meeting transcript under its own name, with its text for `eval/meeting_wer.py`.
+
+Threshold, `transcript.Stream` with `SPEED=0` (deterministic), WER over 2,140 words:
+
+| Set | 0.5 | 0.4 | 0.3 |
+| --- | --- | --- | --- |
+| 24 dictations | 9.58% | 9.86% | 9.77% |
+| −20 dB | 74.25% (8 without a turn) | 74.25% (8) | 74.21% (8) |
+| −30 dB | 75.00% (8) | 75.09% (8) | 75.09% (8) |
+| Whispered | 22.29% | 21.82% | 21.82% |
+| Whispered, −20 dB | 76.31% (8) | 76.36% (8) | 76.21% (8) |
+
+- **The threshold changes nothing that matters.** With a fresh state Silero flags about the same share of a −55 dBFS dictation's windows at 0.5, 0.4 and 0.3 (65%, 66%, 68%). It misses the eight quietest dictations of the −20 dB set (peaks −50 to −62 dBFS) at every threshold. What it does depend on is its recent past: right after 20 s of loud speech it flags 2% of the same dictation, and it needs 5–15 s of quiet to recover. The default stays 0.5.
+- **The recognizer was the limit.** One-pass Parakeet Unified loses most of the words of speech 20 dB down: 7.43% on the 96 singles becomes 71.7% at −20 dB, 75.2% at −30 dB and 79.3% at −40 dB.
+- **Daemon, real time** (`normal-*`, three thresholds in parallel under load 16–40, so latency is not comparable): 9.91%, 10.23% and 9.39% WER at 0.5, 0.4 and 0.3, and every dictation pasted.
+- **Silent captures through the daemon** (`nonspeech-*`, `esc50-*`, thresholds 0.5 to 0.2): the synthetic set commits no turn at any threshold. One recorded laugh pasted "嘿嘿" at every threshold: Parakeet heard nothing, and the live zh-en recognizer's text stood in. A second laugh pasted "Yeah." at 0.4 and 0.2. The daemon now uses the live text only when the final decode fails. With that change no capture pastes anything (`norm/daemon-*-prod`): the laugh ends in "Didn't catch that". On the quiet sets the old fallback never fired (`daemon-pregate-*`), so nothing was lost.
+
+Level normalization of each decode window (`norm/`): the window's 99.9th-percentile magnitude is raised to −3 dBFS, with at most +30 dB of gain and never any attenuation. Variants on the singles (`variants.txt`):
+
+- Peak normalization is pinned by a click (72.6% on `single-click`); the 99.9th percentile and the 95th percentile of 20 ms RMS are not (15.7% and 16.1%).
+- Caps of 30, 40 and 50 dB score within a point of each other. What still fails at −30 dB is below the room floor, so it is noise, not gain.
+- No setting produced a word on `nonspeech` or `esc50`.
+
+Before and after, scored with `eval/wer_normalized.py` (`scores.txt`; a positive difference favours normalization):
+
+| Speech | Set | Before | After | Difference, plain (95% interval) |
+| --- | --- | --- | --- | --- |
+| Dictation, production stream | 24 dictations | 9.21% | 5.65% | +3.55 (+1.14, +6.88) |
+| Whispered dictation, stream | 24 | 21.59% | 10.70% | +10.89 (+6.61, +15.51) |
+| Dictation 20 dB down, stream | 24 | 74.16% | 58.64% | +15.51 (+8.03, +24.00) |
+| Read sentences, one pass | 96 singles | 7.06% | 4.81% | +2.24 (+0.79, +3.93) |
+| Same, 20 dB down | 96 | 70.65% | 14.21% | +56.45 (+47.70, +64.76) |
+| Same, 20 dB down with a click | 96 | 72.48% | 15.28% | +57.20 (+48.34, +65.75) |
+| Meetings, headset microphones | AMI subset, 1,000 utterances | 10.45% | 10.58% | −0.12 (−0.66, +0.43); whisper normalization +0.29 (−0.23, +0.83) |
+| Podcasts and YouTube | GigaSpeech sample, 1,500 | 11.36% | 11.36% | +0.00 (−0.05, +0.06) |
+
+- **Meetings, one microphone for the room** (`evalmeeting -speed 0`, `meetings-*.txt`, `meeting_wer.py`): normalization lowers WER on all three meetings, from 41.3% to 40.7% on EN2002b, 34.8% to 33.0% on TS3003a and 32.3% to 31.9% on IS1009a. DER is unchanged (42.9%, 29.5%, 21.9%), as it should be: diarization reads the raw audio. Word speaker accuracy moves from 83.7% to 83.5% on average, falling on TS3003a and rising on IS1009a.
+- **Shipped:** `audio.Normalized` in the daemon's decode closure.
+
+Reproduce (from the repository root, binaries from `go build ./experiments/...`):
+
+```
+THRESHOLD=0.4 SPEED=0 /tmp/asrlab -mode stream -hyp stream.jsonl data/vad-bench/att20/manifest.json 0,0,0,0,0
+NORM=prod SPEED=0 /tmp/asrlab -mode stream -hyp prod.jsonl data/dictation-bench/dict/manifest.json 0,0,0,0,0
+NORM=prod /tmp/asrlab -mode oracle -count 0 -hyp ami.jsonl data/english-bench/compare/ami-sub.json
+/tmp/evaldaemon -speed 1 -gap 15 -threshold 0.5 -manifest data/vad-bench/esc50/manifest.json -out esc50.jsonl
+/tmp/evalmeeting -manifest data/meeting-bench/meetings/subset.json -n 3 -speed 0 -tag norm -normalize
+```

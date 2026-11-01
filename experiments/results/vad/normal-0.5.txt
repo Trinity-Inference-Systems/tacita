@@ -1,0 +1,26 @@
+dict-00.wav wer=  1.3% del=0 pasted=true latency=4.46s
+dict-01.wav wer= 11.2% del=0 pasted=true latency=3.76s
+dict-02.wav wer= 11.4% del=3 pasted=true latency=1.11s
+dict-03.wav wer=  5.5% del=2 pasted=true latency=5.99s
+dict-04.wav wer= 18.1% del=2 pasted=true latency=6.23s
+dict-05.wav wer=  2.7% del=1 pasted=true latency=6.56s
+dict-06.wav wer=  1.8% del=0 pasted=true latency=3.07s
+dict-07.wav wer=  1.4% del=0 pasted=true latency=5.55s
+dict-08.wav wer= 19.5% del=12 pasted=true latency=2.24s
+dict-09.wav wer= 11.0% del=3 pasted=true latency=1.11s
+dict-10.wav wer=  5.3% del=0 pasted=true latency=3.47s
+dict-11.wav wer=  2.9% del=0 pasted=true latency=3.14s
+dict-12.wav wer= 36.9% del=22 pasted=true latency=2.29s
+dict-13.wav wer= 13.0% del=1 pasted=true latency=2.91s
+dict-14.wav wer=  6.4% del=0 pasted=true latency=0.96s
+dict-15.wav wer= 11.8% del=2 pasted=true latency=1.05s
+dict-16.wav wer=  6.9% del=1 pasted=true latency=0.80s
+dict-17.wav wer= 13.2% del=2 pasted=true latency=8.36s
+dict-18.wav wer=  6.6% del=0 pasted=true latency=0.54s
+dict-19.wav wer= 11.2% del=4 pasted=true latency=0.62s
+dict-20.wav wer=  4.2% del=0 pasted=true latency=0.56s
+dict-21.wav wer= 23.1% del=13 pasted=true latency=3.28s
+dict-22.wav wer=  2.2% del=0 pasted=true latency=0.02s
+dict-23.wav wer=  7.5% del=1 pasted=true latency=1.36s
+TOTAL threshold=0.50 load=16.38 11.71 6.54..20.23 27.64 26.49 wall=20m7s
+SPEECH n=24 WER=9.91% (212/2140) deleted=69 nothing-pasted=0 latency p50=2.91s p90=6.23s max=8.36s

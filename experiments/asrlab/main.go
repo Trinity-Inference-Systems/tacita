@@ -81,7 +81,7 @@ func decode(rec *so.OfflineRecognizer, samples []float32) (*so.OfflineRecognizer
 
 func main() {
 	dir := flag.String("model", os.ExpandEnv("$HOME/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"), "")
-	mode := flag.String("mode", "probe", "mkdict | oracle | simulate | stream | probe | speed")
+	mode := flag.String("mode", "probe", "mkdict | oracle | simulate | stream | vad | probe | speed")
 	method := flag.String("method", "greedy_search", "")
 	hot := flag.String("hotwords", "", "hotwords file")
 	score := flag.Float64("score", 1.5, "")
@@ -115,6 +115,8 @@ func main() {
 			fmt.Sscanf(v, "%g", &speed)
 		}
 		streamEval(*dir, flag.Arg(0), speed, *count, o)
+	case "vad":
+		vadEval(flag.Arg(0), flag.Arg(1))
 	case "simulate":
 		var p simParams
 		if _, err := fmt.Sscanf(flag.Arg(1), "%g,%g,%g,%g,%g,%g,%g,%g", &p.minGap, &p.longPause, &p.maxWindow, &p.stableTail, &p.minSilence, &p.ctx, &p.gapAny, &p.minWindow); err != nil {

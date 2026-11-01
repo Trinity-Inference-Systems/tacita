@@ -40,11 +40,12 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 	vadModel := os.ExpandEnv("$HOME/.local/share/dictatr/models/silero_vad_v5.onnx")
 	var decoded atomic.Int64
 	var inflight atomic.Int32
+	level := leveler()
 	dec := func(s []float32) ([]transcript.Token, error) {
 		inflight.Add(1)
 		defer inflight.Add(-1)
 		decoded.Add(int64(len(s)))
-		toks, err := rec.Recognize(s)
+		toks, err := rec.Recognize(level(s))
 		out := make([]transcript.Token, len(toks))
 		for i, t := range toks {
 			out[i] = transcript.Token{Text: t.Text, Start: t.Start}
@@ -54,7 +55,11 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 		}
 		return out, err
 	}
-	var errs, words int
+	threshold := 0.5
+	if v := os.Getenv("THRESHOLD"); v != "" {
+		fmt.Sscanf(v, "%g", &threshold)
+	}
+	var errs, words, gated int
 	var audioSec float64
 	var lat []float64
 	for _, it := range items {
@@ -63,12 +68,15 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 			panic(err)
 		}
 		all = append(all, all[len(all)-4800:]...) // Stop 0.3 s later, in the room's own tone
-		cfg := so.VadModelConfig{SileroVad: so.SileroVadModelConfig{Model: vadModel, Threshold: 0.5,
+		cfg := so.VadModelConfig{SileroVad: so.SileroVadModelConfig{Model: vadModel, Threshold: float32(threshold),
 			MinSilenceDuration: 0.5, MinSpeechDuration: 0.25, WindowSize: 512, MaxSpeechDuration: 20},
 			SampleRate: 16000, NumThreads: 1, Provider: "cpu"}
 		vad := so.NewVoiceActivityDetector(&cfg, 30)
 		s := transcript.New(dec, opts)
 		quiet, long := 0, false
+		// turns counts what the daemon would commit: VAD segments of at
+		// least 0.5 s, and speech still open at Stop.
+		turns, open := 0, false
 		step := time.Duration(0)
 		if speed > 0 {
 			step = time.Duration(float64(100*time.Millisecond) / speed)
@@ -80,7 +88,7 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 			if speed > 0 {
 				return
 			}
-			time.Sleep(300 * time.Microsecond)
+			time.Sleep(2 * time.Millisecond) // under load the decode may not have started yet
 			for inflight.Load() > 0 {
 				time.Sleep(200 * time.Microsecond)
 			}
@@ -93,6 +101,7 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 				vad.AcceptWaveform(blk[i:min(i+512, len(blk))])
 			}
 			sp := vad.IsSpeech()
+			open = open || sp
 			s.Append(blk, sp)
 			settle()
 			if sp {
@@ -101,13 +110,18 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 				s.Pause(true)
 				long = true
 			}
-			popped := false
+			popped, ended := false, false
 			for !vad.IsEmpty() {
 				popped = popped || len(vad.Front().Samples) >= 8000
+				ended = true
 				vad.Pop()
 			}
 			if popped {
 				s.Pause(false)
+				turns++
+			}
+			if ended && !vad.IsSpeech() {
+				open = false
 			}
 			settle()
 		}
@@ -121,6 +135,14 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 		finalWin := float64(decoded.Load()-before) / 16000
 		so.DeleteVoiceActivityDetector(vad)
 		hyp := transcript.Text(toks)
+		if open {
+			turns++
+		}
+		if turns == 0 {
+			// The daemon cancels a session without a committed turn.
+			hyp = ""
+			gated++
+		}
 		writeHyp(it.Wav, it.Reference, hyp)
 		e := editDistance(norm(it.Reference), norm(hyp))
 		errs += e
@@ -136,8 +158,8 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 			lat[j], lat[j-1] = lat[j-1], lat[j]
 		}
 	}
-	fmt.Printf("stream %+v n=%d WER=%.2f%% (%d/%d) decoded/audio=%.2f finish p50=%.2fs p90=%.2fs max=%.2fs\n",
-		opts, len(items), 100*float64(errs)/float64(words), errs, words, float64(decoded.Load())/16000/audioSec,
+	fmt.Printf("stream %+v threshold=%.2f n=%d WER=%.2f%% (%d/%d) no-turn=%d decoded/audio=%.2f finish p50=%.2fs p90=%.2fs max=%.2fs\n",
+		opts, threshold, len(items), 100*float64(errs)/float64(words), errs, words, gated, float64(decoded.Load())/16000/audioSec,
 		lat[len(lat)/2], lat[len(lat)*9/10], lat[len(lat)-1])
 	_ = strings.TrimSpace
 }
