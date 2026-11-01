@@ -175,6 +175,7 @@ NORM=prod /tmp/asrlab -mode oracle -count 0 -hyp ami.jsonl data/english-bench/co
 /tmp/evaldaemon -speed 1 -gap 15 -threshold 0.5 -manifest data/vad-bench/esc50/manifest.json -out esc50.jsonl
 /tmp/evalmeeting -manifest data/meeting-bench/meetings/subset.json -n 3 -speed 0 -tag norm -normalize
 ```
+
 ## GPU path: transcribe.cpp (Vulkan) vs sherpa-onnx (CPU)
 
 Hex runs the same Parakeet models as GGUF files on transcribe.cpp (ggml) with Metal or Vulkan. This section measures that path against dictatr's sherpa-onnx int8 recognizers on one machine and the same audio, before any product change. Files are in `results/gpu`.
