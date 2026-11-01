@@ -164,6 +164,7 @@ Before and after, scored with `eval/wer_normalized.py` (`scores.txt`; a positive
 | Podcasts and YouTube | GigaSpeech sample, 1,500 | 11.36% | 11.36% | +0.00 (−0.05, +0.06) |
 
 - **Meetings, one microphone for the room** (`evalmeeting -speed 0`, `meetings-*.txt`, `meeting_wer.py`): normalization lowers WER on all three meetings, from 41.3% to 40.7% on EN2002b, 34.8% to 33.0% on TS3003a and 32.3% to 31.9% on IS1009a. DER is unchanged (42.9%, 29.5%, 21.9%), as it should be: diarization reads the raw audio. Word speaker accuracy moves from 83.7% to 83.5% on average, falling on TS3003a and rising on IS1009a.
+- **Stop to paste, real time** (`e2e/`, `evaldaemon -speed 1 -n 8`, the README's eight dictations, run one after the other at load 1–2.6): the daemon before this work (`887ff7c`) scored 6.51% WER with latency p50 0.02 s, p90 0.45 s; with normalization and the no-words gate (`66345b7`) 4.91% with p50 0.02 s, p90 0.44 s. Normalization adds no measurable latency.
 - **Shipped:** `audio.Normalized` in the daemon's decode closure.
 
 Reproduce (from the repository root, binaries from `go build ./experiments/...`):
