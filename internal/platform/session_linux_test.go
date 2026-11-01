@@ -42,6 +42,19 @@ func TestSessionEnvClearsMissingDisplayVarsAndQuotes(t *testing.T) {
 	}
 }
 
+func TestSessionEnvLeavesTheManagersCookieWhenTheCallerHasADisplayButNoCookie(t *testing.T) {
+	env := map[string]string{"WAYLAND_DISPLAY": "wayland-0", "DISPLAY": ":0"}
+	got := string(sessionEnv(func(k string) (string, bool) { v, ok := env[k]; return v, ok }))
+	if strings.Contains(got, "XAUTHORITY") {
+		t.Fatalf("XAUTHORITY written without a cookie to pass on:\n%s", got)
+	}
+	env["XAUTHORITY"] = "/run/user/1000/.mutter-Xwaylandauth.X"
+	got = string(sessionEnv(func(k string) (string, bool) { v, ok := env[k]; return v, ok }))
+	if !strings.Contains(got, `XAUTHORITY="/run/user/1000/.mutter-Xwaylandauth.X"`) {
+		t.Fatalf("caller's cookie not passed on:\n%s", got)
+	}
+}
+
 // runtimeDir lays out sockets as plain files, oldest first; live names the
 // ones a server answers on.
 func runtimeDir(t *testing.T, names []string, live ...string) (string, sessionFS) {

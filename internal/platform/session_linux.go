@@ -74,6 +74,15 @@ func sessionEnv(lookup func(string) (string, bool)) []byte {
 	}
 	for _, k := range sessionDisplayVars {
 		v, _ := usable(k)
+		if k == "XAUTHORITY" && v == "" {
+			// The cookie only authenticates DISPLAY. A caller with a display
+			// but no cookie (a shell that never inherited it) leaves the
+			// manager's value, which the desktop keeps current; clearing it
+			// would lock Dictatr out of XWayland.
+			if d, _ := usable("DISPLAY"); d != "" {
+				continue
+			}
+		}
 		fmt.Fprintf(&b, "%s=%s\n", k, envQuote(v))
 	}
 	for _, k := range sessionPreferenceVars {
