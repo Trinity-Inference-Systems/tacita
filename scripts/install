@@ -68,10 +68,7 @@ install_linux() {
     staging="$(mktemp -d "${TMPDIR:-/tmp}/dictatr-build.XXXXXX")"
     trap "rm -rf '$staging'" EXIT
     local version
-    version="2.0.0+$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-    if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
-        version="$version-dirty"
-    fi
+    version="$(scripts/version --stamp)"
     CGO_ENABLED=1 go build -trimpath \
         -ldflags "-s -w -X gitlab.com/integral-inference/dictatr/internal/version.Version=$version -extldflags '-Wl,-rpath,\$ORIGIN/lib'" \
         -o "$staging/dictatr" ./cmd/dictatr

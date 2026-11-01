@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Point the AUR package (packaging/aur/dictatr-bin: PKGBUILD and .SRCINFO)
+# and the Homebrew cask (packaging/homebrew/Casks/dictatr.rb) at a published
+# release: set the version and the SHA-256 of each download from the
+# release's SHA256SUMS. The cask is left alone when the release has no macOS
+# zip. Runs on Linux or macOS; needs curl unless given a local file.
+#
+# usage: scripts/update-packaging <version> [SHA256SUMS file or URL]
+#        (default: the SHA256SUMS published with the release)
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REGISTRY="https://gitlab.com/api/v4/projects/integral-inference%2Fdictatr/packages/generic/dictatr"
+AUR="$ROOT/packaging/aur/dictatr-bin"
+CASK="$ROOT/packaging/homebrew/Casks/dictatr.rb"
+
+[[ $# -ge 1 && $# -le 2 ]] || { printf 'usage: scripts/update-packaging <version> [SHA256SUMS file or URL]\n' >&2; exit 2; }
+version="${1#v}"
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf 'version must be MAJOR.MINOR.PATCH, not %q\n' "$1" >&2
+    exit 2
+fi
+from="${2:-$REGISTRY/$version/SHA256SUMS}"
+case "$from" in
+    http://* | https://*)
+        sums="$(curl -fsSL "$from")" || { printf 'cannot download %s: is the release published?\n' "$from" >&2; exit 1; }
+        ;;
+    *) sums="$(cat "$from")" ;;
+esac
+
+sum_of() {
+    local hash
+    hash="$(awk -v f="$1" '$2 == f || $2 == "*" f {print $1}' <<<"$sums")"
+    [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || return 1
+    printf '%s\n' "$hash"
+}
+
+# rewrite <file> <sed program>: in place, the same with GNU and BSD sed.
+rewrite() {
+    local tmp
+    tmp="$(mktemp)"
+    sed -e "$2" "$1" > "$tmp"
+    cat "$tmp" > "$1"
+    rm -f "$tmp"
+}
+
+program="s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=1/"
+for arch in x86_64 aarch64; do
+    file="dictatr-$version-linux-$arch.tar.gz"
+    hash="$(sum_of "$file")" || { printf 'no SHA-256 for %s in %s\n' "$file" "$from" >&2; exit 1; }
+    program="$program; s/^sha256sums_$arch=.*/sha256sums_$arch=('$hash')/"
+done
+rewrite "$AUR/PKGBUILD" "$program"
+
+# .SRCINFO in the layout of `makepkg --printsrcinfo`, from the PKGBUILD.
+(
+    cd "$AUR"
+    # shellcheck disable=SC1091
+    source ./PKGBUILD
+    sums=(ck md5 sha1 sha224 sha256 sha384 sha512 b2)
+    attr() {
+        local name="$1" v
+        declare -p "$name" >/dev/null 2>&1 || return 0
+        local -n ref="$name"
+        for v in "${ref[@]}"; do
+            [[ -n "$v" ]] && printf '\t%s = %s\n' "${name%_*}" "$v" | sed "s/^\t${name%_*} =/\t$name =/"
+        done
+    }
+    printf 'pkgbase = %s\n' "${pkgbase:-$pkgname}"
+    for name in pkgdesc pkgver pkgrel epoch url install changelog arch groups license \
+        checkdepends makedepends depends optdepends provides conflicts replaces noextract \
+        options backup source validpgpkeys "${sums[@]/%/sums}"; do
+        attr "$name"
+    done
+    for a in "${arch[@]}"; do
+        [[ "$a" == any ]] && continue
+        for name in source provides conflicts depends replaces optdepends makedepends \
+            checkdepends "${sums[@]/%/sums}"; do
+            attr "${name}_$a"
+        done
+    done
+    printf '\npkgname = %s\n' "$pkgname"
+) > "$AUR/.SRCINFO"
+printf 'Updated %s and .SRCINFO\n' "$AUR/PKGBUILD"
+
+file="dictatr-$version-macos-arm64.zip"
+if hash="$(sum_of "$file")"; then
+    rewrite "$CASK" "s/^  version \".*\"/  version \"$version\"/; s/^  sha256 .*/  sha256 \"$hash\"/"
+    printf 'Updated %s\n' "$CASK"
+else
+    printf 'No %s in the release: %s left unchanged\n' "$file" "$CASK" >&2
+fi

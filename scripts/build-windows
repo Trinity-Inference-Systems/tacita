@@ -10,7 +10,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/dist}"
-SHORT_VERSION="${SHORT_VERSION:-2.0.0}"
+SHORT_VERSION="$("$ROOT/scripts/version")"
 cd "$ROOT"
 
 CC="${CC:-x86_64-w64-mingw32-gcc}"
@@ -19,11 +19,7 @@ for tool in go "$CC" "$WINDRES" zip; do
     command -v "$tool" >/dev/null || { printf 'build-windows needs %s\n' "$tool" >&2; exit 2; }
 done
 
-commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
-    commit="$commit-dirty"
-fi
-version="$SHORT_VERSION+$commit"
+version="$(scripts/version --stamp)"
 IFS=. read -r major minor patch <<<"$SHORT_VERSION"
 name="dictatr-$SHORT_VERSION-windows-x64"
 stage="$OUT/$name"

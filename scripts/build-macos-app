@@ -2,14 +2,15 @@
 # Build "Dictatr.app": the dictatr binary, the speech runtime libraries it
 # links, the icon and Info.plist. Signs with the first Developer ID
 # Application identity in the keychain (override with CODESIGN_IDENTITY;
-# "-" signs ad hoc). Never launches the app.
+# "-" signs ad hoc). Also zips the app for release (Homebrew cask) as
+# dictatr-<version>-macos-<arch>.zip beside it. Never launches the app.
 #
 # usage: scripts/build-macos-app [output-dir]      (default: build/)
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/build}"
 APP="$OUT/Dictatr.app"
-SHORT_VERSION="${SHORT_VERSION:-2.0.0}"
+SHORT_VERSION="$("$ROOT/scripts/version")"
 cd "$ROOT"
 
 if [[ "$(uname -s)" != Darwin ]]; then
@@ -23,11 +24,7 @@ case "$(uname -m)" in
 esac
 
 build="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
-commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
-    commit="$commit-dirty"
-fi
-version="$SHORT_VERSION+$commit"
+version="$(scripts/version --stamp)"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
@@ -64,5 +61,8 @@ for lib in "$APP/Contents/Frameworks/"*.dylib; do
 done
 "${sign[@]}" --entitlements packaging/macos/entitlements.plist "$APP"
 codesign --verify --deep --strict "$APP"
-printf '%s\n' "$APP"
+zip="$OUT/dictatr-$SHORT_VERSION-macos-$(uname -m).zip"
+rm -f "$zip"
+ditto -c -k --keepParent "$APP" "$zip"
+printf '%s\n' "$APP" "$zip"
 printf 'version %s, signed by %s\n' "$version" "$( [[ "$identity" == "-" ]] && echo "ad hoc" || echo "$identity")"

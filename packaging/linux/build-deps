@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Install what scripts/build-linux needs in a Debian 12 (bookworm) image that
+# already has Go, such as golang:1.24-bookworm: GTK 3 headers for each target
+# architecture, a cross compiler for foreign ones, patchelf and nfpm. Run as
+# root; used by packaging/linux/Dockerfile and CI.
+#
+# usage: packaging/linux/build-deps <x86_64|aarch64>...
+set -euo pipefail
+NFPM_VERSION=2.48.0
+declare -A NFPM_SHA256=(
+    [amd64]=6d7f9a28b2f397934403950fcbba83f598b08d02edbe79a0815b3b4897341750
+    [arm64]=a9a75213763783b7669719e505474c748c5ad7dc66591a195619deb50f85c2f4
+)
+[[ $# -gt 0 ]] || { printf 'usage: build-deps <x86_64|aarch64>...\n' >&2; exit 2; }
+
+native="$(dpkg --print-architecture)"
+pkgs=(binutils ca-certificates curl patchelf pkg-config)
+for arch in "$@"; do
+    case "$arch" in
+        x86_64) deb=amd64 gnu=x86_64-linux-gnu ;;
+        aarch64) deb=arm64 gnu=aarch64-linux-gnu ;;
+        *) printf 'unsupported architecture %s\n' "$arch" >&2; exit 2 ;;
+    esac
+    if [[ "$deb" == "$native" ]]; then
+        pkgs+=(gcc libgtk-3-dev)
+    else
+        dpkg --add-architecture "$deb"
+        pkgs+=("gcc-$gnu" "libgtk-3-dev:$deb")
+    fi
+done
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y --no-install-recommends "${pkgs[@]}"
+rm -rf /var/lib/apt/lists/*
+
+# The release binary: nfpm's own module needs a newer Go than the builder.
+case "$native" in
+    amd64) asset=nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz ;;
+    arm64) asset=nfpm_${NFPM_VERSION}_Linux_arm64.tar.gz ;;
+    *) printf 'no nfpm build for %s\n' "$native" >&2; exit 2 ;;
+esac
+tmp="$(mktemp -d)"
+curl -fsSLo "$tmp/$asset" "https://github.com/goreleaser/nfpm/releases/download/v$NFPM_VERSION/$asset"
+printf '%s  %s\n' "${NFPM_SHA256[$native]}" "$tmp/$asset" | sha256sum -c --quiet
+tar -xzf "$tmp/$asset" -C /usr/local/bin nfpm
+rm -rf "$tmp"
+nfpm --version >/dev/null
