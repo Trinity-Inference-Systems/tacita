@@ -1,9 +1,11 @@
 // Command evaldaemon replays synthetic dictations through the real daemon
-// and engines (manual start/stop, no paste) and reports WER and latency
-// (see experiments/README.md).
+// and engines (manual start/stop, no paste) and reports WER, words dropped,
+// latency and, for items without a reference, any session or text the
+// daemon produced (see experiments/README.md).
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"flag"
@@ -14,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -26,16 +29,25 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/recovery"
 )
 
-type nopOverlay struct{}
+// event is what the harness observes of a session's end: a paste, an
+// overlay result message, or the session closing.
+type event struct {
+	kind, text string
+	at         time.Time
+}
 
-func (nopOverlay) State(string)                   {}
-func (nopOverlay) SessionOpen(string)             {}
-func (nopOverlay) SessionClose()                  {}
-func (nopOverlay) Show(string, string)            {}
-func (nopOverlay) Processing(string)              {}
-func (nopOverlay) Preview(string)                 {}
-func (nopOverlay) Level(float64)                  {}
-func (nopOverlay) Result(daemon.Result)           {}
+type nopOverlay struct{ ch chan event }
+
+func (nopOverlay) State(string)        {}
+func (nopOverlay) SessionOpen(string)  {}
+func (o nopOverlay) SessionClose()     { o.ch <- event{"close", "", time.Now()} }
+func (nopOverlay) Show(string, string) {}
+func (nopOverlay) Processing(string)   {}
+func (nopOverlay) Preview(string)      {}
+func (nopOverlay) Level(float64)       {}
+func (o nopOverlay) Result(r daemon.Result) {
+	o.ch <- event{"result", r.Text, time.Now()}
+}
 func (nopOverlay) Ready(bool)                     {}
 func (nopOverlay) Clear()                         {}
 func (nopOverlay) Play(string)                    {}
@@ -44,20 +56,42 @@ func (nopOverlay) Chord(string) string            { return "ctrl+v" }
 func (nopOverlay) PasteBlocked() (string, string) { return "", "" }
 func (nopOverlay) PasteHint() string              { return "Ctrl+V" }
 
-type pasted struct {
-	text string
-	at   time.Time
-}
-
-type inserter struct{ ch chan pasted }
+type inserter struct{ ch chan event }
 
 func (i inserter) Dictate(text string, _ insert.Request) insert.Result {
-	i.ch <- pasted{text, time.Now()}
+	i.ch <- event{"paste", text, time.Now()}
 	return insert.Result{OK: true, Executed: true}
 }
 func (i inserter) CopyOnly(text string) insert.Result {
-	i.ch <- pasted{text, time.Now()}
+	i.ch <- event{"paste", text, time.Now()}
 	return insert.Result{OK: true}
+}
+
+// turnLog counts the daemon's committed and discarded turns per dictation.
+type turnLog struct {
+	w                io.Writer
+	mu               sync.Mutex
+	turns, discarded int
+}
+
+func (t *turnLog) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	if bytes.Contains(p, []byte("turn capture=")) {
+		t.turns++
+	}
+	if bytes.Contains(p, []byte("turn without words")) {
+		t.discarded++
+	}
+	t.mu.Unlock()
+	return t.w.Write(p)
+}
+
+func (t *turnLog) take() (turns, discarded int) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	turns, discarded = t.turns, t.discarded
+	t.turns, t.discarded = 0, 0
+	return
 }
 
 type dictation struct {
@@ -115,24 +149,48 @@ func norm(s string) []string {
 	return out
 }
 
-func editDistance(a, b []string) int {
-	prev := make([]int, len(b)+1)
-	cur := make([]int, len(b)+1)
+// align returns the substitutions, deletions and insertions turning ref
+// into hyp at minimum edit distance.
+func align(ref, hyp []string) (sub, del, ins int) {
+	type cell struct{ cost, sub, del, ins int }
+	prev := make([]cell, len(hyp)+1)
+	cur := make([]cell, len(hyp)+1)
 	for j := range prev {
-		prev[j] = j
+		prev[j] = cell{cost: j, ins: j}
 	}
-	for i := 1; i <= len(a); i++ {
-		cur[0] = i
-		for j := 1; j <= len(b); j++ {
-			c := 1
-			if a[i-1] == b[j-1] {
-				c = 0
+	for i := 1; i <= len(ref); i++ {
+		cur[0] = cell{cost: i, del: i}
+		for j := 1; j <= len(hyp); j++ {
+			best := prev[j-1]
+			if ref[i-1] != hyp[j-1] {
+				best.cost++
+				best.sub++
 			}
-			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+c)
+			if d := prev[j]; d.cost+1 < best.cost {
+				best = d
+				best.cost++
+				best.del++
+			}
+			if n := cur[j-1]; n.cost+1 < best.cost {
+				best = n
+				best.cost++
+				best.ins++
+			}
+			cur[j] = best
 		}
 		prev, cur = cur, prev
 	}
-	return prev[len(b)]
+	c := prev[len(hyp)]
+	return c.sub, c.del, c.ins
+}
+
+func loadavg() string {
+	b, _ := os.ReadFile("/proc/loadavg")
+	f := strings.Fields(string(b))
+	if len(f) < 3 {
+		return "?"
+	}
+	return strings.Join(f[:3], " ")
 }
 
 func main() {
@@ -141,8 +199,10 @@ func main() {
 	speed := flag.Float64("speed", 0, "pace dictation audio at this multiple of real time (0 = unpaced)")
 	limit := flag.Int("n", 0, "dictations (0 = all)")
 	tail := flag.Float64("tail", 0.3, "seconds between the end of the audio and Stop")
+	gap := flag.Float64("gap", 1, "seconds of digital silence between dictations (unpaced); Silero takes several seconds of quiet to forget a loud sound")
 	out := flag.String("out", "", "write per-dictation JSON lines here")
 	logPath := flag.String("log", "/tmp/evaldaemon.log", "")
+	threshold := flag.Float64("threshold", 0, "vad.threshold (0 = the default)")
 	flag.Parse()
 
 	tmp, err := os.MkdirTemp("", "evaldaemon-")
@@ -173,6 +233,9 @@ func main() {
 	cfg.Meeting.SegmentationModel = abs(cfg.Meeting.SegmentationModel)
 	cfg.Meeting.EmbeddingModel = abs(cfg.Meeting.EmbeddingModel)
 	cfg.KWS.Enabled = false
+	if *threshold > 0 {
+		cfg.VAD.Threshold = *threshold
+	}
 	cfg.Dictation.KeepHistory = false
 	if v := os.Getenv("EVAL_VOCAB"); v != "" {
 		cfg.Polish.CustomWords = v
@@ -183,12 +246,15 @@ func main() {
 		panic(err)
 	}
 	defer logf.Close()
-	logger := log.New(logf, "", log.Lmicroseconds)
+	turns := &turnLog{w: logf}
+	logger := log.New(turns, "", log.Lmicroseconds)
 	rec, err := recovery.Open(filepath.Join(tmp, "recovery"), time.Hour)
 	if err != nil {
 		panic(err)
 	}
-	ins := inserter{ch: make(chan pasted, 4)}
+	events := make(chan event, 16)
+	ins := inserter{ch: events}
+	ui := nopOverlay{ch: events}
 	src := &source{hooks: map[int]func(){}, paced: map[int]bool{}, speed: *speed}
 	var d *daemon.Daemon
 	type result struct {
@@ -196,8 +262,15 @@ func main() {
 		Ref     string  `json:"ref"`
 		Hyp     string  `json:"hyp"`
 		Errors  int     `json:"errors"`
+		Sub     int     `json:"sub"`
+		Del     int     `json:"del"`
+		Ins     int     `json:"ins"`
 		Words   int     `json:"words"`
-		Latency float64 `json:"latency"`
+		Pasted  bool    `json:"pasted"`
+		Message string  `json:"message,omitempty"` // overlay result after Stop, e.g. "Didn't catch that"
+		Turns   int     `json:"turns"`             // turns the VAD committed
+		Dropped int     `json:"dropped"`           // of those, short turns discarded without words
+		Latency float64 `json:"latency"`           // Stop to paste
 		Seconds float64 `json:"seconds"`
 	}
 	var results []result
@@ -207,7 +280,8 @@ func main() {
 			src.blocks = append(src.blocks, make([]float32, 1600))
 		}
 	}
-	silence(10)
+	gapBlocks := int(math.Round(*gap * 10))
+	silence(gapBlocks)
 	for _, dc := range dicts {
 		samples, _, err := audio.ReadWAV(dc.Wav)
 		if err != nil {
@@ -220,7 +294,11 @@ func main() {
 		for range 6 {
 			src.blocks = append(src.blocks, append([]float32(nil), lead...))
 		}
-		src.hooks[len(src.blocks)] = func() { logger.Printf("=== %s", dc.Wav); d.Send("push") }
+		src.hooks[len(src.blocks)] = func() {
+			logger.Printf("=== %s", dc.Wav)
+			turns.take()
+			d.Send("push")
+		}
 		for i := 0; i < len(samples); i += 1600 {
 			b := make([]float32, 1600)
 			copy(b, samples[i:min(i+1600, len(samples))])
@@ -237,46 +315,85 @@ func main() {
 		}
 		silence(1)
 		src.hooks[len(src.blocks)] = func() {
-			var p pasted
-			select {
-			case p = <-ins.ch:
-			case <-time.After(120 * time.Second):
-				p = pasted{text: "<TIMEOUT>", at: time.Now()}
+			r := result{Wav: dc.Wav, Ref: dc.Reference, Seconds: dc.Seconds}
+			timeout := time.After(120 * time.Second)
+		wait:
+			for {
+				select {
+				case ev := <-events:
+					switch {
+					case ev.at.Before(stopAt):
+					case ev.kind == "paste":
+						r.Hyp, r.Pasted, r.Latency = ev.text, true, ev.at.Sub(stopAt).Seconds()
+					case ev.kind == "result":
+						r.Message = ev.text
+					case ev.kind == "close":
+						break wait
+					}
+				case <-timeout:
+					r.Hyp = "<TIMEOUT>"
+					break wait
+				}
 			}
-			ref, hyp := norm(dc.Reference), norm(p.text)
-			r := result{Wav: dc.Wav, Ref: dc.Reference, Hyp: p.text, Errors: editDistance(ref, hyp),
-				Words: len(ref), Latency: p.at.Sub(stopAt).Seconds(), Seconds: dc.Seconds}
+			r.Turns, r.Dropped = turns.take()
+			ref, hyp := norm(dc.Reference), norm(r.Hyp)
+			r.Sub, r.Del, r.Ins = align(ref, hyp)
+			r.Errors, r.Words = r.Sub+r.Del+r.Ins, len(ref)
 			results = append(results, r)
-			fmt.Printf("%s wer=%5.1f%% latency=%.2fs\n", filepath.Base(dc.Wav), 100*float64(r.Errors)/float64(r.Words), r.Latency)
+			if r.Words > 0 {
+				fmt.Printf("%s wer=%5.1f%% del=%d pasted=%v latency=%.2fs\n", filepath.Base(dc.Wav),
+					100*float64(r.Errors)/float64(r.Words), r.Del, r.Pasted, r.Latency)
+			} else {
+				fmt.Printf("%s turns=%d dropped=%d pasted=%q message=%q\n", filepath.Base(dc.Wav), r.Turns, r.Dropped, r.Hyp, r.Message)
+			}
 			time.Sleep(200 * time.Millisecond)
 		}
-		silence(10)
+		silence(gapBlocks)
 	}
-	d = daemon.New(daemon.Options{Config: cfg, Overlay: nopOverlay{}, Cues: nopOverlay{}, Focus: nopOverlay{},
+	d = daemon.New(daemon.Options{Config: cfg, Overlay: ui, Cues: ui, Focus: ui,
 		Inserter: ins, Recovery: rec, History: &history.Log{Path: filepath.Join(tmp, "h.jsonl")}, Log: logger,
 		BuildEngines: daemon.BuildEngines, PersistentSource: true,
 		OpenSource: func(*config.Config) (audio.Source, error) { return src, nil }})
-	t0 := time.Now()
+	t0, load0 := time.Now(), loadavg()
 	if err := d.Run(context.Background()); err != nil {
 		panic(err)
 	}
 	d.Close()
-	var errs, words int
+	var errs, words, del, missed, speech, falseSessions, pastedSilence, ghostWords int
 	var lat []float64
 	for _, r := range results {
+		if r.Words == 0 {
+			if r.Turns > r.Dropped {
+				falseSessions++
+			}
+			if r.Pasted {
+				pastedSilence++
+				ghostWords += r.Ins
+			}
+			continue
+		}
+		speech++
 		errs += r.Errors
 		words += r.Words
+		del += r.Del
+		if !r.Pasted {
+			missed++
+			continue
+		}
 		lat = append(lat, r.Latency)
 	}
-	for i := range lat {
-		for j := i; j > 0 && lat[j] < lat[j-1]; j-- {
-			lat[j], lat[j-1] = lat[j-1], lat[j]
+	slices.Sort(lat)
+	fmt.Printf("TOTAL threshold=%.2f load=%s..%s wall=%v\n", cfg.VAD.Threshold, load0, loadavg(), time.Since(t0).Round(time.Second))
+	if speech > 0 {
+		fmt.Printf("SPEECH n=%d WER=%.2f%% (%d/%d) deleted=%d nothing-pasted=%d", speech,
+			100*float64(errs)/float64(words), errs, words, del, missed)
+		if len(lat) > 0 {
+			fmt.Printf(" latency p50=%.2fs p90=%.2fs max=%.2fs", lat[len(lat)/2], lat[len(lat)*9/10], lat[len(lat)-1])
 		}
+		fmt.Println()
 	}
-	if len(lat) > 0 {
-		fmt.Printf("TOTAL n=%d WER=%.2f%% (%d/%d) latency p50=%.2fs p90=%.2fs max=%.2fs wall=%v\n", len(results),
-			100*float64(errs)/float64(words), errs, words, lat[len(lat)/2], lat[len(lat)*9/10], lat[len(lat)-1],
-			time.Since(t0).Round(time.Second))
+	if n := len(results) - speech; n > 0 {
+		fmt.Printf("NONSPEECH n=%d sessions-with-turns=%d pasted=%d words=%d\n", n, falseSessions, pastedSilence, ghostWords)
 	}
 	if *out != "" {
 		f, err := os.Create(*out)

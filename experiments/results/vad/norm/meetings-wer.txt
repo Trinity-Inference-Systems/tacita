@@ -1,0 +1,6 @@
+data/meeting-bench/meetings/EN2002b.Array1-01.raw.tokens.txt: WER 41.3% (2506/6074), hyp words 4207
+data/meeting-bench/meetings/EN2002b.Array1-01.norm.tokens.txt: WER 40.7% (2473/6074), hyp words 4221
+data/meeting-bench/meetings/TS3003a.Array1-01.raw.tokens.txt: WER 34.8% (883/2534), hyp words 1839
+data/meeting-bench/meetings/TS3003a.Array1-01.norm.tokens.txt: WER 33.0% (835/2534), hyp words 1910
+data/meeting-bench/meetings/IS1009a.Array1-01.raw.tokens.txt: WER 32.3% (651/2018), hyp words 1533
+data/meeting-bench/meetings/IS1009a.Array1-01.norm.tokens.txt: WER 31.9% (644/2018), hyp words 1550
