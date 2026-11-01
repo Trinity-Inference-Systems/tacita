@@ -319,10 +319,12 @@ func blocks(n int, fill func([]float32)) []step {
 
 func silence(n int) []step { return blocks(n, nil) }
 
+// talk is speech louder than audio.Normalized's target, so the windows
+// holding it reach the recognizer unscaled with their block ids intact.
 func talk(n int) []step {
 	return blocks(n, func(b []float32) {
 		for i := range b {
-			b[i] = 0.3 * float32(1-2*(i%2))
+			b[i] = 0.75 * float32(1-2*(i%2))
 		}
 	})
 }

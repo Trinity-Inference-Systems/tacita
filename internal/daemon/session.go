@@ -117,7 +117,7 @@ const longPause = 1.5
 func (d *Daemon) startTranscript(token int64, mode string, wake bool) {
 	refiner := d.engines.Refiner
 	decode := func(samples []float32) ([]transcript.Token, error) {
-		toks, err := refiner.Recognize(samples)
+		toks, err := refiner.Recognize(audio.Normalized(samples))
 		out := make([]transcript.Token, len(toks))
 		for i, t := range toks {
 			out[i] = transcript.Token{Text: t.Text, Start: t.Start}
