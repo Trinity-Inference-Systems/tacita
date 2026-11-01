@@ -71,9 +71,10 @@ type Options struct {
 }
 
 type command struct {
-	name string
-	cfg  *config.Config
-	done chan struct{}
+	name  string
+	cfg   *config.Config
+	done  chan struct{}
+	print *PrintRequest // set by Print
 }
 
 // Daemon is safe to control from any goroutine via Send/Reconfigure.
@@ -100,6 +101,7 @@ type Daemon struct {
 	sessionT0     time.Time
 	sessionWarned bool
 	smode         string // this session's mode: dictation | meeting | collaborative
+	raw           bool   // started by "raw": no snippets, cleanup or polish
 	ptt           bool   // started by "ptt"; "ptt_stop" finishes it
 	recBuf        [][]float32
 	recordDone    bool
@@ -122,6 +124,9 @@ type Daemon struct {
 	processingPath string
 	sessionMode    string
 	startedAt      time.Time
+	printReq       *PrintRequest // the caller waiting for this session's result
+	printToken     int64
+	lastText       string // the last text delivered this run (paste_last)
 
 	jobs   *queue[func()]
 	pastes *queue[*pasteItem]
@@ -154,8 +159,9 @@ func (d *Daemon) setConfig(c *config.Config) {
 	d.polish = &llm.Client{Endpoint: c.LLM.Endpoint, Model: c.LLM.Model, APIKeyEnv: c.LLM.APIKeyEnv}
 }
 
-// Send queues a control command: push, toggle, cancel, ptt, ptt_stop,
-// identify, quit. It never blocks the caller.
+// Send queues a control command: push, dictate, meeting, collaborative,
+// raw, start, stop, toggle, cancel, ptt, ptt_stop, paste_last, identify,
+// quit. It never blocks the caller.
 func (d *Daemon) Send(name string) {
 	select {
 	case d.ctl <- command{name: name}:
@@ -450,6 +456,9 @@ func (d *Daemon) drainControl() {
 
 func (d *Daemon) handle(c command) {
 	defer func() {
+		if c.print != nil {
+			close(c.print.result) // the command finished no session
+		}
 		d.applyPending()
 		if c.done != nil {
 			close(c.done)
@@ -487,6 +496,14 @@ func (d *Daemon) handle(c command) {
 		d.log.Printf("dictatr %s", map[bool]string{true: "on", false: "off"}[enabled])
 		d.notify()
 		return
+	case "paste_last":
+		// Pasting while a session is open would land in the middle of it.
+		if d.getState() != Idle {
+			d.opts.Overlay.Show("Finish the current session first", "warn")
+			return
+		}
+		d.pastes.put(&pasteItem{again: true})
+		return
 	}
 	d.mu.Lock()
 	enabled := d.enabled
@@ -496,28 +513,48 @@ func (d *Daemon) handle(c command) {
 	}
 	if d.engines == nil {
 		switch c.name {
-		case "push", "ptt", "dictate", "meeting", "collaborative":
+		case "push", "ptt", "dictate", "meeting", "collaborative", "raw", "start":
 			d.opts.Overlay.Result(Result{Text: "Finish setup in Settings", Style: "warn", AutoClose: 3, ShowText: true})
 		}
 		return
 	}
 	state := d.getState()
+	// finish closes the open session; a printing command takes its result.
+	finish := func() {
+		if c.print != nil {
+			d.attachPrint(c.print)
+			c.print = nil
+		}
+		d.finishCapture(false)
+	}
 	switch c.name {
-	case "push", "dictate", "meeting", "collaborative":
+	case "push", "dictate", "meeting", "collaborative", "raw":
 		// push uses the default mode; the others pick the session's mode.
 		// While recording, any of them finishes the session.
 		mode := d.cfg().Meeting.Mode
 		if c.name != "push" {
-			mode = map[string]string{"dictate": config.ModeDictation, "meeting": config.ModeMeeting,
-				"collaborative": config.ModeCollaborative}[c.name]
+			mode = map[string]string{"dictate": config.ModeDictation, "raw": config.ModeDictation,
+				"meeting": config.ModeMeeting, "collaborative": config.ModeCollaborative}[c.name]
 		}
 		switch state {
 		case Idle:
 			if d.ensureSource() {
 				d.wake("", mode)
+				if c.name == "raw" {
+					d.raw = true
+					d.opts.Overlay.Show("Raw dictation", "info")
+				}
 			}
 		case Listening:
-			d.finishCapture(false)
+			finish()
+		}
+	case "start":
+		if state == Idle && d.ensureSource() {
+			d.wake("", d.cfg().Meeting.Mode)
+		}
+	case "stop":
+		if state == Listening {
+			finish()
 		}
 	case "ptt":
 		if state == Idle && d.ensureSource() {
@@ -525,8 +562,8 @@ func (d *Daemon) handle(c command) {
 			d.ptt = true
 		}
 	case "ptt_stop":
-		if d.ptt && (state == Listening || state == Parsing) {
-			d.finishCapture(false)
+		if d.ptt && state == Listening {
+			finish()
 		}
 	case "cancel":
 		if state == Listening || state == Parsing {

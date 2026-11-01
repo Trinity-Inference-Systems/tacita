@@ -2,14 +2,18 @@ package daemon
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -852,5 +856,206 @@ func TestCollaborativeCancelDiscardsRecording(t *testing.T) {
 	}
 	if wavs, _ := filepath.Glob(filepath.Join(paths.MeetingsDir(), "*.wav")); len(wavs) != 0 {
 		t.Fatalf("cancelled recording kept: %v", wavs)
+	}
+}
+
+// ---- printing, raw dictation and paste last -------------------------------------
+
+// printed finishes the session with a printing command from the capture
+// goroutine; the caller waits elsewhere and reports delivered.
+func (h *harness) printed(cmd string, delivered bool, out *Printed, finished *bool, done chan struct{}) step {
+	return hook(func() {
+		r := h.d.Print(cmd)
+		go func() {
+			*out, *finished = r.Wait(5 * time.Second)
+			r.Delivered(delivered)
+			close(done)
+		}()
+	})
+}
+
+func TestPrintReturnsTheTextInsteadOfPastingAndRecordsHistory(t *testing.T) {
+	h := newHarness(t, nil)
+	h.ref.texts = []string{"Ship the report."}
+	var res Printed
+	var finished bool
+	done := make(chan struct{})
+	h.run(silence(3), []step{h.send("push")}, talk(8), silence(4), []step{h.printed("stop", true, &res, &finished, done)}, silence(2))
+	<-done
+
+	if !finished || res.Err != nil || res.Text != "Ship the report." {
+		t.Fatalf("printed %+v finished=%v", res, finished)
+	}
+	if got := h.ins.all(); len(got) != 0 {
+		t.Fatalf("printed session was also pasted: %+v", got)
+	}
+	if hist := h.historyTexts(); len(hist) != 1 || hist[0] != "Ship the report." {
+		t.Errorf("history %q", hist)
+	}
+	if left := h.recovery(); len(left) != 0 {
+		t.Errorf("recovery after delivery %+v", left)
+	}
+}
+
+func TestPrintToAVanishedCallerKeepsTheTextRecoverable(t *testing.T) {
+	h := newHarness(t, nil)
+	h.ref.texts = []string{"Ship the report."}
+	var res Printed
+	var finished bool
+	done := make(chan struct{})
+	h.run(silence(3), []step{h.send("push")}, talk(8), silence(4), []step{h.printed("stop", false, &res, &finished, done)}, silence(2))
+	<-done
+
+	left := h.recovery()
+	if len(left) != 1 || left[0].Kind != "failed" || left[0].Text != "Ship the report." {
+		t.Fatalf("recovery %+v", left)
+	}
+	if hist := h.historyTexts(); len(hist) != 0 {
+		t.Errorf("undelivered text in history %q", hist)
+	}
+	if got := h.ins.all(); len(got) != 0 {
+		t.Fatalf("pasted %+v", got)
+	}
+}
+
+func TestPrintThatFinishesNoSessionReturnsNothing(t *testing.T) {
+	h := newHarness(t, nil)
+	var idle, start Printed
+	var idleDone, startDone bool
+	d1, d2 := make(chan struct{}), make(chan struct{})
+	h.run(silence(3), []step{h.printed("stop", true, &idle, &idleDone, d1)}, silence(2),
+		[]step{h.printed("start", true, &start, &startDone, d2)}, silence(2),
+		[]step{hook(func() { <-d2 }), h.send("cancel")}, silence(2))
+	<-d1
+
+	if idleDone || idle != (Printed{}) {
+		t.Errorf("stop while idle: %+v finished=%v", idle, idleDone)
+	}
+	if startDone || start != (Printed{}) || !h.ov.has("open:dictation") {
+		t.Errorf("start: %+v finished=%v overlay %q", start, startDone, h.ov.events)
+	}
+}
+
+func TestPrintReportsSilenceAndCancellation(t *testing.T) {
+	h := newHarness(t, nil)
+	var res Printed
+	var finished bool
+	done := make(chan struct{})
+	h.run(silence(3), []step{h.send("push")}, silence(5), []step{h.printed("stop", true, &res, &finished, done)}, silence(2))
+	<-done
+	if !finished || !errors.Is(res.Err, ErrNothingHeard) {
+		t.Errorf("silent session printed %+v finished=%v", res, finished)
+	}
+
+	h = newHarness(t, nil)
+	h.ref.texts = []string{"late words"}
+	h.ref.gate = make(chan struct{})
+	done = make(chan struct{})
+	h.run(silence(3), []step{h.send("push")}, talk(8), silence(4), []step{h.printed("stop", true, &res, &finished, done)},
+		silence(1), []step{h.send("cancel")}, silence(1), []step{hook(func() { <-done; close(h.ref.gate) })}, silence(2))
+	if !finished || !errors.Is(res.Err, ErrCancelled) {
+		t.Errorf("cancelled session printed %+v finished=%v", res, finished)
+	}
+	if got := h.ins.all(); len(got) != 0 {
+		t.Fatalf("pasted %+v", got)
+	}
+}
+
+// polishServer answers every chat completion with reply and counts calls.
+func polishServer(t *testing.T, reply string) (*httptest.Server, *atomic.Int32) {
+	calls := &atomic.Int32{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		fmt.Fprintf(w, `{"choices":[{"message":{"content":%q}}]}`, reply)
+	}))
+	t.Cleanup(srv.Close)
+	return srv, calls
+}
+
+func TestRawDictationSkipsCleanupAndPolishButStripsTheEndPhrase(t *testing.T) {
+	for _, c := range []struct {
+		cmd, want, mode string
+		polished        int32
+	}{
+		{"push", "HexT, first.", "dictation", 1},
+		{"raw", "um hextee first", "raw", 0},
+	} {
+		srv, calls := polishServer(t, "HexT, first.")
+		h := newHarness(t, func(cfg *config.Config) {
+			cfg.KWS.Enabled = true
+			cfg.Polish.Enabled = true
+			cfg.LLM.Endpoint, cfg.LLM.Model = srv.URL, "test"
+		})
+		if err := os.MkdirAll(paths.ConfigDir(), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(h.cfg.VocabularyPath(), []byte(`{"hextee": "HexT"}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		h.ref.texts = []string{"um hextee first. Voice send."}
+		h.run(silence(3), []step{h.send(c.cmd)}, talk(8), []step{marker(sendMark)}, silence(3))
+
+		got := h.ins.all()
+		if len(got) != 1 || got[0].text != c.want || got[0].submit != insert.SubmitEnter {
+			t.Fatalf("%s pastes %+v", c.cmd, got)
+		}
+		if n := calls.Load(); n != c.polished {
+			t.Errorf("%s polished %d times", c.cmd, n)
+		}
+		entries, err := h.hist.List(1)
+		if err != nil || len(entries) != 1 || entries[0].Mode != c.mode {
+			t.Errorf("%s history %+v %v", c.cmd, entries, err)
+		}
+	}
+}
+
+func TestPasteLastRepastesTheLastDeliveredTextWithoutEnter(t *testing.T) {
+	h := newHarness(t, func(c *config.Config) { c.KWS.Enabled = true })
+	h.ref.texts = []string{"Ship it. Voice send."}
+	h.run(silence(3), []step{h.send("push")}, talk(8), []step{marker(sendMark)}, silence(3),
+		[]step{hook(func() { waitFor(t, "idle", func() bool { return h.d.getState() == Idle }) }), h.send("paste_last")}, silence(2))
+
+	got := h.ins.all()
+	if len(got) != 2 || got[1].text != "Ship it" || got[1].submit != insert.SubmitNever || got[0].submit != insert.SubmitEnter {
+		t.Fatalf("pastes %+v", got)
+	}
+	if hist := h.historyTexts(); len(hist) != 1 {
+		t.Errorf("paste last added history %q", hist)
+	}
+}
+
+func TestPasteLastFallsBackToHistoryAndSaysWhenThereIsNothing(t *testing.T) {
+	h := newHarness(t, nil)
+	if err := h.hist.Append("Yesterday's note.", "dictation"); err != nil {
+		t.Fatal(err)
+	}
+	h.run(silence(3), []step{h.send("paste_last")}, silence(2))
+	if got := h.ins.all(); len(got) != 1 || got[0].text != "Yesterday's note." || got[0].submit != insert.SubmitNever {
+		t.Fatalf("pastes %+v", got)
+	}
+
+	h = newHarness(t, func(c *config.Config) { c.Dictation.KeepHistory = false })
+	if err := h.hist.Append("Not consulted.", "dictation"); err != nil {
+		t.Fatal(err)
+	}
+	h.run(silence(3), []step{h.send("paste_last")}, silence(2))
+	if got := h.ins.all(); len(got) != 0 || !h.ov.has("result:warn:Nothing to paste yet") {
+		t.Fatalf("pastes %+v overlay %q", got, h.ov.events)
+	}
+}
+
+func TestPrintedMeetingReturnsItsNotesPath(t *testing.T) {
+	h := newHarness(t, nil)
+	h.ref.texts = []string{"Team decided to review the design."}
+	h.meet.RegionsFunc = regions(speech.Region{Start: 0, End: 1.2, Speaker: 0})
+	var res Printed
+	var finished bool
+	done := make(chan struct{})
+	h.run(silence(3), []step{h.send("meeting")}, talk(10), silence(10), []step{h.printed("stop", true, &res, &finished, done)}, silence(2))
+	<-done
+
+	notes, _ := filepath.Glob(filepath.Join(paths.MeetingsDir(), "*.md"))
+	if !finished || res.Err != nil || len(notes) != 1 || res.Text != notes[0] {
+		t.Fatalf("printed %+v finished=%v notes %v", res, finished, notes)
 	}
 }

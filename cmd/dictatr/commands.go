@@ -265,11 +265,46 @@ func cmdRecover([]string) error {
 	return nil
 }
 
+const ctlUsage = "usage: dictatr ctl [--print] start|stop|push|dictate|raw|meeting|collaborative|" +
+	"ptt|ptt-stop|cancel|toggle|paste-last|reload"
+
+// cmdCtl sends one command. With --print, the session the command finishes
+// is returned on stdout instead of being pasted; a command that finishes
+// nothing prints nothing.
 func cmdCtl(args []string) error {
-	if len(args) != 1 {
-		return errors.New("usage: dictatr ctl push|toggle|cancel|dictate|meeting|collaborative|ptt|ptt-stop")
+	printResult := false
+	var cmds []string
+	for _, a := range args {
+		if a == "--print" || a == "-print" {
+			printResult = true
+		} else {
+			cmds = append(cmds, a)
+		}
 	}
-	_, err := control.Send(args[0], "")
+	if len(cmds) != 1 {
+		fmt.Fprintln(os.Stderr, ctlUsage)
+		return exitCode(2)
+	}
+	if !printResult {
+		_, err := control.Send(cmds[0], "")
+		return err
+	}
+	resp, err := control.Print(cmds[0])
+	if err != nil || len(resp.Data) == 0 {
+		return err
+	}
+	var out struct {
+		Text string `json:"text"`
+	}
+	if err := json.Unmarshal(resp.Data, &out); err != nil {
+		return err
+	}
+	// A pipe or $(…) gets the text alone: a trailing newline would become
+	// an extra Enter in `| wtype -`.
+	if info, err := os.Stdout.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
+		out.Text += "\n"
+	}
+	_, err = os.Stdout.WriteString(out.Text)
 	return err
 }
 

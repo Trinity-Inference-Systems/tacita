@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"strings"
@@ -68,7 +69,7 @@ func (d *Daemon) wake(keyword, mode string) {
 		d.opts.Overlay.Show("Collaborative recording", "info")
 	}
 	d.opts.Cues.Play("listening")
-	d.smode, d.ptt = mode, false
+	d.smode, d.ptt, d.raw = mode, false, false
 	// A spoken trigger opens the turn empty so wake audio is never
 	// transcribed. A key or click keeps a moment of pre-trigger audio so
 	// speech that began with the press is not clipped. Either way the
@@ -374,6 +375,7 @@ func (d *Daemon) finishSession(turnAudio []float32, submit bool) {
 	token := d.token
 	d.mu.Unlock()
 	if count == 0 {
+		d.failPrint(token, ErrNothingHeard)
 		d.cancelCapture()
 		return
 	}
@@ -383,6 +385,9 @@ func (d *Daemon) finishSession(turnAudio []float32, submit bool) {
 	d.opts.Overlay.State("processing")
 	d.opts.Overlay.Processing("Transcribing")
 	mode, stream, wake := d.smode, d.stream, d.wakeSession
+	if d.raw {
+		mode = rawMode
+	}
 	d.stream = nil
 	d.submit(func() { d.finishDictation(token, stream, wake, turnAudio, mode, submit) })
 }
@@ -393,18 +398,20 @@ func (d *Daemon) finishMeetingSession() {
 	if rec == nil {
 		return
 	}
+	d.mu.Lock()
+	token := d.token
+	d.mu.Unlock()
 	if rec.Samples() < audio.SampleRate/2 {
 		_ = rec.Discard()
+		d.failPrint(token, ErrNothingHeard)
 		d.cancelCapture()
 		return
 	}
 	path, err := rec.Close()
-	d.mu.Lock()
-	token := d.token
-	d.mu.Unlock()
 	if err != nil {
 		d.log.Printf("%s audio close failed (%v); kept %s", d.smode, err, path)
 		d.opts.Overlay.Result(Result{Text: "Audio not finalized — recording kept", Style: "error", AutoClose: 4, ShowText: true})
+		d.failPrint(token, fmt.Errorf("audio not finalized; recording kept at %s", path))
 		d.stream.Cancel()
 		d.stream = nil
 		d.finishUI(token)
@@ -440,6 +447,7 @@ func (d *Daemon) cancelCapture() {
 		_ = os.Remove(d.processingPath)
 		d.processingPath = ""
 	}
+	waiting := d.takePrintLocked(d.token)
 	d.token++
 	d.alternates = nil
 	if d.draftID != 0 {
@@ -449,6 +457,9 @@ func (d *Daemon) cancelCapture() {
 	d.dictationCount = 0
 	d.startedAt = time.Time{}
 	d.mu.Unlock()
+	if waiting != nil {
+		waiting.deliver(Printed{Err: ErrCancelled})
+	}
 	d.opts.Overlay.Clear()
 	if d.stream != nil {
 		d.stream.Cancel()
@@ -469,12 +480,16 @@ func (d *Daemon) finishUI(token int64) {
 		d.mu.Unlock()
 		return
 	}
+	waiting := d.takePrintLocked(token)
 	d.alternates = nil
 	d.draftID = 0
 	d.dictationCount = 0
 	d.startedAt = time.Time{}
 	d.state = Idle
 	d.mu.Unlock()
+	if waiting != nil {
+		waiting.deliver(Printed{Err: ErrNothingHeard})
+	}
 	d.opts.Overlay.State("idle")
 	d.opts.Overlay.SessionClose()
 	d.notify()

@@ -241,6 +241,15 @@ static OSStatus onHotkey(EventHandlerCallRef next, EventRef event, void *userDat
   return noErr;
 }
 
+// installHotkeyHandler runs on the main thread.
+static void installHotkeyHandler(void) {
+  if (hotkeyHandlerRef == NULL) {
+    EventTypeSpec specs[2] = {{kEventClassKeyboard, kEventHotKeyPressed},
+                              {kEventClassKeyboard, kEventHotKeyReleased}};
+    InstallApplicationEventHandler(&onHotkey, 2, specs, NULL, &hotkeyHandlerRef);
+  }
+}
+
 static BOOL namedKeycode(const char *key, UInt32 *code) {
   static const struct {
     const char *name;
@@ -274,11 +283,7 @@ int dictatr_hotkey_register(int id, const char *key, int mods) {
   }
   __block int rc = 0;
   onMain(^{
-    if (hotkeyHandlerRef == NULL) {
-      EventTypeSpec specs[2] = {{kEventClassKeyboard, kEventHotKeyPressed},
-                                {kEventClassKeyboard, kEventHotKeyReleased}};
-      InstallApplicationEventHandler(&onHotkey, 2, specs, NULL, &hotkeyHandlerRef);
-    }
+    installHotkeyHandler();
     UInt32 code = 0;
     if (!namedKeycode(key, &code)) {
       CGKeyCode kc = 0;
@@ -318,6 +323,35 @@ void dictatr_hotkeys_clear(void) {
       }
     }
   });
+}
+
+int dictatr_hotkey_escape(int id, int on) {
+  if (id < 0 || id >= 16) {
+    return -1;
+  }
+  __block int rc = 0;
+  onMain(^{
+    if (!on) {
+      if (hotkeyRefs[id] != NULL) {
+        UnregisterEventHotKey(hotkeyRefs[id]);
+        hotkeyRefs[id] = NULL;
+      }
+      return;
+    }
+    if (hotkeyRefs[id] != NULL) {
+      return;
+    }
+    installHotkeyHandler();
+    EventHotKeyID hid = {'dtrh', (UInt32)id};
+    EventHotKeyRef ref = NULL;
+    OSStatus st = RegisterEventHotKey(kVK_Escape, 0, hid, GetApplicationEventTarget(), 0, &ref);
+    if (st != noErr) {
+      rc = (int)st;
+      return;
+    }
+    hotkeyRefs[id] = ref;
+  });
+  return rc;
 }
 
 // ---- fn key --------------------------------------------------------------

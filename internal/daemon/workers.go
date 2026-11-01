@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -34,6 +35,9 @@ type outcome struct {
 	result     insert.Result
 }
 
+// rawMode labels a raw dictation in history and recovery.
+const rawMode = "raw"
+
 type pasteItem struct {
 	text      string
 	ev        *outcome
@@ -43,10 +47,12 @@ type pasteItem struct {
 	wav       string    // collaborative recording, deleted once text is safe
 	mode      string
 	token     int64
+	again     bool // paste the last delivered text (paste_last)
 }
 
 // finishDictation completes the session's transcript, cleans and polishes
-// it once, saves the commit for recovery and queues a single paste.
+// it once (a raw dictation only drops its wake and end phrases), saves the
+// commit for recovery and queues a single paste.
 func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bool, samples []float32,
 	mode string, submit bool) {
 	toks, err := stream.Finish()
@@ -71,31 +77,9 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bo
 	} else {
 		d.log.Printf("    final:    %q", joined)
 	}
-	cfg := d.cfg()
-	words, err := text.LoadMap(cfg.VocabularyPath())
-	if err != nil {
-		d.log.Printf("vocabulary unavailable (%v)", err)
-	}
-	snippets, err := text.LoadMap(cfg.SnippetsPath())
-	if err != nil {
-		d.log.Printf("snippets unavailable (%v)", err)
-	}
 	result := joined
-	alternateResult := alternate
-	snippet, isSnippet := text.SnippetMatch(joined, snippets)
-	switch {
-	case isSnippet:
-		result = snippet
-	case result != "" && cfg.Polish.Deterministic:
-		opts := text.Options{Words: words, Filler: cfg.Polish.Filler, Emoji: cfg.Polish.Emoji}
-		result = text.Cleanup(result, opts)
-		alternateResult = text.Cleanup(alternateResult, opts)
-	}
-	if strings.EqualFold(result, alternateResult) {
-		alternateResult = ""
-	}
-	if result != "" && !isSnippet {
-		result = d.polishText(token, result, alternateResult, words)
+	if mode != rawMode {
+		result = d.refine(token, joined, alternate)
 	}
 	ev := &outcome{final: joined}
 	sub := insert.SubmitAuto
@@ -128,6 +112,36 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bo
 	d.opts.Overlay.Result(Result{Text: "Didn't catch that", Style: "error", AutoClose: 2})
 	d.finishUI(token)
 	d.printOutcome(ev)
+}
+
+// refine applies snippets, or vocabulary/filler/emoji cleanup and the
+// optional polish.
+func (d *Daemon) refine(token int64, joined, alternate string) string {
+	cfg := d.cfg()
+	words, err := text.LoadMap(cfg.VocabularyPath())
+	if err != nil {
+		d.log.Printf("vocabulary unavailable (%v)", err)
+	}
+	snippets, err := text.LoadMap(cfg.SnippetsPath())
+	if err != nil {
+		d.log.Printf("snippets unavailable (%v)", err)
+	}
+	if snippet, ok := text.SnippetMatch(joined, snippets); ok {
+		return snippet
+	}
+	result := joined
+	if result != "" && cfg.Polish.Deterministic {
+		opts := text.Options{Words: words, Filler: cfg.Polish.Filler, Emoji: cfg.Polish.Emoji}
+		result = text.Cleanup(result, opts)
+		alternate = text.Cleanup(alternate, opts)
+	}
+	if strings.EqualFold(result, alternate) {
+		alternate = ""
+	}
+	if result != "" {
+		result = d.polishText(token, result, alternate, words)
+	}
+	return result
 }
 
 // polishText runs the optional LLM copy-edit on short sessions only; a
@@ -175,7 +189,8 @@ func (d *Daemon) sessionTokens(stream *transcript.Stream) ([]transcript.Token, e
 	return toks, err
 }
 
-// processMeeting publishes the transcript (and summary) without pasting.
+// processMeeting publishes the transcript (and summary) without pasting; a
+// printing caller receives the notes path.
 func (d *Daemon) processMeeting(token int64, recording string, stream *transcript.Stream) {
 	cancelled := d.cancelledFunc(token)
 	proc := d.meetingProcessor()
@@ -193,6 +208,7 @@ func (d *Daemon) processMeeting(token int64, recording string, stream *transcrip
 			d.log.Printf("meeting processing failed (%v); audio: %s", err, recording)
 			d.opts.Overlay.Result(Result{Text: "Meeting processing failed — audio kept", Style: "error", AutoClose: 4})
 			d.opts.Cues.Play("error")
+			d.failPrint(token, fmt.Errorf("meeting processing failed; audio kept at %s", recording))
 		}
 	default:
 		if cancelled() {
@@ -209,6 +225,9 @@ func (d *Daemon) processMeeting(token int64, recording string, stream *transcrip
 			d.opts.Overlay.Result(Result{Text: "Meeting notes saved", Style: "ok", AutoClose: 4,
 				ShowText: true, Reveal: res.Document})
 			d.opts.Cues.Play("executed")
+		}
+		if r := d.takePrint(token); r != nil {
+			r.deliver(Printed{Text: res.Document})
 		}
 	}
 	if !cancelled() {
@@ -287,6 +306,7 @@ func (d *Daemon) processCollaborative(token int64, recording string, stream *tra
 		d.log.Printf("collaborative processing failed (%v); audio: %s", err, recording)
 		d.opts.Overlay.Result(Result{Text: "Transcription failed — audio kept", Style: "error", AutoClose: 4})
 		d.opts.Cues.Play("error")
+		d.failPrint(token, fmt.Errorf("transcription failed; audio kept at %s", recording))
 	}
 }
 
@@ -313,6 +333,10 @@ func (d *Daemon) pasteLoop() {
 }
 
 func (d *Daemon) pasteOne(item *pasteItem) {
+	if item.again {
+		d.pasteLast()
+		return
+	}
 	d.mu.Lock()
 	current := d.token == item.token
 	d.mu.Unlock()
@@ -323,11 +347,29 @@ func (d *Daemon) pasteOne(item *pasteItem) {
 		}
 		return
 	}
-	d.opts.Overlay.Processing("Inserting")
-	res := d.pasteAtFocus(item.text, item.ev, item.submit)
-	inserted := res.OK && item.ev.inserted
+	var inserted bool
+	if r := d.takePrint(item.token); r != nil {
+		// The command that finished the session receives the text instead
+		// of the focused window; it is delivered once the reply is written.
+		inserted = r.deliver(Printed{Text: item.text})
+		item.ev.inserted = inserted
+		if inserted {
+			item.ev.result.Message = "returned to the command"
+			d.opts.Overlay.Result(Result{Text: "Transcript returned", Style: "ok", AutoClose: 1.4, ShowText: true})
+		} else {
+			item.ev.label = "the command stopped waiting"
+			d.opts.Overlay.Result(Result{Text: "Not delivered — transcript saved for recovery", Style: "error", AutoClose: 3})
+		}
+	} else {
+		d.opts.Overlay.Processing("Inserting")
+		res := d.pasteAtFocus(item.text, item.ev, item.submit)
+		inserted = res.OK && item.ev.inserted
+	}
 	if inserted {
 		d.opts.Cues.Play("executed")
+		d.mu.Lock()
+		d.lastText = item.text
+		d.mu.Unlock()
 	} else {
 		d.opts.Cues.Play("error")
 	}
@@ -385,6 +427,45 @@ func (d *Daemon) pasteOne(item *pasteItem) {
 	}
 	d.finishUI(item.token)
 	d.printOutcome(item.ev)
+}
+
+// pasteLast pastes the last delivered text again at the current focus,
+// without pressing Return. After a restart it falls back to the newest
+// history entry.
+func (d *Daemon) pasteLast() {
+	d.mu.Lock()
+	t := d.lastText
+	d.mu.Unlock()
+	if t == "" {
+		t = d.newestHistory()
+	}
+	if t == "" {
+		d.opts.Overlay.Result(Result{Text: "Nothing to paste yet", Style: "warn", AutoClose: 2, ShowText: true})
+		return
+	}
+	ev := &outcome{final: t}
+	if res := d.pasteAtFocus(t, ev, insert.SubmitNever); res.OK && ev.inserted {
+		d.opts.Cues.Play("executed")
+	} else {
+		d.opts.Cues.Play("error")
+	}
+	d.printOutcome(ev)
+}
+
+func (d *Daemon) newestHistory() string {
+	cfg := d.cfg()
+	if !cfg.Dictation.KeepHistory || d.opts.History == nil {
+		return ""
+	}
+	d.opts.History.SetPath(cfg.HistoryPath())
+	entries, err := d.opts.History.List(1)
+	if err != nil {
+		d.log.Printf("    history unavailable (%v)", err)
+	}
+	if len(entries) == 0 {
+		return ""
+	}
+	return entries[0].Text
 }
 
 // pasteAtFocus pastes into the focus present at completion, not at the

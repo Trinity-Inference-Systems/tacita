@@ -55,6 +55,33 @@ func TestShortcutsMustBeDistinctAcrossSpellings(t *testing.T) {
 	}
 }
 
+func TestPasteLastDefaultYieldsToAUsersShortcut(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "config.toml")
+	cfg, err := Update(file, Updates{"hotkeys": {"push": "ctrl+alt+v"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys, err := cfg.Hotkeys.Parse()
+	if err != nil || cfg.Hotkeys.PasteLast != "" || keys.PasteLast.Bound() || keys.Push.Key != "v" {
+		t.Fatalf("hotkeys %+v (%v)", cfg.Hotkeys, err)
+	}
+	if len(cfg.Warnings) != 1 || !strings.Contains(cfg.Warnings[0], "hotkeys.paste_last left unbound") {
+		t.Errorf("warnings %q", cfg.Warnings)
+	}
+
+	cfg, err = Update(file, Updates{"hotkeys": {"paste_last": "ctrl+alt+b", "raw": "ctrl+alt+r", "escape_cancels": false}})
+	if err != nil || cfg.Hotkeys.PasteLast != "ctrl+alt+b" || cfg.Hotkeys.Raw != "ctrl+alt+r" || cfg.Hotkeys.EscapeCancels || len(cfg.Warnings) != 0 {
+		t.Fatalf("hotkeys %+v warnings %q (%v)", cfg.Hotkeys, cfg.Warnings, err)
+	}
+	cfg, err = Update(file, Updates{"hotkeys": {"paste_last": "", "raw": ""}})
+	if err != nil || cfg.Hotkeys.PasteLast != "" || cfg.Hotkeys.Raw != "" || len(cfg.Warnings) != 0 {
+		t.Fatalf("cleared hotkeys %+v warnings %q (%v)", cfg.Hotkeys, cfg.Warnings, err)
+	}
+	if _, err := Update(file, Updates{"hotkeys": {"raw": "ctrl+alt+v"}}); err == nil || !strings.Contains(err.Error(), "distinct") {
+		t.Fatalf("raw on the push shortcut accepted: %v", err)
+	}
+}
+
 func TestUpdatePersistsFieldsAndPreservesEverythingElse(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "config.toml")
 	original := "# keep this note\n[custom]\nnote = \"mine\"\n\n[ui]\n# theme comment\ntheme = \"dark\"\n"
