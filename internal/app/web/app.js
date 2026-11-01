@@ -539,7 +539,11 @@ const ACTION_TITLES = { push: "Start / finish", toggle: "Voice input on / off", 
 
 function linuxShortcutNote() {
   const d = desktopInfo();
-  if (!d || d.portal.active || d.portal.available) return "";
+  if (!d) return "";
+  if (d.portal.active && !d.portal.assigned) {
+    return d.kind === "hyprland" ? " Bind it in hyprland.conf with the global dispatcher (see below)." : " Assign it a key in your desktop's keyboard settings.";
+  }
+  if (d.portal.active || d.portal.available) return "";
   if (d.gnome_apply) return " GNOME needs “Apply GNOME shortcuts” below.";
   return COMPOSITORS[d.kind] ? " Bind it in your compositor's config (see below)." : " Bind it in your desktop's keyboard settings (see below).";
 }
@@ -568,18 +572,24 @@ function linuxDesktopGroups() {
   const portal = d.portal;
   if (portal.pending) out.push(banner("", "warn", "Confirm the shortcuts", "Your desktop is asking whether Dictatr may use these keys."));
   else if (portal.error) out.push(banner("danger", "warn", "The desktop didn't register the shortcuts", portal.error));
-  if (portal.active) {
-    out.push(group("Registered with your desktop", (portal.shortcuts || []).map((s) =>
-      row(ACTION_TITLES[s.action] || s.action, null, s.trigger ? h("kbd", {}, s.trigger) : h("span", { class: "muted" }, "No key assigned"))),
-      "Your desktop owns these keys and reports when you let go, so holding the shortcut works. Change them in the desktop's keyboard settings; the keys above are only suggested when a shortcut is first registered."));
-  }
   const compositor = COMPOSITORS[d.kind];
+  // Hyprland's portal registers shortcuts without keys; its global binds below assign them.
+  const hyprGlobal = d.kind === "hyprland" && portal.active;
+  if (portal.active && !hyprGlobal) {
+    out.push(group(portal.assigned ? "Registered with your desktop" : "Registered without keys", (portal.shortcuts || []).map((s) =>
+      row(ACTION_TITLES[s.action] || s.action, null, s.trigger ? h("kbd", {}, s.trigger) : h("span", { class: "muted" }, "No key assigned"))),
+      portal.assigned ? "Your desktop owns these keys and reports when you let go, so holding the shortcut works. Change them in the desktop's keyboard settings; the keys above are only suggested when a shortcut is first registered."
+        : "Your desktop registered the shortcuts but assigned no keys. Assign them in its keyboard settings."));
+  }
   if (compositor || (!portal.active && !portal.available && !d.gnome_apply)) {
-    const snippets = (d.snippets || []).filter((s) => !compositor || s.title === compositor);
+    const wanted = hyprGlobal ? ["Hyprland global shortcuts", "Hyprland"] : [compositor];
+    const snippets = (d.snippets || []).filter((s) => (compositor ? wanted.includes(s.title) : s.title !== "Hyprland global shortcuts"));
     const commands = d.commands.map((c) => c.command + "    # " + c.title).join("\n");
     out.push(group(compositor ? "Bind keys in " + compositor : "Bind keys in your desktop",
       snippets.map((s) => snippetRow(s.title, s.text)).concat(snippetRow("Commands", commands)),
-      "For hold to talk, bind ptt to the key press and ptt-stop to its release; a tap binding uses push."));
+      hyprGlobal ? "Hyprland passes both the press and the release of a global bind to Dictatr, so holding the start shortcut records until you let go. " +
+        "Without the desktop portal, use the exec binds instead: ptt on press, ptt-stop on release." :
+        "For hold to talk, bind ptt to the key press and ptt-stop to its release; a tap binding uses push."));
   }
   return out;
 }

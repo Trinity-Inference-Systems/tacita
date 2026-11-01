@@ -44,7 +44,27 @@ func TestCompositorSnippetsBindHoldAsPressAndRelease(t *testing.T) {
 	}
 
 	tap := compositorSnippets(keys, false, "/usr/bin/dictatr")
-	if text := tap[0].Text; !strings.Contains(text, "exec, /usr/bin/dictatr ctl push\n") || strings.Contains(text, "bindr") {
+	if text := tap[1].Text; tap[1].Title != "Hyprland" || !strings.Contains(text, "exec, /usr/bin/dictatr ctl push\n") || strings.Contains(text, "bindr") {
 		t.Errorf("tap mode Hyprland snippet:\n%s", text)
+	}
+}
+
+func TestHyprlandGlobalBindsNameThePortalShortcuts(t *testing.T) {
+	keys, err := config.Hotkeys{Push: "ctrl+alt+space", Toggle: "ctrl+alt+t", Cancel: "ctrl+alt+x",
+		Raw: "ctrl+alt+shift+super+enter"}.Parse()
+	if err != nil {
+		t.Fatal(err)
+	}
+	snippets := compositorSnippets(keys, true, "/usr/bin/dictatr")
+	if snippets[0].Title != "Hyprland global shortcuts" {
+		t.Fatalf("first snippet %q", snippets[0].Title)
+	}
+	want := "# ~/.config/hypr/hyprland.conf\n" +
+		"bind = CTRL ALT, space, global, dictatr:push\n" +
+		"bind = CTRL ALT, t, global, dictatr:toggle\n" +
+		"bind = CTRL ALT, x, global, dictatr:cancel\n" +
+		"bind = CTRL ALT SHIFT SUPER, Return, global, dictatr:raw\n"
+	if got := snippets[0].Text; got != want {
+		t.Fatalf("global binds\n%s\nwant\n%s", got, want)
 	}
 }

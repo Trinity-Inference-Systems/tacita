@@ -4,6 +4,7 @@ package platform
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -43,8 +44,9 @@ type PortalShortcut struct {
 // PortalShortcutsState describes the portal registration for Settings.
 type PortalShortcutsState struct {
 	Available bool             `json:"available"`
-	Active    bool             `json:"active"`  // shortcuts are bound and deliver events
-	Pending   bool             `json:"pending"` // the desktop is asking the user
+	Active    bool             `json:"active"`   // shortcuts are bound and deliver events
+	Assigned  bool             `json:"assigned"` // the desktop reports a key for at least one
+	Pending   bool             `json:"pending"`  // the desktop is asking the user
 	Error     string           `json:"error,omitempty"`
 	Shortcuts []PortalShortcut `json:"shortcuts,omitempty"`
 }
@@ -166,10 +168,13 @@ func (s *shortcutPortal) register(keys config.ParsedHotkeys, handler func(Hotkey
 	go func() {
 		res, err := p.request(bindTimeout, globalShortcuts+".BindShortcuts", map[string]dbus.Variant{}, session, list, "")
 		if err == nil {
+			triggers := portalTriggers(res["shortcuts"])
 			s.update(session, func(st *PortalShortcutsState) {
-				*st = PortalShortcutsState{Active: true, Shortcuts: portalTriggers(res["shortcuts"])}
+				*st = PortalShortcutsState{Active: true, Assigned: anyTrigger(triggers), Shortcuts: triggers}
 			})
-			if GNOMESession() {
+			// Hyprland's portal assigns no keys (users bind them with its
+			// global dispatcher), so only assigned keys replace GNOME's.
+			if GNOMESession() && anyTrigger(triggers) {
 				// The desktop now owns the keys; Dictatr's own GNOME
 				// keybindings would fire every action twice.
 				if err := RemoveGNOMEShortcuts(); err != nil {
@@ -214,8 +219,8 @@ func (s *shortcutPortal) dispatch(session dbus.ObjectPath, signals chan *dbus.Si
 				handler(HotkeyAction(id), sig.Name == globalShortcuts+".Activated")
 			}
 		case globalShortcuts + ".ShortcutsChanged":
-			v := dbus.MakeVariant(sig.Body[1])
-			s.update(session, func(st *PortalShortcutsState) { st.Shortcuts = portalTriggers(v) })
+			v := portalTriggers(dbus.MakeVariant(sig.Body[1]))
+			s.update(session, func(st *PortalShortcutsState) { st.Shortcuts, st.Assigned = v, anyTrigger(v) })
 		}
 	}
 }
@@ -232,6 +237,11 @@ func portalTriggers(v dbus.Variant) []PortalShortcut {
 		out = append(out, PortalShortcut{Action: HotkeyAction(it.ID), Trigger: trigger})
 	}
 	return out
+}
+
+// anyTrigger reports whether the desktop assigned a key to any shortcut.
+func anyTrigger(list []PortalShortcut) bool {
+	return slices.ContainsFunc(list, func(s PortalShortcut) bool { return s.Trigger != "" })
 }
 
 func (s *shortcutPortal) unregister() {

@@ -93,7 +93,7 @@ func grantStored(conn *dbus.Conn, token string) bool {
 	if call.Err != nil || call.Store(&perms, &data) != nil {
 		return false
 	}
-	_, ok := perms[portalAppID]
+	_, ok := perms[PortalAppID]
 	return ok
 }
 
