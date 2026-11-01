@@ -1,4 +1,4 @@
-//go:build tcpp
+//go:build linux && tcpp
 
 package main
 

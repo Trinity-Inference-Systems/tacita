@@ -1,3 +1,5 @@
+//go:build linux
+
 // Command gpubench measures transcribe.cpp (ggml on Vulkan or the CPU)
 // against dictatr's sherpa-onnx int8 Parakeet recognizers on the dictation
 // benchmark: accuracy, latency, CPU time and memory (see the GPU section of
