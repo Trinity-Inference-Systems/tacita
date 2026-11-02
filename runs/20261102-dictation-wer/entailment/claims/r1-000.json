@@ -1,0 +1,415 @@
+{
+ "mode": "claims",
+ "batch": "r1-000",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "partial",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "CLAIM MODE. For each item, decide whether the QUOTE, read on its own, supports the CLAIM exactly as worded.\n- supported: everything the claim asserts (subject, direction, numbers, scope, conditions, hedges) is stated in or directly entailed by the quote.\n- partial: the quote supports the core, but the claim adds or strengthens something the quote does not state. Examples: a number; wider scope (all models vs the one studied); causality; certainty (a dropped \"may\" or \"suggests\"); a condition.\n- not_supported: the quote does not establish the claim (different topic, or the claim's key point is absent).\n- contradicted: the quote says the opposite of the claim.\nJudge only from the quote; never use outside knowledge. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the exact word, number or scope at issue. It is required for every label except supported.\nSource attribution: the claim may name the source it comes from (paper, authors, organization, system, benchmark, dataset, version label) even if the quote does not; the ledger records the source separately. Everything else the claim asserts must be in the quote.",
+ "output": "verdicts/<JUDGE>/r1-000.jsonl",
+ "items": [
+  {
+   "id": "L1-C01#72e4911ea3",
+   "cid": "L1-C01",
+   "claim": "On the 24 read dictations, the production stream makes 106 errors over 2,152 reference words (4.93% WER): 76 substitutions, 17 deletions and 13 insertions.",
+   "quote": "dictation, production stream (24 read dictations, levelled) source: experiments/results/gpu/stream0-dict-sherpa-unified-norm.jsonl.gz. 24 items, 2152 reference words, 106 errors, wer 4.93% (substitutions 76, deletions 17, insertions 13).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C02#a45c3de2e8",
+   "cid": "L1-C02",
+   "claim": "On the dictation set, rare/OOV reference words cause 34.9% of errors, near-homophone substitutions 17.0%, and homophones 1.9%.",
+   "quote": "On the dictation set, of 106 errors: rare/OOV 37 (34.9%), function/filler 19 (17.9%), near-homophone 18 (17.0%), other substitution 14 (13.2%), other insertion 10 (9.4%), other deletion 6 (5.7%), homophone 2 (1.9%).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C05#19376aeccc",
+   "cid": "L1-C05",
+   "claim": "The dictation-set top substitutions include the → a (2), kundalini → kadali (2), schengen → shenzhen (1) and asus → asis (1).",
+   "quote": "Top substitutions on the dictation set (reference → hypothesis): the → a (2); kundalini → kadali (2); schengen → shenzhen (1); purposefully → purposely (1); rip → rib (1); pa → pay (1); amb → am (1); tunafish → tuna (1); etc → fish (1); year → years (1); asus → asis (1); eee → epc (1).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C06#f3a11cec8b",
+   "cid": "L1-C06",
+   "claim": "On AMI headset clips, the top substitutions include t → tv (84), l → lcd (39), a → the (31) and x → xml (21).",
+   "quote": "Top substitutions on AMI headset (reference → hypothesis): t → tv (84); l → lcd (39); a → the (31); yep → yeah (30); that → it (29); yeah → no (25); kay → okay (25); yeah → yep (21); x → xml (21);",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C09#81aa560b43",
+   "cid": "L1-C09",
+   "claim": "In dictatr's experiments, normalization moved the 24-dictation production stream from 9.21% before to 5.65% after, a +3.55-point plain-WER difference (95% interval +1.14 to +6.88) favouring normalization.",
+   "quote": "Before and after, scored with `eval/wer_normalized.py` (`scores.txt`; a positive difference favours normalization):\n\n| Speech | Set | Before | After | Difference, plain (95% interval) |\n| --- | --- | --- | --- | --- |\n| Dictation, production stream | 24 dictations | 9.21% | 5.65% | +3.55 (+1.14, +6.88) |",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C10#5a6552fec6",
+   "cid": "L1-C10",
+   "claim": "Qwen3-ASR through sherpa-onnx returns no token times, which dictatr's incremental transcript and speaker labels need.",
+   "quote": "through sherpa-onnx it decodes 0.43-0.87 s per second of audio, against 0.06-0.08 for either parakeet, and returns no token times, which the incremental transcript and speaker labels need.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C11#3c199c160b",
+   "cid": "L1-C11",
+   "claim": "dictatr's offline English Parakeet transducer recognizer decodes greedily.",
+   "quote": "offline is the english parakeet transducer recognizer. it is safe for // concurrent use; decodes are serialized. // // it decodes greedily.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C12#47bceda8a6",
+   "cid": "L1-C12",
+   "claim": "dictatr's ApplyCustomWords replaces whole-word, case-insensitive mishearings.",
+   "quote": "ApplyCustomWords replaces whole-word, case-insensitive mishearings.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C14#6671d146bb",
+   "cid": "L1-C14",
+   "claim": "dictatr's polish prompt contains the primary transcript, an optional independent ASR hypothesis and the user's preferred spellings.",
+   "quote": "polishprompt returns messages containing the primary transcript, an optional // independent asr hypothesis and the user's preferred spellings.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C18#90f752d255",
+   "cid": "L1-C18",
+   "claim": "The installed Parakeet Unified model directory contains exactly decoder.int8.onnx, encoder.int8.onnx, joiner.int8.onnx and tokens.txt.",
+   "quote": "The installed Parakeet Unified model directory contains exactly these files: decoder.int8.onnx encoder.int8.onnx joiner.int8.onnx tokens.txt",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C21#436d7b4f00",
+   "cid": "L1-C21",
+   "claim": "With the installed Parakeet model, sherpa-onnx 1.13.8 greedy decoding returned one log-probability per token on every probed file.",
+   "quote": "Greedy decoding returned one log-probability per token for every file (tokens=63/66/40, ys_log_probs=63/66/40).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C22#dead07d3d9",
+   "cid": "L1-C22",
+   "claim": "For the installed Parakeet model, hotwords written as plain words failed to encode and were skipped, while the same word written as BPE pieces encoded without error.",
+   "quote": "Hotwords written as plain words (Schengen, Shenzhen) failed to encode for the installed model and were skipped; the same word written as BPE pieces encoded without error.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C23#cdfc58233e",
+   "cid": "L1-C23",
+   "claim": "Greedy Parakeet decoding wrote Schengen as Shigen and Schingen in one FLEURS recording and as Shenzhen twice in another.",
+   "quote": "Greedy decoding wrote Schengen as Shigen and Schingen in fleurs-0073.wav and as Shenzhen twice in fleurs-0104.wav.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C24#4e02d4f636",
+   "cid": "L1-C24",
+   "claim": "At hotword score 3, sherpa-onnx modified beam search corrected one of two Schengen errors in one recording and none of the Shenzhen errors in the other.",
+   "quote": "At hotword score 3, modified beam search corrected the second Schengen in fleurs-0073.wav but not the first, and left both Shenzhen errors in fleurs-0104.wav.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C25#99026b8b45",
+   "cid": "L1-C25",
+   "claim": "At hotword scores 5 and 8, sherpa-onnx modified beam search emitted hundreds of repeated hotword tokens on all probed files, including one whose reference lacks the word.",
+   "quote": "At hotword score 5 and 8, modified beam search emitted hundreds of repeated Schengen tokens on all three files, including fleurs-0000.wav, whose reference does not contain Schengen (511 and 1197 tokens against 41).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C26#2d5735edd3",
+   "cid": "L1-C26",
+   "claim": "The installed Parakeet Unified export is an RNN-T model (EncDecRNNTBPEModel) whose joiner outputs 1025 classes (1024 tokens plus blank) with no duration outputs, so it is not a TDT model.",
+   "quote": "The installed Parakeet Unified export is an RNN-T model (encoder metadata model_type EncDecRNNTBPEModel) whose joiner outputs 1025 classes, the 1024-token vocabulary plus blank, with no duration outputs, so it is not a TDT model.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C04#2a4fdfb68b",
+   "cid": "W1-C04",
+   "claim": "Le et al. (2021) report that all of their proposed biasing techniques incurred minimal degradation of unbiased-word WER (U-WER) on the LibriSpeech biasing benchmark.",
+   "quote": "5 results and discussion 5.1 librispeech results as shown in table 1, all of our proposed biasing techniques incur minimal degradation on u-wer, thus we focus exclusively on b-wer in the analysis.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C07#468927c0fa",
+   "cid": "W1-C07",
+   "claim": "A hybrid Transducer-CTC model enables applying CTC-WS to the Transducer model.",
+   "quote": "A Hybrid Transducer-CTC model enables the CTC-WS application for the Transducer model.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C13#008ce62e7c",
+   "cid": "W1-C13",
+   "claim": "sherpa-onnx PR #3077 adds a modified beam search decoder for NeMo transducer models, including TDT models like Parakeet, which enables hotwords for them.",
+   "quote": "adds offlinetransducermodifiedbeamsearchnemodecoder class that implements modified beam search decoding for nemo transducer models (including tdt models like parakeet) - enables hotwords/context biasing support for nemo transducers via the existing contextgraph infrastructure",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C16#421b738093",
+   "cid": "W1-C16",
+   "claim": "The author of sherpa-onnx PR #3077 reported that tuning hotwords either raised hallucination and WER too much or made the hotwords rarely take effect.",
+   "quote": "Whenever I get it to actually utilize the hotwords to a level that would make them useful, it increases hallucination and WER too much. On the flip side, whenever I tune it to be more stable, the hotwords very rarely take hold, making hotwords as a feature fairly useless to begin with.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W1-C18#410e7d4d6f",
+   "cid": "W1-C18",
+   "claim": "In Thorbecke et al., keyword biasing gave the biggest named-entity improvement (14.6% DefinedAI, 22% Earnings21 relative to baseline), yet overall WER did not improve or even degraded, e.g., on Earnings21.",
+   "quote": "sf-ac of n-gram lm+keywords the biggest improvement on nes is always achieved with keyword biasing: 14.6% for definedai and 22% for earnings21 of relative improvement w.r.t. baseline (tab. ii). yet, the overall wer does not improve or even degrades, e.g., in the case of earnings21.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W1-C19#adc9fc68d2",
+   "cid": "W1-C19",
+   "claim": "Combining keyword biasing with an n-gram LM improved overall WER relative to keyword biasing alone by 3.8%, 21.6%, 3.6%, 3.9%, 1% and 2.6% on DefinedAI, Earnings21 and CommonVoice EN, DE, FR, ES.",
+   "quote": "The overall WER is improved if keyword biasing is combined with n-gram LM: relative improvement w.r.t. keyword biasing alone is by 3.8%, 21.6%, 3.6%, 3.9%, 1%, and 2.6% for DefinedAI, Earnings21, and CommonVoice EN, DE, FR, and ES respectively.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C20#1a0f54102e",
+   "cid": "W1-C20",
+   "claim": "In Le et al., the B-WER gain of DB-RNNT over baseline B1 shrank progressively as the biasing list grew, and WFST shallow fusion showed a similar trend to a much lesser extent.",
+   "quote": "db-rnnt is also quite sensitive to the size of the biasing list, where the b-wer improvement compared to the baseline b1 gets progressively smaller as the biasing list gets larger. wfst shallow fusion exhibits a similar trend but to a much lesser extent.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C21#4503c1f0d2",
+   "cid": "W1-C21",
+   "claim": "Prefix-gated shallow-fusion biasing uses context prefixes to raise precision and avoid over-biasing, but does not generalize to open-domain use where such prefixes are absent.",
+   "quote": "the shallow fusion-based solutions [14, 2, 15] rely on strong context prefixes (e.g., call, play, message) to increase precision and avoid overbiasing. while effective for the targeted tasks, this method does not generalize well to open-domain use cases where such prefixes are not available.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C24#da7a6040e1",
+   "cid": "W1-C24",
+   "claim": "The GPU-PB authors attribute degradation of non-list words to the score difference between the unknown token and the boosting tree's first transition, and recommend an unknown score close to that first-transition score.",
+   "quote": "this is probably linked with the distortion of such words from the boosting tree due to the difference in scores between the unknown token and the first transition in the boosting tree, limited by the absence of several parallel recognition hypotheses. in this case, we recommend using an unknown score value close to the score of the first transition along the tree",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C25#886cadcba5",
+   "cid": "W1-C25",
+   "claim": "In Le et al.'s Assistant evaluation, the biasing lists contain on average 876 contact names and cover 8.1K of 60.6K reference words (13.4% coverage).",
+   "quote": "the biasing lists in assistant contain on average 876 (δdelta=491) contact names, covering 8.1k out of 60.6k total reference words excluding the wakeword (i.e., 13.4% coverage).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C29#a3c44247ba",
+   "cid": "W1-C29",
+   "claim": "On Mac and Windows, Wispr Flow automatically adds corrected words to the personal dictionary only when 'auto-learn words' is on and the user edits the dictated text.",
+   "quote": "words flow learns on its own on mac and windows, flow adds corrected words to your personal dictionary automatically only when \"auto-learn words\" is on and you change the dictated text; with the setting off, nothing is learned.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W1-C30#245200963a",
+   "cid": "W1-C30",
+   "claim": "Wispr Flow's auto-learning skips everyday words, very common names, globally famous names and everyday acronyms.",
+   "quote": "edit or delete an auto-learned entry like any other. skipped: file names and paths, web addresses and domains, partial email addresses, code symbols, keys, hashes, ids, numbers, dates, markdown, emoji, everyday words, very common names such as john, sarah, or mike, globally famous names, and everyday acronyms such as pdf, ceo, or asap.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C01#8c4071d811",
+   "cid": "W10-C01",
+   "claim": "The whisper.cpp 1.8.3 integrated-GPU merge request, as quoted by Phoronix, reports a 3-4x better realtime factor than CPU-only processing on a Ryzen 7 6800H with Radeon 680M and on a Core Ultra 7 155H with Intel Arc graphics.",
+   "quote": "On AMD Ryzen 7 6800H with Radeon 680M integrated graphics and Intel Core Ultra 7 155H with Intel Arc Graphics, achieved 3-4x better realtime factor compared to CPU-only processing",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C02#1a396a9be9",
+   "cid": "W10-C02",
+   "claim": "In the sayso dictation app's measurements, parakeet.cpp on Vulkan held about 200 MB of engine RAM versus 1.2-1.6 GB on the CPU, and finished a 58 s dictation in 392 ms, 3-4 times faster than the sherpa-onnx CPU default though slower than both CUDA paths (219-249 ms).",
+   "quote": "Vulkan holds the least RAM by far: about 200 MB, against about 875 MB for onnxruntime CUDA and 1.2-1.6 GB on the CPU. It is slower than both CUDA paths, at 392 ms against 219-249 ms for a 58 s dictation. That is still 3-4 times faster than today's CPU default.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C03#3f5008dd3f",
+   "cid": "W10-C03",
+   "claim": "The sayso parakeet.cpp Vulkan benchmark was run only on an NVIDIA GPU; the maintainer asked for a rerun on an AMD (RADV) or Intel (ANV) GPU before shipping it.",
+   "quote": "You measured only on NVIDIA. Before we offer it in onboarding, please run your benchmark on one AMD (RADV) or Intel (ANV) GPU, if you or someone you know has one.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C04#ab09ea1095",
+   "cid": "W10-C04",
+   "claim": "On 72 recordings, the Parakeet-derived model's GGUF on parakeet.cpp and its ONNX export on onnxruntime produced word-for-word identical text on 55, and where they differed the teacher model (Parakeet TDT v3) agreed with each about equally often.",
+   "quote": "On 72 of my recordings, the GGUF and the ONNX export of the model on onnxruntime gave the same text word for word on 55. Where they differed, Parakeet TDT v3 (the model it was distilled from) agreed with each about equally often.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C05#b99f631037",
+   "cid": "W10-C05",
+   "claim": "With parakeet.cpp on Vulkan, the first start after a new app build or GPU driver takes about 14 s while the driver compiles and caches shaders, and a warm-up at load (1, 30 and 60 s of silence) moves that wait out of the first dictations.",
+   "quote": "The first start after a new Sayso build or GPU driver takes about 14 s. During that time the driver compiles the shaders, which it then caches. A warm-up at load (1, 30 and 60 s of silence) moves that wait out of the first dictations.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C07#046b9fb7f8",
+   "cid": "W10-C07",
+   "claim": "ONNX Runtime's documentation says that enabling the Vitis AI execution provider for AMD Ryzen AI processors on Windows requires installing AMD's Ryzen AI Software.",
+   "quote": "To enable the Vitis AI ONNX Runtime Execution Provider in Microsoft Windows targeting the AMD Ryzen AI processors, developers must install the Ryzen AI Software.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C08#e16f2df065",
+   "cid": "W10-C08",
+   "claim": "The Vitis AI execution provider accepts input models quantized to INT8 or BF16.",
+   "quote": "The Vitis AI EP supports input models quantized to either INT8 or BF16 format.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C09#59bdf82197",
+   "cid": "W10-C09",
+   "claim": "The Vitis AI EP compiles the model when the ONNX Runtime session starts, compilation must finish before the first inference, and it may take a few minutes; the compiled executable can be cached for later runs.",
+   "quote": "The model is compiled when the ONNX Runtime session is started, and compilation must complete prior to the first inference pass. The length of time required for compilation varies, but may take a few minutes to complete.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C10#197cd13246",
+   "cid": "W10-C10",
+   "claim": "AMD's Ryzen AI Software Linux documentation states that Linux NPU support starts with Strix Point among consumer APUs and with Ryzen AI Embedded P100 among embedded APUs.",
+   "quote": "Linux support is available on newer consumer APUs, beginning with Strix Point, and on newer embedded APUs, beginning with Ryzen™ AI Embedded P100.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C11#7d5e1ba539",
+   "cid": "W10-C11",
+   "claim": "AMD reports Whisper Base at RTF 0.35 on the Ryzen AI NPU versus 0.7 on CPU, and Whisper Small at 1.2 versus 2.2, for 30 s audio.",
+   "quote": "Whisper Base  | NPU        | 0.35                       | | Whisper Base  | CPU        | 0.7                        | | Whisper Small | NPU        | 1.2                        | | Whisper Small | CPU        | 2.2                        | Table 1: Whisper Model Performance on Ryzen AI NPU vs CPU for 30s audio",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W10-C12#fb613e50e9",
+   "cid": "W10-C12",
+   "claim": "AMD's Whisper NPU-versus-CPU figures were measured on a Ryzen AI 9 HX 370 with Radeon 890M.",
+   "quote": "Processor: AMD Ryzen™ AI 9 HX 370 (12 cores, max clock 2000 MHz) with Integrated Radeon™ 890M",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C13#29c33a80cd",
+   "cid": "W10-C13",
+   "claim": "AMD states that the Ryzen AI NPU prefers static input shapes, because dynamic shapes are harder to optimize and can introduce latency.",
+   "quote": "For optimal performance, the NPU prefers static input shapes. Unlike dynamic shapes, which are harder to optimize and can introduce latency, static shapes allow the NPU to run faster and more efficiently.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C14#8269472116",
+   "cid": "W10-C14",
+   "claim": "An open-source project runs the Whisper encoder on the NPU of a Ryzen 7 PRO 8845HS under Linux using only open tooling, without Vitis licence, Windows, or AMD's account-gated installer.",
+   "quote": "Running the OpenAI Whisper encoder on the NPU of an AMD Ryzen 7 PRO 8845HS under Linux, with open tooling only — no Vitis licence, no Windows, no account-gated AMD installer.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C15#c092421b9b",
+   "cid": "W10-C15",
+   "claim": "whisper-xdna reports that at full context its NPU encoder path is 2.08x faster than the whisper.cpp CPU build deployed on the same machine while using 0.25 of a core instead of 15.3.",
+   "quote": "At full context it is 2.08x faster than the CPU build shipped on the same machine, using 0.25 of a core instead of 15.3 — it both beats the clock and frees the cores.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W10-C16#48ed273de6",
+   "cid": "W10-C16",
+   "claim": "A Phoenix user resolved Vitis AI EP failures by not listing CPUExecutionProvider as a fallback (which silently routed work to the CPU) and by passing the 4x4.xclbin path explicitly.",
+   "quote": "1. Including `CPUExecutionProvider` as fallback causes silent CPU routing 2. Missing the `xclbin` path — PHX requires the 4x4.xclbin explicitly",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C17#dc62529e05",
+   "cid": "W10-C17",
+   "claim": "AMD asserts that NPUs consume significantly less power than CPUs or GPUs and that this gives better battery life, without giving power measurements in the article.",
+   "quote": "NPUs are purpose-built for AI workloads and consume significantly less power than CPUs or GPUs. This translates to better battery life and cooler, quieter devices.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C18#7ff0c13716",
+   "cid": "W10-C18",
+   "claim": "MIOpen does not ship precompiled convolution databases for gfx1103, the Radeon 780M/760M iGPU in Phoenix and Hawk Point APUs.",
+   "quote": "MIOpen does not ship precompiled convolution databases for gfx1103 (AMD Phoenix/HawkPoint APU iGPU — Radeon 780M/760M).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C19#910ba20e40",
+   "cid": "W10-C19",
+   "claim": "On the Radeon 780M, spoofing a supported architecture with HSA_OVERRIDE_GFX_VERSION=11.0.0 causes GPU page faults and hard hangs, and 11.0.2 causes full system hard locks.",
+   "quote": "`HSA_OVERRIDE_GFX_VERSION=11.0.0` causes GPU page faults and hard hangs. `HSA_OVERRIDE_GFX_VERSION=11.0.2` causes full system hard locks.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C22#cfa150892b",
+   "cid": "W10-C22",
+   "claim": "The parakeet-rs crate notes that the CoreML EP runs slower than CPU for Parakeet ONNX models because their dynamic input shapes prevent CoreML from building optimised ANE/GPU plans, so CoreML claims nodes but runs them on CPU with overhead.",
+   "quote": "Note: CoreML EP currently runs slower than CPU for Sortformer/Parakeet models because // the ONNX graphs have dynamic input shapes, preventing CoreML from building optimised // execution plans for ANE/GPU. CoreML claims nodes but runs them on CPU with overhead.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C23#93e4f738ac",
+   "cid": "W10-C23",
+   "claim": "ONNX Runtime documents the DirectML execution provider as in sustained engineering, with new feature development moved to WinML for Windows deployments.",
+   "quote": "Note: DirectML is in sustained engineering. DirectML continues to be supported, but new feature development has moved to [WinML](/docs/get-started/with-windows.html) for Windows-based ONNX Runtime deployments.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C24#922aa9bc20",
+   "cid": "W10-C24",
+   "claim": "With the DirectML execution provider, only one thread may call Run on a given inference session at a time.",
+   "quote": "That is, if an inference session using the DirectML execution provider, only one thread may call `Run` at a time.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C25#689b13f238",
+   "cid": "W10-C25",
+   "claim": "ONNX Runtime states that the DirectML EP works most efficiently when tensor shapes are known when the session is created.",
+   "quote": "The DirectML execution provider works most efficiently when tensor shapes are known at the time a session is created.",
+   "tier": "PRIMARY",
+   "contested": false
+  }
+ ]
+}

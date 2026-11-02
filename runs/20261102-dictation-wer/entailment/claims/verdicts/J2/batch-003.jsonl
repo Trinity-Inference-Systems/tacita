@@ -1,0 +1,50 @@
+{"id": "W5-C22#4f6c332371", "verdict": "partial", "reason": "The quote does not state the corrector's size ('roughly 1B-class'); only the model name is given."}
+{"id": "W5-C23#aa54a9b138", "verdict": "supported"}
+{"id": "W5-C24#7fc510605d", "verdict": "supported"}
+{"id": "W5-C25#2a11564ba1", "verdict": "supported"}
+{"id": "W5-C26#67c4472c23", "verdict": "partial", "reason": "The purpose 'to bound work and prevent aberrant corrections' is not stated in the quote."}
+{"id": "W5-C27#835cfe5090", "verdict": "partial", "reason": "The quote says 'Available in English' but not 'English only'."}
+{"id": "W5-C28#56cce113bd", "verdict": "supported"}
+{"id": "W5-C29#7873b4d546", "verdict": "partial", "reason": "The quote does not tie the LLMs to 'personalized formatting'."}
+{"id": "W5-C30#064c8d1fff", "verdict": "supported"}
+{"id": "W6-C01#5f1a686de5", "verdict": "partial", "reason": "The quote does not mention '1-best' outputs or the step 'then votes per slot'."}
+{"id": "W6-C02#2ff60467bc", "verdict": "partial", "reason": "The quote does not identify Nist1 as 'frequency-of-occurrence voting'."}
+{"id": "W6-C03#c138950537", "verdict": "partial", "reason": "The quote does not attribute the ties to 'frequency-only' voting."}
+{"id": "W6-C04#1856b82f31", "verdict": "supported"}
+{"id": "W6-C05#a5b27f63f2", "verdict": "supported"}
+{"id": "W6-C06#296601b507", "verdict": "supported"}
+{"id": "W6-C07#f25bd1ee9d", "verdict": "supported"}
+{"id": "W6-C08#3e2a9b76bb", "verdict": "supported"}
+{"id": "W6-C09#1293d2907a", "verdict": "supported"}
+{"id": "W6-C10#01f0b9fa83", "verdict": "supported"}
+{"id": "W6-C11#08fa4920c3", "verdict": "supported"}
+{"id": "W6-C12#a7faea7d71", "verdict": "partial", "reason": "The quote fragment lacks its subject, so it does not say 'common confidence metrics'."}
+{"id": "W6-C13#b2bfb62f6e", "verdict": "partial", "reason": "The comment does not say that the log-probability of the 'selected token' is kept."}
+{"id": "W6-C14#a3cff1d98f", "verdict": "partial", "reason": "The bare field does not show that it is 'per-token' or part of 'OfflineRecognizerResult'."}
+{"id": "W6-C15#f2b807a87e", "verdict": "supported"}
+{"id": "W6-C16#d23dd06fc7", "verdict": "partial", "reason": "The single call line does not show that Convert is 'shared' or that it builds the final result."}
+{"id": "W6-C17#d723f54d0e", "verdict": "supported"}
+{"id": "W6-C18#6f5e5d6526", "verdict": "supported"}
+{"id": "W6-C19#d8965dac7f", "verdict": "partial", "reason": "The quote does not mention the second pass 'attends to acoustics and first-pass hypotheses'."}
+{"id": "W6-C20#d815196819", "verdict": "supported"}
+{"id": "W6-C22#c7250466ad", "verdict": "supported"}
+{"id": "W6-C23#615d3a3815", "verdict": "supported"}
+{"id": "W6-C24#c62f7134da", "verdict": "partial", "reason": "The bare field does not show the timestamps are 'per-token' or are 'in recognizer results'."}
+{"id": "W6-C25#fa4c0767cf", "verdict": "supported"}
+{"id": "W6-C26#f9e947a0c1", "verdict": "supported"}
+{"id": "W6-C27#c4d30b78f9", "verdict": "partial", "reason": "The table row has no column headers, so the quote does not show that 18.1 and 16.4 are teacher WERs."}
+{"id": "W6-C28#11a012d927", "verdict": "partial", "reason": "The table row has no column headers, so the quote does not show that 20.2 and 18.8 are teacher WERs."}
+{"id": "W6-C29#7258ec9946", "verdict": "partial", "reason": "The table row has no headers, so the quote does not show the 'before' and 'after correction' meaning of 3.11 and 3.34."}
+{"id": "W6-C30#468410c41a", "verdict": "partial", "reason": "The quote does not mention 'the ensemble's hypotheses' or that Sawyer is a 'child-speech' set."}
+{"id": "W6-C31#1475f4b53a", "verdict": "supported"}
+{"id": "W7-C01#4694595b84", "verdict": "partial", "reason": "The quote says 'many' state-of-the-art systems, not that 'production' systems 'mostly' use them."}
+{"id": "W7-C02#6b7364f048", "verdict": "partial", "reason": "The quote does not name 'English WFST' grammars, the 'Google Text Normalization' data, or a 'neural model with covering grammars'."}
+{"id": "W7-C03#9589461058", "verdict": "partial", "reason": "The example 'two pounds' as weight or money is not in the quote."}
+{"id": "W7-C04#6345289542", "verdict": "supported"}
+{"id": "W7-C05#9609e23814", "verdict": "partial", "reason": "The quote does not say that NeMo ITN uses Pynini."}
+{"id": "W7-C06#464dc0aa83", "verdict": "supported"}
+{"id": "W7-C07#2a7a3ffec8", "verdict": "partial", "reason": "The bare assignment does not show the FST being passed 'to the recognizer' or that it is a Chinese number rule."}
+{"id": "W7-C09#d297d811e7", "verdict": "supported"}
+{"id": "W7-C10#c95f46a492", "verdict": "partial", "reason": "The quote's subject 'this' is never identified as a punctuation and case restoration post-processing model."}
+{"id": "W7-C11#fcd2d40e14", "verdict": "supported"}
+{"id": "W7-C13#ecbf49cd1c", "verdict": "supported"}

@@ -9,3 +9,6 @@
 *.jsonl
 *.syso
 /data/
+# Research runs keep their JSONL ledgers; seeded third-party page text stays local.
+!/runs/**/*.jsonl
+/runs/*/_srcs/

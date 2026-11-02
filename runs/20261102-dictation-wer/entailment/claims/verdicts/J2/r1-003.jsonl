@@ -1,0 +1,50 @@
+{"id": "W13-C25#225d9bd841", "verdict": "supported", "reason": ""}
+{"id": "W13-C26#bb4dbbde4e", "verdict": "supported", "reason": ""}
+{"id": "W13-C27#801ad235bc", "verdict": "supported", "reason": ""}
+{"id": "W13-C28#04654757b4", "verdict": "supported", "reason": ""}
+{"id": "W13-C29#bcea218aeb", "verdict": "supported", "reason": ""}
+{"id": "W13-C30#f03131c5fb", "verdict": "supported", "reason": ""}
+{"id": "W13-C31#9431fa6b5e", "verdict": "supported", "reason": ""}
+{"id": "W13-C32#ed30efc686", "verdict": "supported", "reason": ""}
+{"id": "W14-C01#d796c5bee5", "verdict": "supported", "reason": ""}
+{"id": "W14-C02#f639af9a50", "verdict": "supported", "reason": ""}
+{"id": "W14-C03#4c7c0ffa56", "verdict": "supported", "reason": ""}
+{"id": "W14-C04#23488627c1", "verdict": "supported", "reason": ""}
+{"id": "W14-C05#e9425c8116", "verdict": "supported", "reason": ""}
+{"id": "W14-C06#b7915b43d0", "verdict": "supported", "reason": ""}
+{"id": "W14-C07#4c27711864", "verdict": "supported", "reason": ""}
+{"id": "W14-C08#241d91da23", "verdict": "supported", "reason": ""}
+{"id": "W14-C09#3d0a9521af", "verdict": "supported", "reason": ""}
+{"id": "W14-C10#624eb1a77f", "verdict": "supported", "reason": ""}
+{"id": "W14-C11#8e28b2f9db", "verdict": "supported", "reason": ""}
+{"id": "W14-C12#46931224de", "verdict": "supported", "reason": ""}
+{"id": "W14-C13#a4db681800", "verdict": "supported", "reason": ""}
+{"id": "W14-C14#22656117df", "verdict": "supported", "reason": ""}
+{"id": "W14-C15#35ded90674", "verdict": "supported", "reason": ""}
+{"id": "W14-C16#af51145c3b", "verdict": "supported", "reason": ""}
+{"id": "W14-C17#a5461aaeb2", "verdict": "supported", "reason": ""}
+{"id": "W14-C18#09d0ee1bf9", "verdict": "supported", "reason": ""}
+{"id": "W14-C19#8fb6c5d291", "verdict": "supported", "reason": ""}
+{"id": "W14-C20#40b6e100e7", "verdict": "supported", "reason": ""}
+{"id": "W14-C21#dad12396de", "verdict": "supported", "reason": ""}
+{"id": "W14-C22#0bd11f54b4", "verdict": "supported", "reason": ""}
+{"id": "W14-C23#bc038d9135", "verdict": "supported", "reason": ""}
+{"id": "W14-C24#0b6df2b612", "verdict": "supported", "reason": ""}
+{"id": "W14-C25#3534a3769f", "verdict": "supported", "reason": ""}
+{"id": "W14-C26#9f2d524d11", "verdict": "supported", "reason": ""}
+{"id": "W15-C01#af3f057eb4", "verdict": "partial", "reason": "The quote says commands are always available while dictating but does not state there is 'no separate command mode'."}
+{"id": "W15-C02#0b024f9f9e", "verdict": "supported", "reason": ""}
+{"id": "W15-C03#aed5ef7227", "verdict": "supported", "reason": ""}
+{"id": "W15-C04#6c1b699f9d", "verdict": "supported", "reason": ""}
+{"id": "W15-C05#7c7e6fbcf4", "verdict": "supported", "reason": ""}
+{"id": "W15-C06#75bbe9572d", "verdict": "supported", "reason": ""}
+{"id": "W15-C07#974fea5127", "verdict": "partial", "reason": "The quote does not mention 'Copilot+ PCs' or 'voice typing' as the scope of the feature."}
+{"id": "W15-C08#84ed04ac75", "verdict": "supported", "reason": ""}
+{"id": "W15-C09#9d70c63c5b", "verdict": "supported", "reason": ""}
+{"id": "W15-C10#77ad4e2511", "verdict": "supported", "reason": ""}
+{"id": "W15-C11#95795075ca", "verdict": "supported", "reason": ""}
+{"id": "W15-C12#e7621c0c26", "verdict": "supported", "reason": ""}
+{"id": "W15-C13#0619873836", "verdict": "supported", "reason": ""}
+{"id": "W15-C14#90601f0c78", "verdict": "partial", "reason": "The quote does not say context-sensitive dictation is used 'to fix spacing and capitalization'."}
+{"id": "W15-C15#197e7c646b", "verdict": "supported", "reason": ""}
+{"id": "W15-C16#51c4a0f688", "verdict": "partial", "reason": "The quote says dictation.py has no idea the cursor moved but does not state it 'keeps capitalizing (or not) based on stale state'."}

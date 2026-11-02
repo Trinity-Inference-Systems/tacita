@@ -1,0 +1,415 @@
+{
+ "mode": "claims",
+ "batch": "r1-001",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "partial",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "CLAIM MODE. For each item, decide whether the QUOTE, read on its own, supports the CLAIM exactly as worded.\n- supported: everything the claim asserts (subject, direction, numbers, scope, conditions, hedges) is stated in or directly entailed by the quote.\n- partial: the quote supports the core, but the claim adds or strengthens something the quote does not state. Examples: a number; wider scope (all models vs the one studied); causality; certainty (a dropped \"may\" or \"suggests\"); a condition.\n- not_supported: the quote does not establish the claim (different topic, or the claim's key point is absent).\n- contradicted: the quote says the opposite of the claim.\nJudge only from the quote; never use outside knowledge. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the exact word, number or scope at issue. It is required for every label except supported.\nSource attribution: the claim may name the source it comes from (paper, authors, organization, system, benchmark, dataset, version label) even if the quote does not; the ledger records the source separately. Everything else the claim asserts must be in the quote.",
+ "output": "verdicts/<JUDGE>/r1-001.jsonl",
+ "items": [
+  {
+   "id": "W10-C26#1ce51cad0c",
+   "cid": "W10-C26",
+   "claim": "In a sherpa-onnx issue, raising num-threads from 2 to 10 left the CoreML provider at RTF 0.457 while the CPU provider reached RTF 0.372.",
+   "quote": "after setting from --num-threads=2 to --num-threads=10, the results as follows: **coreml** * RTF = 0.457 **cpu** * RTF = 0.372",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C27#090d9b178e",
+   "cid": "W10-C27",
+   "claim": "On an Intel i7-1165G7 with Iris Xe graphics, a sherpa-onnx speaker-diarization pipeline ran at RTF 0.2 on the CPU EP but 10+ on the DirectML EP.",
+   "quote": "Hi, I built sherpa-onnx with directml on a Thinkpad X1 Carbon(Intel 11th-Gen Core  i7-1165G7 CPU and Intel Iris Xe Graphics). When testing speaker diarization, the RTF for CPU EP is 0.2, and 10+ for directml EP, which was unexpected.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C28#960100d645",
+   "cid": "W10-C28",
+   "claim": "Without a GPU, parakeet.cpp on the CPU took 12 s for 58 s of speech with Parakeet TDT v2 (19 s with the distilled model), while the sherpa-onnx engine took 1.7 s.",
+   "quote": "On the CPU, parakeet.cpp took 19 s for 58 s of speech with this model (12 s with Parakeet TDT v2). Today's sherpa-onnx engine takes 1.7 s.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C29#c0a77d9099",
+   "cid": "W10-C29",
+   "claim": "In the sayso benchmark the GPU idled 5 s before each Vulkan clip, as during speech, and because NVIDIA's driver ramps its clock slowly for short Vulkan work, back-to-back times were lower (157 ms for the 42 s clip right after load).",
+   "quote": "The GPU idled 5 s before each Vulkan clip, as it does while you speak. NVIDIA's driver ramps its clock up slowly for short Vulkan work, so back-to-back times are lower: the 42 s clip took 157 ms right after the load.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C30#0e3569bb4f",
+   "cid": "W10-C30",
+   "claim": "In whisper-xdna, int8 projection and MLP GEMMs with per-channel weights and per-token activations left 21 of 27 transcripts identical to the torch reference, versus 27 of 27 for the fp32 control on the same path.",
+   "quote": "configuration | transcripts identical to the torch reference | cosine | | ------------------------------------------------ | -------------------------------------------- | ------------- | | fp32 control (same path, no quantisation) | 27 / 27 | ~1.00000 | | int8, per-channel weights, per-token activations | 21 / 27 | 0.784 – 0.925 |",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C31#dbb5b322c2",
+   "cid": "W10-C31",
+   "claim": "A RyzenAI-SW user reported that INT8 quantized CNN models compiled but hit a DPU timeout (ERT_CMD_STATE_ERROR), while FP32 models fell back silently to CPU with 0% NPU utilization.",
+   "quote": "INT8 quantized CNN models compile but hit DPU timeout (ERT_CMD_STATE_ERROR) - FP32 models fall back silently to CPU with 0% NPU utilization",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W10-C32#24b46b2b8c",
+   "cid": "W10-C32",
+   "claim": "whisper-xdna found that overlapping host work with NPU work gained 1.4% instead of the predicted 25%, because both pull from the same LPDDR5x memory.",
+   "quote": "Overlapping host work with device work — 1.4%, not the 25% predicted. Both sides pull from the same LPDDR5x: the GEMM streams weights while numpy streams activations.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C01#3d70efa27a",
+   "cid": "W11-C01",
+   "claim": "Vesper reports that sherpa-onnx's dynamic INT8 Parakeet TDT v3 artifacts (QUInt8 encoder, dynamic activation quantization) scored 18.26% WER versus 8.28% for the same model in FP32 on 72 public FLEURS en-US clips.",
+   "quote": "The shipped Parakeet CPU artifacts use sherpa-onnx's dynamic INT8 quantization (QUInt8 encoder, dynamic activation quantization). On 72 public FLEURS en-US clips through the Vesper engine ([#233](https://github.com/rahulsharmavishwakarma/vesper/issues/233) comment, 21 Oct 2026), Parakeet TDT v3 INT8 scored **18.26% WER** against **8.28%** for the same model in FP32.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C02#7f6ba47c82",
+   "cid": "W11-C02",
+   "claim": "In the same Vesper FLEURS test, per-channel INT8 did not help Parakeet TDT v3, scoring 20.23% WER against 18.26% for the shipped INT8 and 8.28% for FP32.",
+   "quote": "Parakeet TDT v3 INT8 scored **18.26% WER** against **8.28%** for the same model in FP32. Per-channel INT8 did not help (20.23%).",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W11-C03#82b15a9b8a",
+   "cid": "W11-C03",
+   "claim": "A community int8 encoder uses per-channel weight scales on MatMul only with Conv left in fp32; its author reports that per-tensor int8 encoders published elsewhere drop whole English sentences on longer inputs (about 23% WER on their test) and that also quantizing Conv was slower in onnxruntime-web and less accurate.",
+   "quote": "Per-channel weight scales, MatMul only (Conv stays fp32). The int8 encoders published elsewhere use per-tensor scales and drop whole English sentences on longer inputs (≈23% WER on the test below); quantising Conv as well was slower in onnxruntime-web and less accurate.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W11-C04#ed39e6702d",
+   "cid": "W11-C04",
+   "claim": "In that model card's table, the fp32 encoder had 6.5% English WER at 2.6x real time, the per-tensor int8 encoder 23.2% at 5.8x, and the per-channel int8 encoder 7.0% at 5.3x.",
+   "quote": "| Encoder | English WER | Russian WER | Speed | |---|---|---|---| | fp32 (ysdede) | 6.5% | 3.3% | 2.6× real time | | int8 per-tensor (ysdede) | 23.2% | 7.1% | 5.8× | | **this (int8 per-channel)** | **7.0%** | **3.3%** | **5.3×** |",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W11-C05#dcc7aeef4f",
+   "cid": "W11-C05",
+   "claim": "WordFlow found the Parakeet v3 int8 accuracy loss comes from the int8 encoder: an fp32 encoder with the int8 decoder is fine, while an int8 encoder with the fp32 decoder is not.",
+   "quote": "The cause is the int8 **encoder**. An fp32 encoder with the int8 decoder is fine; an int8 encoder with the fp32 decoder is not.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C06#fc08103caf",
+   "cid": "W11-C06",
+   "claim": "WordFlow's own per-channel dynamic int8 re-quantization of the fp32 encoder, MatMuls only, gave 11.1% WER with no truncations at 881 MB and 1.45 GB of memory, and ran faster than the existing int8.",
+   "quote": "Re-quantizing the fp32 encoder ourselves (per-channel dynamic int8 on MatMuls only) gave **11.1% WER with no truncations, at 881 MB and 1.45 GB of memory**. It also ran faster than the current int8.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C07#80cddc62bd",
+   "cid": "W11-C07",
+   "claim": "ONNX Runtime recommends dynamic quantization for RNNs and transformer-based models and static quantization for CNN models.",
+   "quote": "In general, it is recommended to use dynamic quantization for RNNs and transformer-based models, and static quantization for CNN models.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C08#e0a29f7293",
+   "cid": "W11-C08",
+   "claim": "ONNX Runtime docs say per-channel quantization can improve accuracy for models with large weight ranges, and that on AVX2 and AVX512 machines reduce-range generally needs to be enabled with per-channel.",
+   "quote": "Per-channel quantization can improve the accuracy for models whose weight ranges are large. Try it if the accuracy loss is large. On AVX2 and AVX512 machines, you will generally need to enable reduce-range as well if per-channel is enabled.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C09#d010019201",
+   "cid": "W11-C09",
+   "claim": "ONNX Runtime's reduce-range option quantizes weights to 7 bits to mitigate U8S8 saturation on AVX2 and non-VNNI AVX512 machines and is not needed on machines that support VNNI.",
+   "quote": "Reduce-range will quantize the weights to 7 bits. It is designed for the U8S8 format on AVX2 and AVX512 (non-VNNI) machines to mitigate [saturation issues](#data-type-selection). This is not needed on machines supporting VNNI.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C10#206e5b8500",
+   "cid": "W11-C10",
+   "claim": "On Whisper-small, static quantization was both slower and less accurate than dynamic quantization, contrary to the authors' expectation.",
+   "quote": "Surprisingly, in Whisper-small we observed the opposite: static quantization was both slower and less accurate.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C11#c9cb241a27",
+   "cid": "W11-C11",
+   "claim": "In the 4-bit Conformer study, int8 models matched float32 on a model trained with large-scale data, while native int4 QAT still lost accuracy there even with weight-only quantization.",
+   "quote": "Although we can easily obtain int4 quantized model that has no performance regression in LibriSpeech, we still see performance drops when applying native int4 QAT to the model trained with large-scale data, even only with weight quantization. Results are shown in Table 2. Comparing to float32 models (*B0*), the int8 models (*E0* and *E1*) have similar results.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C12#5e3fe51ad9",
+   "cid": "W11-C12",
+   "claim": "Keeping the Conformer self-attention layers in int8 gave a model (E7) with only 0.2/0.1 WER regression for the two passes relative to the int8 model.",
+   "quote": "Second, we keep the self-attention layers to be int8 since they are the most essential layers in conformer. With this, we obtain a model (*E7*) with 0.2/0.1 WER regression for the two passes compared to the int8 model.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C13#161963afad",
+   "cid": "W11-C13",
+   "claim": "In Vesper's test, 4-bit weight-only quantization (ONNX Runtime MatMulNBits, block 32, symmetric, FP32 activations) scored 8.72% WER with a 680 MB encoder versus 652 MB for the shipped INT8, at about 1.6x the median decode time (421 vs 261 ms per clip).",
+   "quote": "**4-bit weight-only quantization** (ONNX Runtime `MatMulNBits`, block 32, symmetric; activations stay FP32) scored **8.72%**. Its encoder is 680 MB, against 652 MB for the shipped INT8, and median decode time is about 1.6× (421 vs 261 ms per clip).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C14#b8f6c6fe4d",
+   "cid": "W11-C14",
+   "claim": "For Parakeet v2 and Parakeet Unified, 4-bit weight-only showed no gain on 94 held-out clips (v2 4.95% to 5.05%, Unified 5.45% to 5.75%), both within noise and slower.",
+   "quote": "Parakeet v2 and Unified: 4-bit weight-only showed no gain on 94 held-out clips (v2 4.95% → 5.05%, Unified 5.45% → 5.75%; both within noise and slower).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C15#831c6bd2e7",
+   "cid": "W11-C15",
+   "claim": "ONNX Runtime can quantize certain operators to 4-bit integers using block-wise weight-only quantization.",
+   "quote": "ONNX Runtime can quantize certain operators in a model to 4 bit integer types. Block-wise weight-only quantization is applied to the operators.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C16#dbaa1a2999",
+   "cid": "W11-C16",
+   "claim": "In the 4-bit Conformer study's Voice Search table, int4 post-training quantization raised WER from 8.0/5.7 (float32) to 17.7/16.0, while int8 PTQ stayed at 7.9/5.8 and int4 QAT reached 8.5/6.2.",
+   "quote": "Exp Model 1st pass <u>Voice Search WER</u> 2nd pass Model size (MB) B0 float32 model 8.0 5.7 460 E0 int8 PTQ 7.9 5.8 115 E1 int8 QAT 7.9 5.8 115 E2 int4 PTQ 17.7 16.0 61 E3 int4 QAT 8.5 6.2 61",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C17#4aa8fca296",
+   "cid": "W11-C17",
+   "claim": "The ONNX Runtime v1.30.0 release notes state that CPU FP16 Gemm and MatMul execution is gated on hardware acceleration and that CPU-assigned FP16 nodes without a matching kernel fall back to FP32.",
+   "quote": "CPU FP16 `Gemm` and `MatMul` execution is gated on hardware acceleration. CPU-assigned FP16 nodes without a matching kernel now fall back to FP32",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C18#d6ddeead61",
+   "cid": "W11-C18",
+   "claim": "In WordFlow's Parakeet v3 comparison, fp16 matched fp32 at 10.3% WER with no cut-short outputs but was 3x slower on CPU, while the int8 export had 19.3% WER and 5 cut-short or empty outputs.",
+   "quote": "| model                 | word error rate | cut short / empty        | | --------------------- | --------------- | ------------------------ | | v3 int8 (before)      | 19.3%           | 5                        | | **v3 fp32 (this PR)** | **10.3%**       | **0**                    | | v3 fp16               | 10.3%           | 0 (but 3x slower on CPU) |",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C19#26f80ccbc6",
+   "cid": "W11-C19",
+   "claim": "sherpa-onnx's NeMo TDT greedy decoder (master) hard-codes the maximum tokens emitted per frame to 5.",
+   "quote": "int32_t max_tokens_per_frame = 5;",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C20#8cbee2eb6b",
+   "cid": "W11-C20",
+   "claim": "sherpa-onnx's NeMo transducer greedy decoder implements blank penalty by subtracting the penalty from the blank logit.",
+   "quote": "p_logit[blank_id] -= blank_penalty;",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C21#13ae9c037b",
+   "cid": "W11-C21",
+   "claim": "The TDT joint network has two outputs that are independently normalized into a token distribution and a duration distribution.",
+   "quote": "This is achieved by using a joint network with two outputs which are independently normalized to generate distributions over tokens and durations.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C22#f8ca57f14f",
+   "cid": "W11-C22",
+   "claim": "In the reported reproduction, 13 segments of mostly 1–4 s noisy or near-silent audio ran to the 3072-token cap, each emitting 3032–3068 consecutive non-blank duration-0 tokens without leaving one encoder frame.",
+   "quote": "13 segments, mostly 1–4 s of noisy or near-silent audio, ran to the 3072-token cap. In each of them the decoder emitted 3032–3068 consecutive non-blank tokens with duration 0, i.e. it never left one encoder frame.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C23#c479bafc4d",
+   "cid": "W11-C23",
+   "claim": "In the PR's blank penalty sweep, 0.5 cut deletions from 89 to 47 (meeting 1) and from 43 to 23 (meeting 2) versus 0, while CER moved from 20.7% to 19.8% and from 5.6% to 5.7%.",
+   "quote": "| blank penalty | 회의 1 CER · 대체·삭제·삽입 | 회의 2 CER · 대체·삭제·삽입 | |---|---|---| | 0 | 20.7% · 94·89·14 | 5.6% · 65·43·29 | | 0.25 | 19.6% · 107·60·19 | 5.5% · 66·34·34 | | **0.5** | 19.8% · 111·47·30 | 5.7% · 74·23·41 | | 0.75 | 19.9% · 114·56·19 | 5.8% · 77·22·42 | | 1.0 | 20.9% · 93·57·49 | 6.5% · 79·24·56 |",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C24#6a3bc12f51",
+   "cid": "W11-C24",
+   "claim": "In the same sweep, blank_penalty 1.0 raised CER to 20.9% and 6.5% (from 20.7% and 5.6% at 0) as insertions rose from 14 to 49 and from 29 to 56.",
+   "quote": "| blank penalty | 회의 1 CER · 대체·삭제·삽입 | 회의 2 CER · 대체·삭제·삽입 | |---|---|---| | 0 | 20.7% · 94·89·14 | 5.6% · 65·43·29 | | 0.25 | 19.6% · 107·60·19 | 5.5% · 66·34·34 | | **0.5** | 19.8% · 111·47·30 | 5.7% · 74·23·41 | | 0.75 | 19.9% · 114·56·19 | 5.8% · 77·22·42 | | 1.0 | 20.9% · 93·57·49 | 6.5% · 79·24·56 |",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C25#c03fa441cb",
+   "cid": "W11-C25",
+   "claim": "WordFlow reports that decoding with TDT durations changed nothing for the dropped sentences, and that level normalization and silence padding only partly helped.",
+   "quote": "Decoding with TDT durations changed nothing. Level normalization and silence padding only partly help.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C26#4f1ac65ee3",
+   "cid": "W11-C26",
+   "claim": "WordFlow reports that Parakeet v3's int8 export drops whole sentences, especially quieter speech, and sometimes returns nothing.",
+   "quote": "Parakeet v3's **int8** export drops whole sentences, especially quieter speech, and sometimes returns nothing at all.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C27#93ae89e24f",
+   "cid": "W11-C27",
+   "claim": "WordFlow reports the int8 failure was very sensitive to input level: +2 dB was enough to bring back a dropped sentence.",
+   "quote": "It is also very sensitive to input level: +2 dB was enough to bring back a dropped sentence.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C28#be5b4e2717",
+   "cid": "W11-C28",
+   "claim": "Across nearly all Whisper quantization configurations tested, quantized models lost more accuracy on LibriSpeech test-other than on test-clean.",
+   "quote": "Across nearly all configurations, quantized models suffered larger accuracy drops on test-other than on test-clean, indicating reduced robustness under the more challenging conditions represented by the test-other split.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C29#0d49a79d54",
+   "cid": "W11-C29",
+   "claim": "The Whisper study attributes part of static quantization's poor results to fixed calibration scales limiting robustness under shifting distributions, especially in acoustically challenging conditions.",
+   "quote": "On top of this, as expected, fixed calibration scales limited robustness under shifting distributions, especially in acoustically challenging conditions.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W11-C30#fd3ee9f19f",
+   "cid": "W11-C30",
+   "claim": "The Whisper study's CPU recommendation is dynamic int8 for the best speed-accuracy trade-off, with HQQ dynamic int4 for stronger compression when memory is the tighter constraint.",
+   "quote": "On CPUs, PyTorch dynamic int8 offers the best speed–accuracy trade-off, while HQQ dynamic int4 offers stronger compression when memory is the tighter constraint.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C01#867852d26f",
+   "cid": "W12-C01",
+   "claim": "Regularized adapters plus a limited training schedule on a Conformer-Transducer gave strong target-domain results on Google Speech Commands and UK/Ireland English dialect data while limiting WER degradation on the original domain.",
+   "quote": "We apply these methods to the Google Speech Commands and to the UK and Ireland English Dialect speech data set and obtain strong results on the new target domain while limiting the degradation on the original domain.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C02#8491f70af6",
+   "cid": "W12-C02",
+   "claim": "Under constrained domain adaptation, keeping adapter size to roughly 0.25-0.5% of the original parameter count helped prevent too-rapid adaptation that impairs original-domain accuracy.",
+   "quote": "Under the constrained domain adaptation scenario, we find that limiting the adapter size to roughly 0*:* 25 0*:* 5% of the original parameter count helps to prevent too rapid adaptation to the new domain, which impairs the model’s accuracy on the original domain.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C03#77eab96661",
+   "cid": "W12-C03",
+   "claim": "The UK and Ireland dialect groups had between 28 minutes and 7.5 hours of audio each, and the authors note that so little data lets any adaptation process rapidly overfit and damage original-domain accuracy.",
+   "quote": "The total audio duration for each group within the dataset ranges from 28 minutes to 7.5 hours. It is a partic- ularly challenging dataset for the purpose of domain adaptation, as the minute amount of data per group allows any adaptation process to rapidly overfit to the new domain, significantly damaging accuracy in the original domain.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C04#4b5bc799c9",
+   "cid": "W12-C04",
+   "claim": "Unconstrained adaptation (choosing the candidate with the best target-domain WER) increased WER degradation on the original domain significantly, even though it gave the best new-domain results.",
+   "quote": "even after we select candidates that limit degradation on the original domain by a maximum value of, unconstrained domain adaptation shows increased degradation on the original domain, significantly increasing the WER, while also attaining the best results on the new domain.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C05#d10a305eb7",
+   "cid": "W12-C05",
+   "claim": "In a transducer, encoder adapters adapt acoustics, decoder (prediction network) adapters adapt vocabulary, and joint adapters adapt both acoustics and text.",
+   "quote": "In a transducer architecture, acoustic information can be adapted via encoder adapter, vocabulary adaptation can be done via decoder adapters, and joint acoustic and text adaptation can be done via the joint adapter.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C06#3a683e68a2",
+   "cid": "W12-C06",
+   "claim": "Decoder adapters mainly affect the transducer's internal language modeling, which the authors use to explain their limited improvement for dialect transfer where the shift is acoustic.",
+   "quote": "Decoder adapters primarily affect language modeling within a transducer which can provide a reasonable explanation for the limited improvement of such adapters for dialect transfer, where acoustic features are the source of the distribution shift.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C07#1c1582a624",
+   "cid": "W12-C07",
+   "claim": "Speech Commands was hard for the long-context transducer because single-word utterances of at most 1 second give the model insufficient context.",
+   "quote": "This dataset is challenging since it contains single-word utterances of at most 1 second in duration and therefore the ASR model must predict the correct label given insuf- ficient context.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C08#1a5f8177c0",
+   "cid": "W12-C08",
+   "claim": "Residual adapters added to encoder layers achieved adaptation gains similar to full fine-tuning on atypical and accented speech while updating less than 0.5% of model parameters.",
+   "quote": "We show that by adding a relatively small number of extra parameters to the encoder layers via so-called residual adapter, we can achieve similar adaptation gains compared to model fine-tuning, while only updating a tiny fraction (less than 0.5%) of the model parameters.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C09#30b44a55de",
+   "cid": "W12-C09",
+   "claim": "Personalized fine-tuned models achieved 62% and 35% relative WER improvement on the two non-standard speech groups studied, and 71% of the improvement came from only 5 minutes of training data.",
+   "quote": "We train personalized models that achieve 62% and 35% relative WER improvement on these two groups, bringing the absolute WER for ALS speakers, on a test set of message bank phrases, down to 10% for mild dysarthria and 20% for more serious dysarthria. We show that 71% of the improvement comes from only 5 minutes of training data.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C10#c29eb3aa01",
+   "cid": "W12-C10",
+   "claim": "Fine-tuning a particular subset of layers often gave better personalization results than fine-tuning the entire model.",
+   "quote": "Finetuning a particular subset of layers (with many fewer parameters) often gives better results than finetuning the entire model.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W12-C11#5c92bc8eb3",
+   "cid": "W12-C11",
+   "claim": "The authors' Speech Accessibility Project Challenge submission (beam width 40, temperature 1.2) achieved 5.97 WER on Test1, the highest accuracy in that challenge.",
+   "quote": "Subsequently, to further improve recognition performance, we set the beam width to 40 and the temperature parameter to 1.2 for our submission. This achieved a WER of 5.97 and a SemScore of 92.53 for *Test1*, representing the highest recognition accuracy in this challenge.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W12-C12#5e6668f30e",
+   "cid": "W12-C12",
+   "claim": "When fine-tuning Parakeet-TDT on dysarthric speech, freezing the decoder and joint network lowered Test1 accuracy compared with fine-tuning all components.",
+   "quote": "Our results show that freezing the decoder and joint network during fine-tuning led to a decline in recognition performance on the *Test1* set.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W12-C13#d86091e536",
+   "cid": "W12-C13",
+   "claim": "Fine-tuning the Parakeet-TDT model only on audio containing repetitions decreased recognition accuracy on the Dev set.",
+   "quote": "To address this, we performed fine-tuning using only audio containing repetitions. However, this approach resulted in a decrease in recognition accuracy on the *Dev* set.",
+   "tier": "PRIMARY",
+   "contested": false
+  }
+ ]
+}

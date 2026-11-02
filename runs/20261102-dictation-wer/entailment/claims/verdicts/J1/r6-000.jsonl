@@ -1,0 +1,2 @@
+{"id": "L1-C48#473bfe7053", "verdict": "partial", "reason": "The claim drops the quote's condition 'on that CPU' and turns '≤ ~300 MB' into 'about 300 MB'."}
+{"id": "L1-C54#8e546db19f", "verdict": "partial", "reason": "The quote lists the model and pin, but it does not say this export was used in a 'GPU benchmark'."}

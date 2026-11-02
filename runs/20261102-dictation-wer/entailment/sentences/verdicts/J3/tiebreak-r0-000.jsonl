@@ -1,0 +1,36 @@
+{"id": "7c1df8b00300#687c4f0a7f", "verdict": "supported", "reason": ""}
+{"id": "2910e49bf5b1#177e7a5fab", "verdict": "supported", "reason": ""}
+{"id": "f2374f8c3a44#18b8179145", "verdict": "not_supported", "reason": "The cited claim says a Parakeet transducer decodes greedily but nowhere names it 'Parakeet Unified'."}
+{"id": "0c98ff6fb855#8370cc74e0", "verdict": "overstated", "reason": "One probe at score 3 does not back the general heading claim that hotwords 'break easily'."}
+{"id": "882edbec4c37#d5bb279dfa", "verdict": "overstated", "reason": "Calling the setting 'optimistic' is an unmarked evaluative inference that goes beyond the cited description of the method."}
+{"id": "52c5793164d6#ce755073e4", "verdict": "overstated", "reason": "The sentence drops the source's hedge that edit-distance retrieval 'may have' low recall."}
+{"id": "71438f02f317#c3a3171f58", "verdict": "supported", "reason": ""}
+{"id": "3ea3a68ee0c7#a0c5d564c7", "verdict": "supported", "reason": ""}
+{"id": "64f064424588#33d3b865fd", "verdict": "supported", "reason": ""}
+{"id": "174d0a818885#4767255160", "verdict": "supported", "reason": ""}
+{"id": "e67b18ed0d66#7c06488239", "verdict": "supported", "reason": ""}
+{"id": "e1f52efd40ec#d5939098f8", "verdict": "supported", "reason": ""}
+{"id": "6ccc0c10ecf2#9cb37fb043", "verdict": "overstated", "reason": "The cited claims show GPU-optimized inference and GPU memory, not that 'all' of their speed numbers are GPU numbers."}
+{"id": "fe52ead7597b#ac3e79c82e", "verdict": "supported", "reason": ""}
+{"id": "7eeb99f62978#99239b3ea0", "verdict": "overstated", "reason": "NeMo says this 'can lead to' excess blanks, but the cell states it as a settled effect."}
+{"id": "e02ffcbaa397#e388676333", "verdict": "overstated", "reason": "The claim that gains turn negative out of domain rests on contested W2-C23, and the sentence has no (contested) marker."}
+{"id": "31426ea340df#ba03fd934c", "verdict": "supported", "reason": ""}
+{"id": "fd6335811f73#0c2057e170", "verdict": "overstated", "reason": "The cited claim says nothing about read dictation, so the contrast 'not read dictation' goes beyond it."}
+{"id": "da53392d9a3d#42db436f25", "verdict": "supported", "reason": ""}
+{"id": "cc1f29b49397#a75511953a", "verdict": "supported", "reason": ""}
+{"id": "ea4b785d5e57#cf5e53ba45", "verdict": "supported", "reason": ""}
+{"id": "ae31ecf655fe#a2de9a2a22", "verdict": "supported", "reason": ""}
+{"id": "2ba160ae4a3e#e18e811846", "verdict": "overstated", "reason": "W7-C08 (rule_fsts/rule_fars) is SECONDARY, and the sentence lacks a (secondary) marker."}
+{"id": "9aaa6f0f70c4#aac34a37f9", "verdict": "overstated", "reason": "The filler-rule clause relies on contested W7-C28 without a (contested) marker, and no cited claim shows the rule is 'cheap'."}
+{"id": "a422b23a47d7#d78b493f71", "verdict": "supported", "reason": ""}
+{"id": "a8b0d9e32c45#ef76338f64", "verdict": "supported", "reason": ""}
+{"id": "e43cb0f590a5#8d7e8e41a3", "verdict": "supported", "reason": ""}
+{"id": "64960d934d82#22b4cd371b", "verdict": "not_supported", "reason": "No cited claim backs 'Unified may already be fine at int8'."}
+{"id": "9973ea92c121#e0d75fd729", "verdict": "not_supported", "reason": "The 'Small training slowdown' cost has no backing in the cited claims."}
+{"id": "6d438b1d2680#e3c52f8cfa", "verdict": "supported", "reason": ""}
+{"id": "17d118b2fb74#6b6db0d008", "verdict": "supported", "reason": ""}
+{"id": "51ff6d6aa78c#fe5fc911dc", "verdict": "supported", "reason": ""}
+{"id": "3e471e18401e#a4fd004f04", "verdict": "overstated", "reason": "'Shifts confidence' is an unmarked inference that the cited decoder code does not directly state."}
+{"id": "6c3c29fb6dae#51e67ccc24", "verdict": "not_supported", "reason": "The 'drops on quiet/long audio' target has no backing, since no cited claim mentions quiet or long audio."}
+{"id": "e9a2655ee2a1#61f05bc87b", "verdict": "not_supported", "reason": "W5-C17 gives 44 ms latency but does not say it was measured 'on an H100'."}
+{"id": "c3e6595ffee6#63125de8bc", "verdict": "not_supported", "reason": "No cited claim says vocabulary lists drawn from references overstate gains."}

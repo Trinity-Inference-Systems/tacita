@@ -1,0 +1,50 @@
+{"id": "W2-C03#1ab731a75a", "verdict": "supported", "reason": ""}
+{"id": "W2-C04#58468f9385", "verdict": "supported", "reason": ""}
+{"id": "W2-C05#5f665da1dd", "verdict": "partial", "reason": "Quote says the algorithm is introduced 'to address this' with the referent unstated; 'avoids the blank problem' is not established."}
+{"id": "W2-C06#4e4748c1b9", "verdict": "supported", "reason": ""}
+{"id": "W2-C07#e90d064c74", "verdict": "supported", "reason": ""}
+{"id": "W2-C08#80c111e8c6", "verdict": "partial", "reason": "Quote refers only to 'such approach'; 'full-vocabulary LM scoring at every greedy step' and 'n-gram' are not stated."}
+{"id": "W2-C09#6c23f48066", "verdict": "supported", "reason": ""}
+{"id": "W2-C10#16622b1d3f", "verdict": "partial", "reason": "The parenthetical 'with ILM subtraction available' is not in the quote."}
+{"id": "W2-C11#17d486a2fe", "verdict": "partial", "reason": "Quote hedges 'generally close to ILME', which the claim drops."}
+{"id": "W2-C12#edc825e061", "verdict": "supported", "reason": ""}
+{"id": "W2-C13#430f7a2ff3", "verdict": "partial", "reason": "Quote fragment does not state that 2.77/7.08 is the best shallow-fusion WER."}
+{"id": "W2-C14#049be04f57", "verdict": "supported", "reason": ""}
+{"id": "W2-C15#d660b21856", "verdict": "partial", "reason": "Quote is a bare comment and does not identify it as the offline LM config's 'model' field."}
+{"id": "W2-C16#631bb951d2", "verdict": "partial", "reason": "Quote shows a lodr_fst string but not that it belongs to OfflineLMConfig."}
+{"id": "W2-C17#0338bafd68", "verdict": "partial", "reason": "Quote does not tie 'Path to RNN LM model' to the --lm option."}
+{"id": "W2-C18#97f7a753db", "verdict": "partial", "reason": "Quote says 'when --lm is given' but does not state --lm is an RNN LM."}
+{"id": "W2-C19#bc66eff94b", "verdict": "partial", "reason": "The cause 'applying the LM only to non-blank tokens' is not in the quote."}
+{"id": "W2-C20#e95171121f", "verdict": "supported", "reason": ""}
+{"id": "W2-C21#9d40c0d00f", "verdict": "partial", "reason": "Quote does not mention personalized LMs trained on each user's text-only data or UserLibri."}
+{"id": "W2-C22#37c3e99689", "verdict": "partial", "reason": "Quote says 'statistical language models' but not that they are n-gram LMs."}
+{"id": "W2-C23#ab5459090a", "verdict": "supported", "reason": ""}
+{"id": "W2-C24#f230437e18", "verdict": "partial", "reason": "Quote hedges 'could be indicative'; claim's 'attributes ... partly' asserts a firmer attribution."}
+{"id": "W2-C25#b69f542d22", "verdict": "supported", "reason": ""}
+{"id": "W2-C26#4cf9cbdf56", "verdict": "partial", "reason": "Quote does not describe rescoring and expanding n-best lists with LLMs."}
+{"id": "W3-C01#cd2c990d65", "verdict": "supported", "reason": ""}
+{"id": "W3-C02#6c4f7c8a79", "verdict": "supported", "reason": ""}
+{"id": "W3-C03#c86bfb6048", "verdict": "supported", "reason": ""}
+{"id": "W3-C04#0410d301cc", "verdict": "supported", "reason": ""}
+{"id": "W3-C05#b13d03f413", "verdict": "supported", "reason": ""}
+{"id": "W3-C06#6b037f788a", "verdict": "supported", "reason": ""}
+{"id": "W3-C07#957a67c056", "verdict": "partial", "reason": "Quote gives 'an artist's right to fail' as an example but does not say that phrase is corrupted."}
+{"id": "W3-C08#9a662294b7", "verdict": "supported", "reason": ""}
+{"id": "W3-C09#a41c522baf", "verdict": "partial", "reason": "Quote says 'our approach' without describing it as phonetic search plus rescoring."}
+{"id": "W3-C10#a8c70ee5e8", "verdict": "partial", "reason": "Quote fragment lacks the subject, so it does not say 'phone confusion probabilities' are what is learned."}
+{"id": "W3-C11#7bf43860fa", "verdict": "supported", "reason": ""}
+{"id": "W3-C12#de3b7cc37f", "verdict": "supported", "reason": ""}
+{"id": "W3-C13#e801f34b75", "verdict": "supported", "reason": ""}
+{"id": "W3-C14#29561d7d80", "verdict": "supported", "reason": ""}
+{"id": "W3-C15#8ea6c7a205", "verdict": "supported", "reason": ""}
+{"id": "W3-C16#c89bea125f", "verdict": "supported", "reason": ""}
+{"id": "W3-C17#0960d2cba9", "verdict": "supported", "reason": ""}
+{"id": "W3-C18#5b17a7e7dc", "verdict": "supported", "reason": ""}
+{"id": "W3-C19#1c62c171b7", "verdict": "supported", "reason": ""}
+{"id": "W3-C21#df6e5631a2", "verdict": "supported", "reason": ""}
+{"id": "W3-C22#d7b605070a", "verdict": "supported", "reason": ""}
+{"id": "W3-C23#3511365dc0", "verdict": "partial", "reason": "Quote says 'it' without identifying that it is the spelling mode."}
+{"id": "W3-C24#a316615b60", "verdict": "supported", "reason": ""}
+{"id": "W3-C25#eaefaf3031", "verdict": "supported", "reason": ""}
+{"id": "W3-C26#cfafb78e46", "verdict": "partial", "reason": "Quote does not state the task is 'spoken name capture'."}
+{"id": "W4-C01#0076b762bb", "verdict": "partial", "reason": "Quote does not define µ = 10 as a 'magnitude threshold' or the system as a confusion-set detector."}

@@ -1,0 +1,415 @@
+{
+ "mode": "claims",
+ "batch": "r1-004",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "partial",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "CLAIM MODE. For each item, decide whether the QUOTE, read on its own, supports the CLAIM exactly as worded.\n- supported: everything the claim asserts (subject, direction, numbers, scope, conditions, hedges) is stated in or directly entailed by the quote.\n- partial: the quote supports the core, but the claim adds or strengthens something the quote does not state. Examples: a number; wider scope (all models vs the one studied); causality; certainty (a dropped \"may\" or \"suggests\"); a condition.\n- not_supported: the quote does not establish the claim (different topic, or the claim's key point is absent).\n- contradicted: the quote says the opposite of the claim.\nJudge only from the quote; never use outside knowledge. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the exact word, number or scope at issue. It is required for every label except supported.\nSource attribution: the claim may name the source it comes from (paper, authors, organization, system, benchmark, dataset, version label) even if the quote does not; the ledger records the source separately. Everything else the claim asserts must be in the quote.",
+ "output": "verdicts/<JUDGE>/r1-004.jsonl",
+ "items": [
+  {
+   "id": "W15-C17#631de5f9a9",
+   "cid": "W15-C17",
+   "claim": "Dragon's number auto-formatting writes numbers as numerals when they are at or above a user-selected threshold and as words when at or below it.",
+   "quote": "If selected, Dragon formats numbers: **As numerals** when they are greater than or equal to the value in the drop-down list. For example, \"5\" when you say \"five\". **As words** when they are less than or equal to the value.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C18#6293b58f53",
+   "cid": "W15-C18",
+   "claim": "Dragon's documentation acknowledges that spoken street addresses are ambiguous for its formatter: 'Two Hundred Forty Fifth Street' could become 245th Street, 200 45th Street, or 240 5th Street.",
+   "quote": "Some addresses can be hard for Dragon to interpret. For example, Dragon could interpret \"Two Hundred Forty Fifth Street\" as 245th Street, 200 45th Street, or 240 5th Street.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C19#f84585eecb",
+   "cid": "W15-C19",
+   "claim": "Dragon always expands ambiguous contractions such as \"It's always\" regardless of the Expand Contractions setting, because the spoken form could mean 'It is always' or 'It has always'.",
+   "quote": "In situations where your contractions are ambiguous, Dragon always expands the contraction, regardless of this setting. For example, if you say \"It's always\", you might mean \"It is always\" or \"It has always\".",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C20#bdaf91b106",
+   "cid": "W15-C20",
+   "claim": "Dragon's automatic commas and periods option is off by default and relies on the speaker's conversational pauses.",
+   "quote": "If selected, Dragon adds commas and periods automatically where appropriate without requiring you to say the punctuation. Using this option depends on pauses in speech where you would normally pause during conversational speech. If deselected, Dragon you must dictate periods and commas by saying \"Period\" and \"Comma\". **Default value:** Deselected",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C21#1e5de55c1d",
+   "cid": "W15-C21",
+   "claim": "Dragon has an option controlling whether automatic number and phrase formatting still applies when the speaker pauses mid-phrase; without it, formatting may not take effect across a pause.",
+   "quote": "If selected, enables automatic number and phrase formatting when you pause while saying them. If deselected, automatic number and phrase formatting may not take effect if you pause.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C22#1238cf2565",
+   "cid": "W15-C22",
+   "claim": "When auto-formatting is enabled and the user edits text that Dragon formatted, Dragon prompts the user.",
+   "quote": "If you enable auto-formatting and you edit text to which formatting rules are applied, Dragon prompts you.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C23#ab65d95525",
+   "cid": "W15-C23",
+   "claim": "Dragon offers a Numbers Mode that users switch into before or during dictation to force numbers to come out as numerals rather than words.",
+   "quote": "If you frequently dictate numbers that must be in numeral form (\"4\") rather than text form (\"four\"), you can switch to Numbers Mode before or during your dictation.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C24#30774a4bde",
+   "cid": "W15-C24",
+   "claim": "Serenade maps spoken words such as 'dash' to symbols and requires saying 'escape' to get the literal word instead of the symbol.",
+   "quote": "If you want to use the literal text representation of a symbol (e.g., the word `dash` rather than the `-` character, you can escape it by saying escape.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C25#6f8c006ae8",
+   "cid": "W15-C25",
+   "claim": "Serenade formats identifiers using names already in scope: if foo_bar exists and the user says 'insert foo bar', it writes foo_bar without the user specifying the underscore.",
+   "quote": "For instance, if you have a variable `foo_bar` in scope and you say insert foo bar, Serenade will automatically format your code as `foo_bar`, so you don't have to specify the underscore.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C26#02428da151",
+   "cid": "W15-C26",
+   "claim": "Serenade defaults to Command Mode, where an utterance that is not a valid command does nothing; a separate Dictate Mode types everything said.",
+   "quote": "Serenade's default mode is Command Mode. In this mode, if you say something that isn't a valid Serenade command, Serenade will show an x next to the command and won't do anything.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C27#47425b2563",
+   "cid": "W15-C27",
+   "claim": "In the open-source Linux dictation app Vocalinux, the 'new line' command failed because whisper.cpp output 'New line.' with a capital and trailing period, which matched none of the exact-match command strings.",
+   "quote": "whisper.cpp emits `New line.` (capitalized, trailing period), which matches none of the exact-match cases (e.g. `text.lower() == \"new line\"`).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C28#1598a706f3",
+   "cid": "W15-C28",
+   "claim": "The Vocalinux reporter found that newlines typed with xdotool type are discarded by GTK applications on X11 (xdotool sends them as the Linefeed keysym), so 'new line' produced nothing in GTK targets.",
+   "quote": "So every `\\n` inside an `xdotool type` chunk is discarded by any GTK target on X11.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C01#47988b773e",
+   "cid": "W16-C01",
+   "claim": "Wispr Flow on Mac and Windows auto-adds corrected words to the personal dictionary only when the auto-learn setting is on and the user changes the dictated text; not every correction becomes an entry, and learned words are announced in batched notifications.",
+   "quote": "On Mac and Windows, Flow adds corrected words to your personal dictionary automatically only when “auto-learn words” is on and you change the dictated text; with the setting off, nothing is learned. Not every correction becomes an entry, and Flow announces batches of learned words in a notification.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C02#eac2d1f214",
+   "cid": "W16-C02",
+   "claim": "Wispr Flow's auto-learn skips file names and paths, web addresses, partial emails, code symbols, keys, hashes, IDs, numbers, dates, markdown, emoji, everyday words, very common first names, globally famous names and everyday acronyms.",
+   "quote": "**Skipped:** File names and paths, web addresses and domains, partial email addresses, code symbols, keys, hashes, IDs, numbers, dates, markdown, emoji, everyday words, very common names such as John, Sarah, or Mike, globally famous names, and everyday acronyms such as PDF, CEO, or ASAP.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C03#6b676c25af",
+   "cid": "W16-C03",
+   "claim": "In Wispr Flow, deleting a dictionary entry on desktop is permanent and auto-learning will not re-add a deleted word.",
+   "quote": "Deleting on desktop is permanent, and auto-learning will not re-add a deleted word.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C04#f68683d0a7",
+   "cid": "W16-C04",
+   "claim": "Wispr Flow documents that its dictionary replacements are literal and not language-aware (longer phrase wins on overlap) and warns users not to map phrases they want left alone.",
+   "quote": "Flow prefers the longer phrase when rules overlap, and replacements are literal and not language-aware, so avoid mapping phrases you want left alone.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C05#8c5384f6cc",
+   "cid": "W16-C05",
+   "claim": "Nuance documents that Dragon learns from user corrections and uses the corrected words the next time they are dictated.",
+   "quote": "Dragon learns from your corrections and uses the corrected words the next time you dictate them.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C06#c000d570a5",
+   "cid": "W16-C06",
+   "claim": "In Dragon, text selected with mouse and keyboard is corrected by pressing a Correction hot key (by default the numeric-keypad minus key) that opens the Correction menu, i.e. correction goes through an explicit UI rather than silent edit tracking.",
+   "quote": "Select text to correct with your mouse and keyboard. Press the Correction hot key to open the Correction menu. By default, the Correction hot key is the minus sign key (-) on the numeric keypad.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C07#d6aaffdaa2",
+   "cid": "W16-C07",
+   "claim": "Dragon's accuracy tuning refines the user profile by analyzing audio and text data that Dragon archives from the user's dictation.",
+   "quote": "This process refines your user profile by analyzing audio and text data that Dragon archives from your dictation.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C10#506926c443",
+   "cid": "W16-C10",
+   "claim": "Google's Gift of Feedback work learns from on-device user corrections via federated learning, with techniques for fresh terms, long-tail words and catastrophic forgetting, and reports improved recognition of fresh terms while preserving quality on the overall language distribution.",
+   "quote": "We explore techniques to target fresh terms that the model has not previously encountered, learn long-tail words, and mitigate catastrophic forgetting. In experimental evaluations, we find that the proposed techniques improve model recognition of fresh terms, while preserving quality on the overall language distribution.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C11#9d3b524e9e",
+   "cid": "W16-C11",
+   "claim": "On a dataset of hard-to-recognize person names, baseline proper-name recall was 2.4% and a text-only data synthesis approach raised it to 48.6% without any speech input from the user.",
+   "quote": "Therefore, the baseline recall rate for proper names in this dataset is very low: 2.4%. A data synthesis approach we developed brings it to 48.6%, with no need for speech input from the user.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C12#009dce3635",
+   "cid": "W16-C12",
+   "claim": "With speech input, name recall reached 64.4% when the user corrected only the names and 73.5% when the user corrected all recognition errors, so the amount of user correction effort changed the gain.",
+   "quote": "With speech input, if the user corrects only the names, the name recall rate improves to 64.4%. If the user corrects all the recognition errors, we achieve the best recall of 73.5%.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C13#686752431d",
+   "cid": "W16-C13",
+   "claim": "To avoid uploading user data and storing personalized models on a server, Sim et al. ran the entire personalization workflow on the mobile device.",
+   "quote": "To eliminate the need to upload user data and store personalized models on a server, we focus on performing the entire personalization workflow on a mobile device.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C14#69889dd9e8",
+   "cid": "W16-C14",
+   "claim": "Alexa's feedback-based self-learning system, which mines user reformulations, achieved a win/loss ratio of 11.8 and reduced the defect rate by more than 30% on utterance-level reformulations in production A/B tests.",
+   "quote": "The proposed self-learning system achieves a win/loss ratio of 11.8 and effectively reduces the defect rate by more than 30% on utterance level reformulations in our production A/B tests.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C15#4361dd4e21",
+   "cid": "W16-C15",
+   "claim": "The Alexa self-learning paper notes that individual users may formulate requests imperfectly and that the recurrent patterns emerge by gleaning across a wider pool of users and sessions.",
+   "quote": "In some cases, users may not properly formulate their requests (e.g. providing partial title of a song), but gleaning across a wider pool of users and sessions reveals the underlying recurrent patterns.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C16#79ba5e70ca",
+   "cid": "W16-C16",
+   "claim": "Bisani and Ney found that sentence-wise bootstrap gives considerably smaller standard errors and narrower intervals than speaker-wise bootstrap and that the sentence-level intervals are too optimistic because they wrongly assume independence.",
+   "quote": "Therefore we have applied the bootstrap method on the speaker level as well as on the sentence level: the sentence-wise bootstrap produces considerably smaller standard errors and narrower confidence intervals. Due their false assumption of independence the sentence-level confidence intervals are too optimistic and should not be trusted.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C17#f0afdbd651",
+   "cid": "W16-C17",
+   "claim": "Bisani and Ney estimate that comparing two systems on independent test sets would need about a four times larger WER difference to reach similar significance as the paired comparison on the same test set.",
+   "quote": "we see that a four times higher difference in word error rate would be necessary to achieve a similar level of significance, if the tests were done on independent test sets.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C18#5315598bd4",
+   "cid": "W16-C18",
+   "claim": "Bisani and Ney note that an improvement where errors drop on 5% of sentences and the rest are unchanged is convincing, whereas one where 50% of sentences improve and 45% degrade could well be random.",
+   "quote": "of errors drops on 5% of the sentences while the others remain unchanged, but if 50% of the sentences improved while 45% de- graded, the overall improvement could very well be random.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C19#025b8e96a6",
+   "cid": "W16-C19",
+   "claim": "Liu and Peng show that plain bootstrap significance analysis fails with dependent data such as correlated utterances from the same speaker, and propose blockwise bootstrap that resamples nonoverlapping blocks of utterances.",
+   "quote": "However, this method fails in dealing with dependent data, which is prevalent in speech world - for example, ASR performance on utterances from the same speaker could be correlated. In this paper we present blockwise bootstrap approach - by dividing evaluation utterances into nonoverlapping blocks, this method resamples these blocks instead of original data.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C20#3de478f3d0",
+   "cid": "W16-C20",
+   "claim": "NIST's sc_stats statistically compares two or more ASR systems that were run on identical test data.",
+   "quote": "sc_stats is a program which statistically compares the performance of two or more Automatic Speech Recognition (ASR) systems which have been run on identical test data.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C21#c0a84828a9",
+   "cid": "W16-C21",
+   "claim": "AssemblyAI recommends a golden set of 100-300 representative files per audio slice, each with a corrected reference transcript, kept in version control or object storage.",
+   "quote": "Keep 100–300 representative files per audio slice (for example: phone calls, meetings, accented speech), each with a corrected reference transcript, in version control or object storage.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C22#a669c8ac27",
+   "cid": "W16-C22",
+   "claim": "AssemblyAI suggests failing a WER regression run only if a slice's WER rises by more than 0.5 points and more than 5% relative to baseline, requiring both so tiny moves on low-WER slices do not fail the build.",
+   "quote": "A sensible starting point: fail the run if any slice's WER rises more than 0.5 points and more than 5% relative to baseline. Requiring both keeps tiny moves on low-WER slices from failing the build.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C23#b1bef6b293",
+   "cid": "W16-C23",
+   "claim": "AssemblyAI advises running the suite three times with nothing changed before trusting a gate, reporting that the same audio on the same pinned model moved 1.6 WER points between runs on a small slice.",
+   "quote": "Before you trust any gate, run the suite three times with nothing changed and set it above the spread you see. In our test, the same audio on the same pinned model moved 1.6 points between runs on a small slice.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C24#7f7bed16d9",
+   "cid": "W16-C24",
+   "claim": "AssemblyAI found that customer benchmarks showing its newer model as worse were driven by systematic errors in the human reference transcripts, which penalized the newer model for being more accurate than the humans.",
+   "quote": "When we pulled their reference files apart, the human transcripts were full of systematic errors, and the benchmark was penalizing the newer model for being more accurate than the humans.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C25#aef18ed9fb",
+   "cid": "W16-C25",
+   "claim": "Sim et al. propose keyword-dependent precision and recall metrics to measure vocabulary acquisition performance in ASR personalization.",
+   "quote": "We propose using keyword-dependent precision and recall metrics to measure vocabulary acquisition performance.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C26#1155ccb2d7",
+   "cid": "W16-C26",
+   "claim": "Google reports that when several recognizers trained on different dialects agree on a transcript, this is an extremely strong signal that the transcript is correct.",
+   "quote": "In this work we show, however, that when they agree, this is an extremely strong signal that the transcript is correct.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C27#ba6f310258",
+   "cid": "W16-C27",
+   "claim": "Full-utterance agreement was uncommon: 3-out-of-3 agreement among English dialect recognizers occurred on around 20% of the processed data, and 3-out-of-4 agreement for Arabic on closer to 30%.",
+   "quote": "For English dialects, 3-out-of-3 agreement was obtained on around 20% of the data processed, while for Arabic languages, the 3-out-of-4 agreement rates were closer to 30%.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C28#a0d54ee442",
+   "cid": "W16-C28",
+   "claim": "Recognizer errors are not fully independent: a word mispronounced to sound like another word raises the chance of the same substitution error across all systems in the ensemble.",
+   "quote": "We do not expect that this assumption holds up universally, since the mistakes made by each recognizer are not completely independent. For example, the presence of a word mispronounced to sound like another word in- creases the likelihood of a substitution error across all considered systems.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C29#e8cb61f9b8",
+   "cid": "W16-C29",
+   "claim": "Agreement-based selection biases the linguistic content: words belonging only to a single dialect are never selected by agreement with the other dialects' recognizers.",
+   "quote": "One potential drawback of this technique is that it introduces a certain bias in the linguistic content observed in the transcripts produced. This is because words only belonging to a single dialect will never be chosen by agreement with the other dialects.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W16-C30#46a1651dcb",
+   "cid": "W16-C30",
+   "claim": "In a 36-participant study, ASR confidence-based error classifiers frequently missed errors or produced many false positives, and confidence-based error highlighting neither improved correction efficiency nor was perceived as helpful.",
+   "quote": "Classifiers frequently miss errors or generate many false positives, undermining their practical utility. Confidence-based error detection neither improved correction efficiency nor was perceived as helpful by participants.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W17-C01#186c79c12a",
+   "cid": "W17-C01",
+   "claim": "NeMo's buffered transducer inference script refuses the 'middle' and 'lcs' merge algorithms for TDT models and requires merge_algo 'tdt'.",
+   "quote": "raise ValueError(\"merge_algo must be 'tdt' for TDT models\")",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W17-C02#046b649326",
+   "cid": "W17-C02",
+   "claim": "NeMo's LCS merge takes two consecutive buffers, finds the overlap between the end of the previous buffer's subword tokens and the start of the current buffer's tokens, and removes the overlapped tokens from the current buffer.",
+   "quote": "the `LCS Merge` algorithm merges only consecutive buffers by selecting the overlap between the end of the `i-1`th buffer and the beginning of the `i`th buffer sub-word tokens, then removing the overlapped tokens from the `i`th buffer.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W17-C03#9c1f74dde4",
+   "cid": "W17-C03",
+   "claim": "Because the same text can be split into different subword sequences in two overlapping buffers, NeMo's LCS merge needs extra expansion steps to handle imperfect alignment.",
+   "quote": "While the idea is simple, since the same text can be represented by a different combination of sub-words, some additional expansion steps must be accounted for to account for imperfect alignment between two buffers.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W17-C04#501e0b58d0",
+   "cid": "W17-C04",
+   "claim": "NeMo's tutorial judges the Middle Token merge to generally make fewer mistakes than LCS merge, at the price of needing future context that adds a small amount of latency.",
+   "quote": "The `Middle Token` algorithm performs well in general, and its mistakes are often fewer than the `LCS Merge` algorithm but requires future context, which may increase latency by a small amount.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W17-C05#308d629a1c",
+   "cid": "W17-C05",
+   "claim": "Chiu et al.'s overlapping inference matches hypotheses from overlapping windows with an edit-distance-style dynamic program that only allows matching words whose windows overlap.",
+   "quote": "The problem closely resembles the editing distance minimization that is commonly used in WER calculation, with only a minor difference in that it constrains to disallow words that are more than one window away from being matched.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W17-C06#7dd641eeb8",
+   "cid": "W17-C06",
+   "claim": "When overlapping windows disagree, Chiu et al.'s merge keeps the prediction that lies further from a window boundary.",
+   "quote": "In case there are conflicts in predictions, it prefers the predictions further from the utterance boundary.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W17-C07#2fd8438962",
+   "cid": "W17-C07",
+   "claim": "Chiu et al.'s overlapping inference doubles inference computation cost.",
+   "quote": "overlapping inference increases inference computation cost to 2x.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W17-C08#94d4e94e0a",
+   "cid": "W17-C08",
+   "claim": "VADOI reports that, ignoring compute, 50% overlap gives the best long-form performance, while lower overlap percentages decode faster.",
+   "quote": "Setting aside computational cost, the setup with 50% overlapping during inference can achieve the best performance. However, a lower overlapping percentage has an advantage of fast inference speed.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W17-C09#2e67e0dff0",
+   "cid": "W17-C09",
+   "claim": "For CTC models, Hugging Face's chunking runs overlapping chunks and drops the logits in the stride regions, and the authors observed most bad inference stays inside the dropped strides.",
+   "quote": "In practice, we observed that most of the bad inference is kept within the strides, which get dropped before inference, leading to a proper inference of the full text.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W17-C10#9d930457d0",
+   "cid": "W17-C10",
+   "claim": "AssemblyAI observed that their RNN-T models perform poorly near the beginning and end of utterances, and handled it by decoding overlapping segments and joining partial transcripts by matching strings near their ends.",
+   "quote": "From our observations, RNN-T models perform poorly near the beginning and end of the utterances. Overlapping inference resolves this issue by decoding overlapping audio segments and joining the overlapping partial transcripts by matching strings near the ends.",
+   "tier": "PRIMARY",
+   "contested": false
+  }
+ ]
+}

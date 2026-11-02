@@ -1,0 +1,50 @@
+{"id": "c45b083df963#cdc04f96c2", "verdict": "overstated", "reason": "The 'diagnostic only, never shippable' conclusion is an unlabeled inference beyond the RSS numbers in L1-C42."}
+{"id": "53d5c6e5b35c#a7916ce80e", "verdict": "supported", "reason": ""}
+{"id": "fc0c09e8952a#61f5c93f74", "verdict": "supported", "reason": ""}
+{"id": "a6f77a41952e#0166985d69", "verdict": "overstated", "reason": "W9-C05 only lists supported config keys; the claim that offline optimization needs a new sherpa-onnx code path is an unlabeled inference, and nothing backs the cold-load-time step."}
+{"id": "8b2b2ac86469#2d588b42a6", "verdict": "supported", "reason": ""}
+{"id": "c774224af243#b44691c5a8", "verdict": "supported", "reason": ""}
+{"id": "ebbf7f6ac0b4#d7b99ceee7", "verdict": "not_supported", "reason": "No cited claim sets a 300 MB bar, and a 1.3–1.6 GB total does not fit one."}
+{"id": "50b3b30e2947#7f5c1d4db5", "verdict": "supported", "reason": ""}
+{"id": "d1c339f120c5#102b9addd7", "verdict": "supported", "reason": ""}
+{"id": "1030a032e10a#27bd91d7b8", "verdict": "supported", "reason": ""}
+{"id": "c4b0e1cd9f70#4a2924dfea", "verdict": "supported", "reason": ""}
+{"id": "ffb17133f87e#468fd1034d", "verdict": "overstated", "reason": "'The two results do not contradict each other' is an unlabeled inference that the secondary snippet claim does not establish."}
+{"id": "f87674f40303#87c7f32656", "verdict": "supported", "reason": ""}
+{"id": "64eec9ae395d#582eec0d73", "verdict": "supported", "reason": ""}
+{"id": "fc3491fc51ee#11257169d2", "verdict": "supported", "reason": ""}
+{"id": "acfc775be04b#37f45ad964", "verdict": "supported", "reason": ""}
+{"id": "dd46724d5897#1abf691b4d", "verdict": "supported", "reason": ""}
+{"id": "00acf1892bd9#5214a71d59", "verdict": "not_supported", "reason": "No cited claim backs 'the export path is shown only for the TDT sibling'."}
+{"id": "88510aee2884#f259c6b047", "verdict": "not_supported", "reason": "No cited claim backs the assertion that §9 links the int8 encoder recipe to accuracy losses on TDT v3."}
+{"id": "e6861455b10c#cdc04f96c2", "verdict": "overstated", "reason": "No cited claim backs the 300 MB bar, and 'fp32 is a diagnostic only' is an unlabeled conclusion."}
+{"id": "cdf8e1e09292#6661d04dc5", "verdict": "not_supported", "reason": "No cited claim says wer_normalized.py uses Whisper normalization, and nothing backs the 100 ms p90 bench or the merge condition."}
+{"id": "f3733db6801d#84a8c098e0", "verdict": "supported", "reason": ""}
+{"id": "d6df0dab70d5#dfbbe8e746", "verdict": "supported", "reason": ""}
+{"id": "21c5044c4319#0989abc0de", "verdict": "supported", "reason": ""}
+{"id": "bd4bcd5e5750#e0d75fd729", "verdict": "supported", "reason": ""}
+{"id": "013d5cf07ca5#36f023f947", "verdict": "supported", "reason": ""}
+{"id": "d24ee932cc6f#d1c32fdfc9", "verdict": "supported", "reason": ""}
+{"id": "f3fc50396daf#6fae3c5a08", "verdict": "supported", "reason": ""}
+{"id": "2b14b4befee1#f5fd60aaf5", "verdict": "supported", "reason": ""}
+{"id": "15c25407ad00#4408aa821d", "verdict": "supported", "reason": ""}
+{"id": "ceddd1f87853#edcd7ca8f6", "verdict": "supported", "reason": ""}
+{"id": "888c1e353984#55267448a1", "verdict": "not_supported", "reason": "No cited claim backs 'edge loss not measured', and it is not marked [NFD]."}
+{"id": "8bb24f1f8df8#106889b3d9", "verdict": "supported", "reason": ""}
+{"id": "1fc34b0d4cde#6b6db0d008", "verdict": "overstated", "reason": "Both cited claims are specific to macOS (and the silence padding to Unified English), but the sentence states them generally."}
+{"id": "b987a069a820#c6a31e3244", "verdict": "supported", "reason": ""}
+{"id": "489fb78e49e1#102b9addd7", "verdict": "not_supported", "reason": "The cited claims do not say the test ran on the 8845H or used the same Unified weights."}
+{"id": "3e8ac12a70ff#aa9bd9155b", "verdict": "supported", "reason": ""}
+{"id": "c58c8c8342e0#3f47802983", "verdict": "supported", "reason": ""}
+{"id": "44642e175390#fe5fc911dc", "verdict": "supported", "reason": ""}
+{"id": "9601c28d3155#b08823cd3f", "verdict": "not_supported", "reason": "No cited claim backs the scope statement that adapting dictatr's weights is in scope if size and speed do not change."}
+{"id": "17a39b6a7a02#52d9c5eff8", "verdict": "supported", "reason": ""}
+{"id": "95e010fe427a#20e36dfe35", "verdict": "supported", "reason": ""}
+{"id": "7c49acd5a318#aa69a4d0eb", "verdict": "overstated", "reason": "'Do not reflect the user's own vocabulary' is an unlabeled inference beyond L1-C44."}
+{"id": "91e499e0e7db#4252a5d319", "verdict": "supported", "reason": ""}
+{"id": "91c0a9edae30#3565d09827", "verdict": "supported", "reason": ""}
+{"id": "36bf04e54fee#ce9f520a9f", "verdict": "supported", "reason": ""}
+{"id": "8ef37f2ac6c1#718f0a2554", "verdict": "supported", "reason": ""}
+{"id": "6cf4c4181690#55267448a1", "verdict": "not_supported", "reason": "No cited claim backs '450–500 ms other apps use' or the warm-up probe."}
+{"id": "a4192d9a197f#b344f0dbcc", "verdict": "supported", "reason": ""}
+{"id": "34357ce3acb3#b3c209336c", "verdict": "overstated", "reason": "The sentence turns Hex's specific 200 ms tail into a general T-ms rule, and 'counts fully against the bar' is an unlabeled inference."}

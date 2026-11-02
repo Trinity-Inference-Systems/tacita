@@ -1,0 +1,11 @@
+{"id": "db6140b2b37d#c84588cf59", "verdict": "overstated", "reason": "The unmarked causal clause 'so they do not reflect the user's own vocabulary' and the 'only benchmark dictations' scope go beyond L1-C44, which says only that the dictations are read FLEURS sentences."}
+{"id": "e8c5236e47b5#1cc0d6bf67", "verdict": "supported", "reason": ""}
+{"id": "fb82e6ebcd22#36d4a7b338", "verdict": "supported", "reason": ""}
+{"id": "6238d0f419f3#1cc3ee1dcb", "verdict": "supported", "reason": ""}
+{"id": "e44f19db205a#d8e4c1b355", "verdict": "not_supported", "reason": "L1-C44 says only that the dictations are read FLEURS sentences, with nothing about how much formatting they contain, so 'have little to format' and 'must be new' are unbacked and carry no recommendation label."}
+{"id": "e6a8bf925097#c84588cf59", "verdict": "supported", "reason": ""}
+{"id": "0c56a2938959#c32e72c2c2", "verdict": "not_supported", "reason": "L1-C39 does not say which scorer produced 4.37% and 4.18%, so '(wer_normalized.py scoring)' is unbacked."}
+{"id": "5618a7e235a4#d8e4c1b355", "verdict": "supported", "reason": ""}
+{"id": "e4b3d2171e45#9737fc481f", "verdict": "not_supported", "reason": "L1-C39 does not name wer_normalized.py as the scorer for 4.37%, and L1-C09's quote says its 5.65% was itself scored with wer_normalized.py, so attributing the two numbers to different scorings of the same stream is unbacked."}
+{"id": "13588f9e2ccf#1cc0d6bf67", "verdict": "supported", "reason": ""}
+{"id": "eb462e5622d9#1a7c12165f", "verdict": "overstated", "reason": "'TDT v3 only' and 'never shippable' are unmarked author judgments stated as settled fact; the cited claims show the v3 int8 losses and a 1.32 GB fp32 RSS increase but establish neither."}

@@ -1,0 +1,44 @@
+{"id": "W8-C07#9131fd01c8", "verdict": "supported", "reason": ""}
+{"id": "W8-C08#a3b8877e1b", "verdict": "supported", "reason": ""}
+{"id": "W8-C09#fd6907db7b", "verdict": "supported", "reason": ""}
+{"id": "W8-C17#ce357f4a49", "verdict": "supported", "reason": ""}
+{"id": "W8-C19#d5a9405b71", "verdict": "supported", "reason": ""}
+{"id": "W8-C23#a1c55a29ea", "verdict": "supported", "reason": ""}
+{"id": "W8-C24#702279cab3", "verdict": "supported", "reason": ""}
+{"id": "W8-C27#a2c4cd39da", "verdict": "supported", "reason": ""}
+{"id": "W9-C01#18100d476d", "verdict": "partial", "reason": "The quote says 'number of threads like showcased above' and never names intra_op_num_threads."}
+{"id": "W9-C02#af2ed52c4d", "verdict": "partial", "reason": "The quote does not say spinning is 'enabled by default'."}
+{"id": "W9-C03#3b3b582ef9", "verdict": "partial", "reason": "The quote says only 'This' and never names exponential spin backoff or spin_backoff_max."}
+{"id": "W9-C04#bd7b43deba", "verdict": "partial", "reason": "The quote says only 'This' and never names parallel execution mode or ORT_PARALLEL."}
+{"id": "W9-C05#948339a48b", "verdict": "supported", "reason": ""}
+{"id": "W9-C06#f4a37ab02a", "verdict": "partial", "reason": "The '(without VNNI)' qualifier does not appear in this quote."}
+{"id": "W9-C07#4a29067155", "verdict": "supported", "reason": ""}
+{"id": "W9-C08#0652587c79", "verdict": "supported", "reason": ""}
+{"id": "W9-C09#046d2fc83b", "verdict": "supported", "reason": ""}
+{"id": "W9-C10#a645acbeca", "verdict": "partial", "reason": "'Not rare' is strengthened to 'commonly', and 'worse performance' to 'run slower' for int8 models."}
+{"id": "W9-C11#a52be27567", "verdict": "supported", "reason": ""}
+{"id": "W9-C12#b0d4a1cc64", "verdict": "partial", "reason": "The quote never attributes the slowdown causally and never mentions a '64-byte' chunk."}
+{"id": "W9-C15#c1eb47772e", "verdict": "supported", "reason": ""}
+{"id": "W9-C16#1386a5be41", "verdict": "supported", "reason": ""}
+{"id": "W9-C17#f325a4f818", "verdict": "partial", "reason": "The quote says the gap 'can be' higher, and the claim drops this hedge by saying the gap 'grows'."}
+{"id": "W9-C18#b9e1a0930a", "verdict": "supported", "reason": ""}
+{"id": "W9-C19#2500bc13e9", "verdict": "supported", "reason": ""}
+{"id": "W9-C20#1f0b83c54c", "verdict": "supported", "reason": ""}
+{"id": "W9-C21#8f1e7ccf98", "verdict": "supported", "reason": ""}
+{"id": "W9-C22#d80bd1f1fd", "verdict": "supported", "reason": ""}
+{"id": "W9-C23#1e0b7fc6ff", "verdict": "supported", "reason": ""}
+{"id": "W9-C25#7a4888cab6", "verdict": "partial", "reason": "The quote says 'three separate native sessions' and never names them as encoder, decoder and joiner."}
+{"id": "W9-C26#e060781266", "verdict": "partial", "reason": "The quote says 'all three pools' without identifying them as NeMo transducer session pools."}
+{"id": "W9-C27#ecfa51504e", "verdict": "partial", "reason": "The quote does not state the configuration of 7/1/1 per-session threads with spinning disabled."}
+{"id": "W9-C28#fc94b72d6d", "verdict": "supported", "reason": ""}
+{"id": "W9-C29#be476cb00b", "verdict": "supported", "reason": ""}
+{"id": "W9-C31#6f1443c597", "verdict": "supported", "reason": ""}
+{"id": "W9-C32#e8c0f77cde", "verdict": "supported", "reason": ""}
+{"id": "W9-C33#c86f05a283", "verdict": "supported", "reason": ""}
+{"id": "W9-C34#2dea1d16f1", "verdict": "supported", "reason": ""}
+{"id": "W9-C35#5f2c1d4073", "verdict": "supported", "reason": ""}
+{"id": "W9-C36#0a86606122", "verdict": "supported", "reason": ""}
+{"id": "W9-C37#8e491fe2de", "verdict": "partial", "reason": "The quote says the arena memory is reused but does not say that disabling the arena made 'little memory difference'."}
+{"id": "W9-C38#724789df38", "verdict": "supported", "reason": ""}
+{"id": "W9-C39#79bd0dc879", "verdict": "supported", "reason": ""}
+{"id": "W9-C40#21ecaf5177", "verdict": "supported", "reason": ""}

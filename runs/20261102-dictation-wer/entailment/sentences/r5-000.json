@@ -1,0 +1,1074 @@
+{
+ "mode": "sentences",
+ "batch": "r5-000",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "overstated",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "SENTENCE MODE. For each item, decide whether the CITED claims, each with its quote where one exists, jointly support the report SENTENCE as worded.\n- supported: every assertion in the sentence is backed by at least one cited claim. Paraphrase is fine. A recommendation or inference is supported if it is worded as one (e.g. \"(our recommendation)\", \"(inferred)\", \"should\", a harness-implications bullet) and the cited evidence motivates it.\n- overstated: the direction is backed, but the sentence is stronger than its evidence. It drops a hedge, widens scope, adds a number or causal link, or states a contested, secondary or hearsay claim as settled fact without a marker such as \"(contested)\" or \"(secondary)\".\n- not_supported: at least one assertion has no backing in any cited claim, or a source is said to recommend something it does not.\n- contradicted: a cited claim says the opposite.\nMarkers: each contested, secondary or hearsay clause needs its own inline marker; a section heading never counts as one.\nAuthor positions: text labeled \"(our design choice)\", \"(our recommendation)\" or \"(inferred)\" is the authors' own position. Judge only whether its cited parts are supported and whether the label is present.\nGaps: \"[NFD]\" declares that the evidence pack has no finding; never penalize the gap statement itself, judge the rest of the sentence.\nTables: a table item is the header row, a newline, then one data row; judge the cells against the header. Cited ids may appear bare in a ledger column.\nJudge only from the cited claims and quotes. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the unsupported or overstated part. It is required for every label except supported.\nSource attribution: the sentence may name the source a cited claim comes from; the ledger records sources separately. A cited claim without a quote (SECONDARY or HEARSAY tier) is judged on its claim text alone, and the sentence must mark it \"(secondary)\" or \"(hearsay)\".",
+ "output": "verdicts/<JUDGE>/r5-000.jsonl",
+ "items": [
+  {
+   "id": "b27a2de3f44f#a6df279172",
+   "section": "1.2 Key findings",
+   "sentence": "A GGUF Q8_0 export of Parakeet Unified [L1-C54] run by transcribe.cpp on Vulkan is measured on this Ryzen 7 8845H / Radeon 780M (Mesa RADV) [L1-C39, L1-C52]: release-to-text p90 0.51→0.20 s [L1-C36], 0.51→0.09 CPU-s per audio-s [L1-C37], 1.3–1.6 vs 1.8–2.7 GB total memory [L1-C38], WER tied on levelled input [L1-C39].",
+   "cited": [
+    {
+     "cid": "L1-C54",
+     "claim": "dictatr's experiments README lists a GGUF Q8_0 export of Parakeet Unified English (handy-computer/parakeet-unified-en-0.6b-gguf, Hex's pin).",
+     "quote": "| Parakeet Unified English, GGUF Q8_0 | `handy-computer/parakeet-unified-en-0.6b-gguf` at `7e948f21b7bdbac698d3318db9d350f1096f3b6c` (Hex's pin) | `4b50b6dd…f38795` |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C52",
+     "claim": "dictatr's GPU benchmark ran on a Ryzen 7 8845H with a Radeon 780M integrated GPU using Mesa RADV Vulkan.",
+     "quote": "- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C36",
+     "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C37",
+     "claim": "In dictatr's GPU benchmark, transcribe.cpp on Vulkan needed 0.09 CPU-seconds per audio-second in the real-time stream against 0.51 for sherpa-onnx.",
+     "quote": "- **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C38",
+     "claim": "In dictatr's GPU benchmark, total memory for Parakeet Unified on transcribe.cpp Vulkan was 1.3–1.6 GB against 1.8–2.7 GB for the sherpa-onnx int8 process.",
+     "quote": "- **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.\n  - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "77680cedb2b5#8702ae7375",
+   "section": "1.3 Top actions",
+   "sentence": "A/B the PipeWire-processed source against the raw mic, and run a key-offset replay of first- and last-word recall; raise the 0.4 s pre-roll or add a release tail only within the run brief's 100 ms p90 bar (our recommendation) [L1-C33, L1-C45, L1-C48, W13-C11, W13-C12].",
+   "cited": [
+    {
+     "cid": "L1-C33",
+     "claim": "This machine's PipeWire config file says it applies WebRTC audio processing (noise suppression, AGC, high-pass filter, transient suppression) to the built-in mic and outputs the processed audio as the voiceio_source node, leaving the raw mic untouched.",
+     "quote": "# WebRTC audio processing (APM) for the built-in mic:\n# noise suppression + AGC + HPF + transient suppression.\n# Output node: voiceio_source (processed). Raw mic stays untouched.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "This machine's PipeWire echo-cancel/WebRTC microphone config (~/.config/pipewire/pipewire.conf.d/60-webrtc-mic.conf)"
+    },
+    {
+     "cid": "L1-C45",
+     "claim": "When a session starts from a key or click, dictatr keeps the last 0.4 s of pre-trigger audio so speech that began with the press is not clipped.",
+     "quote": "A key or click keeps a moment of pre-trigger audio so // speech that began with the press is not clipped. Either way the // stream opens at the first confirmed speech. d.turn.Open() if keyword == \"\" { for _, p := range d.preroll { d.turn.Add(p) } d.turn.RetainLast(0.4) }",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/session.go at f813a3c"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    },
+    {
+     "cid": "W13-C11",
+     "claim": "Before Hex added a release tail, its replay of 102 clips with Unified English kept the final word on 10/10 real clips when the release came at 0 to +200 ms, but only 9/10 at -50 ms, 7/10 at -100 ms, 4/10 at -150 ms and 2/10 at -200 ms.",
+     "quote": "On 2026-10-15, before the tail, across 102 clips (70 real voice recordings, 20 macOS `say` clips, and 12 ElevenLabs `eleven_v4` clips) with Unified English, clips matched the release to the sample; releasing at `0 ms`..`+200 ms` kept the final word on 10/10 real clips (`-50 ms`: 9/10; `-100 ms`: 7/10; `-150 ms`: 4/10; `-200 ms`: 2/10).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Hex (Rust) docs/features/dictation.md"
+    },
+    {
+     "cid": "W13-C12",
+     "claim": "Hex's macOS coordinator blocks on its 200 ms post-release tail, so transcription and submission follow the key release by up to 200 ms (300 ms if the stream stalls).",
+     "quote": "The macOS coordinator blocks on the tail, so HUD Transcribing and submission follow the release by up to 200 ms (300 ms on a stalled stream).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Hex (Rust) docs/features/dictation.md"
+    }
+   ]
+  },
+  {
+   "id": "281096a43182#c3a3171f58",
+   "section": "2.5 Local probes",
+   "sentence": "- **Hotword probe: one term, three files.** The probe used one BPE-encoded hotword (Schengen) on three files [L1-C22, L1-C25].",
+   "cited": [
+    {
+     "cid": "L1-C22",
+     "claim": "For the installed Parakeet model, hotwords written as plain words failed to encode and were skipped, while the same word written as BPE pieces encoded without error.",
+     "quote": "Hotwords written as plain words (Schengen, Shenzhen) failed to encode for the installed model and were skipped; the same word written as BPE pieces encoded without error.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 local probes: installed model files and shipped sherpa-onnx decoder classes (_local/probes.md)"
+    },
+    {
+     "cid": "L1-C25",
+     "claim": "At hotword scores 5 and 8, sherpa-onnx modified beam search emitted hundreds of repeated hotword tokens on all probed files, including one whose reference lacks the word.",
+     "quote": "At hotword score 5 and 8, modified beam search emitted hundreds of repeated Schengen tokens on all three files, including fleurs-0000.wav, whose reference does not contain Schengen (511 and 1197 tokens against 41).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 local probes: installed model files and shipped sherpa-onnx decoder classes (_local/probes.md)"
+    }
+   ]
+  },
+  {
+   "id": "0bf356285c11#5f153b8839",
+   "section": "3.7 What this means for dictatr",
+   "sentence": "Beam search may add decode cost; check added p90 against the run brief's 100 ms bar (our recommendation) [L1-C48].",
+   "cited": [
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "0781f55e8dd9#068ad6f203",
+   "section": "3.7 What this means for dictatr",
+   "sentence": "The memory cost is likely small against the run brief's ~300 MB bar, and the main risk is false replacements (inferred) [L1-C48, W3-C06].",
+   "cited": [
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    },
+    {
+     "cid": "W3-C06",
+     "claim": "SpellMapper's precision of 77–87% means it generates many false positives.",
+     "quote": "The precision metrics between 77-87% show that the model generates many false positives.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "SpellMapper (full text, HTML v1)"
+    }
+   ]
+  },
+  {
+   "id": "21785b813a1a#5f153b8839",
+   "section": "4.7 What this means for dictatr",
+   "sentence": "Batch all triggered slots into one pass or cap slots per dictation, and measure p90 against the 100 ms bar [L1-C48].",
+   "cited": [
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "0b384df0df91#2b01429c9f",
+   "section": "4.7 What this means for dictatr",
+   "sentence": "This likely falls outside the 100 ms added-p90 bar [L1-C48] (inferred): the polish needs a configured endpoint [L1-C31] and allows 600 tokens with a 12 s timeout [L1-C32]; its actual latency is not measured in the pack [NFD].",
+   "cited": [
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    },
+    {
+     "cid": "L1-C31",
+     "claim": "dictatr runs the LLM polish only when polish is enabled, an LLM endpoint is configured and the text is between 8 and 6,000 characters.",
+     "quote": "if !cfg.Polish.Enabled || cfg.LLM.Endpoint == \"\" || len(primary) < 8 || len(primary) > 6000 {",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    },
+    {
+     "cid": "L1-C32",
+     "claim": "dictatr's polish request allows up to 600 completion tokens with a 12-second timeout.",
+     "quote": "MaxTokens: 600, Temperature: 0.2, Timeout: 12 * time.Second})",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "2f5760c7b748#8b093f162f",
+   "section": "5.5 N-best rescoring and personal LMs",
+   "sentence": "ProGRes, combining confidence scores, LLM sequence scoring and prompt-generated hypotheses, reported 5% to 25% relative WER gains across recognizers, using GPT-3.5 Turbo, GPT-4 Turbo and Llama-3 as generators and Llama-3 as scorer [W2-C26]; models of that size are likely beyond dictatr's ≤ 100 ms p90 / ~300 MB bar for added components [L1-C48] (inferred).",
+   "cited": [
+    {
+     "cid": "W2-C26",
+     "claim": "ProGRes, an ASR n-best rescoring method combining confidence scores, LLM sequence scoring and prompt-based hypothesis generation, reported 5% to 25% relative WER improvement across different speech recognizers.",
+     "quote": "n-best rescoring, which combines confidence scores, llm sequence scoring, and prompt-based hypothesis generation. we compare llama-3-instruct, gpt-3.5 turbo, and gpt-4 turbo as prompt-based generators with llama-3 as sequence scorer llm. we evaluated our approach using different speech recognizers and observed significant relative improvement in the word error rate (wer) ranging from 5% to 25%.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "ProGRes: Prompted Generative Rescoring on ASR n-Best"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "d375ef9ff412#2b01429c9f",
+   "section": "5.5 N-best rescoring and personal LMs",
+   "sentence": "Polish is an external endpoint call: it runs only when an LLM endpoint is configured [L1-C31] and allows 600 tokens with a 12 s timeout [L1-C32]; its actual latency is unmeasured [NFD], so it cannot be assumed to fit the 100 ms p90 bar [L1-C48] (inferred).",
+   "cited": [
+    {
+     "cid": "L1-C31",
+     "claim": "dictatr runs the LLM polish only when polish is enabled, an LLM endpoint is configured and the text is between 8 and 6,000 characters.",
+     "quote": "if !cfg.Polish.Enabled || cfg.LLM.Endpoint == \"\" || len(primary) < 8 || len(primary) > 6000 {",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    },
+    {
+     "cid": "L1-C32",
+     "claim": "dictatr's polish request allows up to 600 completion tokens with a 12-second timeout.",
+     "quote": "MaxTokens: 600, Temperature: 0.2, Timeout: 12 * time.Second})",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "99354ab37ce9#abf5b4d397",
+   "section": "5.7 What this means for dictatr",
+   "sentence": "If deletions dominate, sweep blank penalty [L1-C15]; in NGPU-LM's tests, blank dominance raised deletions when LM scores were added [W2-C04], and whether it also drives dictatr's beam-search regression [L1-C07] is untested [NFD].",
+   "cited": [
+    {
+     "cid": "L1-C15",
+     "claim": "sherpa-onnx 1.13.8's Go offline recognizer config offers greedy_search or modified_beam_search decoding plus hotwords file and score, blank penalty, rule FSTs/FARs and a homophone replacer.",
+     "quote": "// Valid decoding method: greedy_search, modified_beam_search DecodingMethod string // Used only when DecodingMethod is modified_beam_search. MaxActivePaths int HotwordsFile string HotwordsScore float32 BlankPenalty float32 RuleFsts string RuleFars string Hr HomophoneReplacerConfig",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "sherpa-onnx Go bindings v1.13.8 (sherpa_onnx.go, Linux module)"
+    },
+    {
+     "cid": "W2-C04",
+     "claim": "Directly adding LM scores to transducer scores increased the deletion rate because the blank symbol, which the LM does not score, dominates.",
+     "quote": "In initial experiments, we found that directly combining transducer and language model scores led to an increased deletion rate. This issue arises due to the dominance of the blank symbol (which is not scored by LM), negatively impacting performance.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "NGPU-LM: GPU-Accelerated N-Gram Language Model for Context-Biasing in Greedy ASR Decoding"
+    },
+    {
+     "cid": "L1-C07",
+     "claim": "In dictatr's experiments, modified beam search on decode windows scored 12.06% WER against 10.28% for greedy decoding with the same window options.",
+     "quote": "`pv-beam`: modified beam search on windows, 12.06% against 10.28% greedy in `pc-3,20,0.6,1.0`.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "6564493b9b6b#5f153b8839",
+   "section": "5.7 What this means for dictatr",
+   "sentence": "Accept only if evaldaemon shows ≤ 100 ms added p90 and ≤ ~300 MB [L1-C48].",
+   "cited": [
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "706197a6e0bc#e358e9b3b5",
+   "section": "5.7 What this means for dictatr",
+   "sentence": "Accept only with ≤ 100 ms added p90 and ≤ ~300 MB [L1-C48], scored on rare/OOV errors [L1-C02] on the 24 dictations [L1-C01] and on a held-out personal set, since the dictations are read FLEURS sentences [L1-C44] (our recommendation).",
+   "cited": [
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    },
+    {
+     "cid": "L1-C02",
+     "claim": "On the dictation set, rare/OOV reference words cause 34.9% of errors, near-homophone substitutions 17.0%, and homophones 1.9%.",
+     "quote": "On the dictation set, of 106 errors: rare/OOV 37 (34.9%), function/filler 19 (17.9%), near-homophone 18 (17.0%), other substitution 14 (13.2%), other insertion 10 (9.4%), other deletion 6 (5.7%), homophone 2 (1.9%).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 error census of the shipped recognizer (_local/census.md, generated by _local/census.py)"
+    },
+    {
+     "cid": "L1-C01",
+     "claim": "On the 24 read dictations, the production stream makes 106 errors over 2,152 reference words (4.93% WER): 76 substitutions, 17 deletions and 13 insertions.",
+     "quote": "dictation, production stream (24 read dictations, levelled) source: experiments/results/gpu/stream0-dict-sherpa-unified-norm.jsonl.gz. 24 items, 2152 reference words, 106 errors, wer 4.93% (substitutions 76, deletions 17, insertions 13).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 error census of the shipped recognizer (_local/census.md, generated by _local/census.py)"
+    },
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "e369f8fca0cb#2b01429c9f",
+   "section": "5.7 What this means for dictatr",
+   "sentence": "Gating cuts how often polish is called; polish itself is an external call [L1-C31, L1-C32] whose latency against the 100 ms bar [L1-C48] is unmeasured (our recommendation).",
+   "cited": [
+    {
+     "cid": "L1-C31",
+     "claim": "dictatr runs the LLM polish only when polish is enabled, an LLM endpoint is configured and the text is between 8 and 6,000 characters.",
+     "quote": "if !cfg.Polish.Enabled || cfg.LLM.Endpoint == \"\" || len(primary) < 8 || len(primary) > 6000 {",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    },
+    {
+     "cid": "L1-C32",
+     "claim": "dictatr's polish request allows up to 600 completion tokens with a 12-second timeout.",
+     "quote": "MaxTokens: 600, Temperature: 0.2, Timeout: 12 * time.Second})",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "81484cd7a83e#2b01429c9f",
+   "section": "7.6 What this means for dictatr",
+   "sentence": "The LLM polish is an external endpoint call [L1-C31] whose request allows up to a 12 s timeout [L1-C32]; its actual latency is unmeasured [NFD], so do not count it as the filler mechanism inside the run brief's 100 ms added-p90 bar [L1-C48] (our recommendation).",
+   "cited": [
+    {
+     "cid": "L1-C31",
+     "claim": "dictatr runs the LLM polish only when polish is enabled, an LLM endpoint is configured and the text is between 8 and 6,000 characters.",
+     "quote": "if !cfg.Polish.Enabled || cfg.LLM.Endpoint == \"\" || len(primary) < 8 || len(primary) > 6000 {",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    },
+    {
+     "cid": "L1-C32",
+     "claim": "dictatr's polish request allows up to 600 completion tokens with a 12-second timeout.",
+     "quote": "MaxTokens: 600, Temperature: 0.2, Timeout: 12 * time.Second})",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "cf2aaac3296c#5637cfff60",
+   "section": "8.5 What this means for dictatr",
+   "sentence": "| Action | Cost / risk | Evaluation | Claims |\n| Compare dictatr's current window merge against a token-time merge that prefers words away from boundaries (our recommendation) | dictatr's stream run already logged decoded/audio=2.89; extra overlap would add compute (inferred) and must stay within the run brief's 100 ms p90 bar | asrlab on long clips; count boundary insertions and deletions; check p90 | L1-C35, L1-C48, L1-C51, W17-C05, W17-C06, W17-C07, W17-C15 |",
+   "cited": [
+    {
+     "cid": "L1-C35",
+     "claim": "In dictatr's stream-mode benchmark over 24 dictations, decoding used 0.519 CPU-seconds per audio-second and the run logged decoded/audio=2.89.",
+     "quote": "stream n=24 plainWER=6.12% (131/2140) audio=1124.0s first=0.204s latency p50=0.238s p90=0.433s max=0.721s rtf=0.1126\ncpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB\ndecoded/audio=2.89",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/results/gpu/stream0-dict-sherpa-unified-norm.txt (production-stream benchmark log)"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    },
+    {
+     "cid": "L1-C51",
+     "claim": "dictatr's README says that while the user speaks, each pause re-decodes the unfinished part of the transcript together with a few seconds of what came before.",
+     "quote": "While you speak, each pause re-decodes the unfinished part together with a few seconds of what came before.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr README.md at f813a3c"
+    },
+    {
+     "cid": "W17-C05",
+     "claim": "Chiu et al.'s overlapping inference matches hypotheses from overlapping windows with an edit-distance-style dynamic program that only allows matching words whose windows overlap.",
+     "quote": "the problem closely resembles the editing distance minimization that is commonly used in wer calculation, with only a minor difference in that it constrains to disallow words that are more than one window away from being matched. in other words, the process only matches words where their windows overlap. the solution can be found efficiently using a dynamic programming algorithm.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "A Comparison of End-to-End Models for Long-Form Speech Recognition"
+    },
+    {
+     "cid": "W17-C06",
+     "claim": "When overlapping segments give conflicting predictions, Chiu et al.'s overlapping inference prefers the predictions further from the utterance boundary.",
+     "quote": "In case there are conflicts in predictions, it prefers the predictions further from the utterance boundary.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "A Comparison of End-to-End Models for Long-Form Speech Recognition"
+    },
+    {
+     "cid": "W17-C07",
+     "claim": "Chiu et al.'s overlapping inference doubles inference computation cost.",
+     "quote": "overlapping inference increases inference computation cost to 2x.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "A Comparison of End-to-End Models for Long-Form Speech Recognition"
+    },
+    {
+     "cid": "W17-C15",
+     "claim": "For RNN-T, Chiu et al. take a word's position for boundary tie-breaking to be the time step at which the model emits the word.",
+     "quote": "For the RNN-T model we define sjis^{i}_{j} as the time step that the model decides to emit the word",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "A Comparison of End-to-End Models for Long-Form Speech Recognition"
+    }
+   ]
+  },
+  {
+   "id": "f0493e5d019e#4a6268e801",
+   "section": "9.1 What dictatr runs today",
+   "sentence": "dictatr has already measured a GGUF Q8_0 export of Parakeet Unified [L1-C54] run by transcribe.cpp on this machine's Radeon 780M (Ryzen 7 8845H, Mesa RADV Vulkan) [L1-C39, L1-C52].",
+   "cited": [
+    {
+     "cid": "L1-C54",
+     "claim": "dictatr's experiments README lists a GGUF Q8_0 export of Parakeet Unified English (handy-computer/parakeet-unified-en-0.6b-gguf, Hex's pin).",
+     "quote": "| Parakeet Unified English, GGUF Q8_0 | `handy-computer/parakeet-unified-en-0.6b-gguf` at `7e948f21b7bdbac698d3318db9d350f1096f3b6c` (Hex's pin) | `4b50b6dd…f38795` |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C52",
+     "claim": "dictatr's GPU benchmark ran on a Ryzen 7 8845H with a Radeon 780M integrated GPU using Mesa RADV Vulkan.",
+     "quote": "- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "9a98872ceee3#a6df279172",
+   "section": "9.7 Other hardware: claims and counter-evidence",
+   "sentence": "| Option | For | Against | cids |\n| Vulkan on the 780M (transcribe.cpp, dictatr's own benchmark) | GGUF Q8_0 export of Parakeet Unified: p90 release-to-text 0.51→0.20 s; 0.51→0.09 CPU-s/audio-s; 1.3–1.6 vs 1.8–2.7 GB total memory; WER tie when levelled (4.37% vs 4.18%) | Other-OS GPUs unmeasured [NFD] | L1-C36, L1-C37, L1-C38, L1-C39, L1-C52, L1-C54 |",
+   "cited": [
+    {
+     "cid": "L1-C36",
+     "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C37",
+     "claim": "In dictatr's GPU benchmark, transcribe.cpp on Vulkan needed 0.09 CPU-seconds per audio-second in the real-time stream against 0.51 for sherpa-onnx.",
+     "quote": "- **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C38",
+     "claim": "In dictatr's GPU benchmark, total memory for Parakeet Unified on transcribe.cpp Vulkan was 1.3–1.6 GB against 1.8–2.7 GB for the sherpa-onnx int8 process.",
+     "quote": "- **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.\n  - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C52",
+     "claim": "dictatr's GPU benchmark ran on a Ryzen 7 8845H with a Radeon 780M integrated GPU using Mesa RADV Vulkan.",
+     "quote": "- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C54",
+     "claim": "dictatr's experiments README lists a GGUF Q8_0 export of Parakeet Unified English (handy-computer/parakeet-unified-en-0.6b-gguf, Hex's pin).",
+     "quote": "| Parakeet Unified English, GGUF Q8_0 | `handy-computer/parakeet-unified-en-0.6b-gguf` at `7e948f21b7bdbac698d3318db9d350f1096f3b6c` (Hex's pin) | `4b50b6dd…f38795` |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "04501c3b62ed#5f153b8839",
+   "section": "9.8 What this means for dictatr",
+   "sentence": "Check that release-to-text p90 stays within the 100 ms added-latency bar [L1-C48].",
+   "cited": [
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "c7f47cf66896#1975c3d8da",
+   "section": "9.8 What this means for dictatr",
+   "sentence": "Cost: for v3 the recipe's encoder was 881 MB and the process used 1.45 GB of memory [W11-C06], which may break the ~300 MB added-memory bar [L1-C48].",
+   "cited": [
+    {
+     "cid": "W11-C06",
+     "claim": "WordFlow's own per-channel dynamic int8 re-quantization of the fp32 encoder, MatMuls only, gave 11.1% WER with no truncations at 881 MB and 1.45 GB of memory, and ran faster than the existing int8.",
+     "quote": "Re-quantizing the fp32 encoder ourselves (per-channel dynamic int8 on MatMuls only) gave **11.1% WER with no truncations, at 881 MB and 1.45 GB of memory**. It also ran faster than the current int8.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run Parakeet v3 in full precision: its int8 encoder drops sentences (WordFlow PR #88)"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "157d8d567d86#5a5b0fc8e1",
+   "section": "10.5 Deployment through sherpa-onnx and int8",
+   "sentence": "Keeping the full model in fp32 is not an escape: an fp32 control cost +1.32 GB RSS over int8 (3.39 vs 2.07 GB, TDT v2) [L1-C42], far over the run brief's ~300 MB added-memory bar [L1-C48], so we treat fp32 as a diagnostic only (our recommendation).",
+   "cited": [
+    {
+     "cid": "L1-C42",
+     "claim": "In dictatr's whole-clip benchmark, the Parakeet TDT v2 fp32 sherpa-onnx control peaked at 3.39 GB RSS against 2.07 GB for v2 int8.",
+     "quote": "| Engine | Model | Path | WER | Latency p50 / p90 / max | CPU-s per audio-s | Peak memory | | --- | --- | --- | --- | --- | --- | --- | | sherpa-onnx CPU | Unified int8 | whole clip | 15.61% | 1.96 / 3.12 / 3.36 s | 0.185 | RSS 2.73 GB | | sherpa-onnx CPU | v2 int8 | whole clip | 10.36% | 1.87 / 3.01 / 3.28 s | 0.178 | RSS 2.07 GB | | sherpa-onnx CPU | v2 fp32 | whole clip | 10.13% | 2.29 / 3.64 / 3.91 s | 0.219 | RSS 3.39 GB |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "fc626d9936ba#8c5b6703db",
+   "section": "10.6 What this means for dictatr",
+   "sentence": "| Action (our recommendation) | Cost / risk | Evaluate | Claims |\n| Fine-tune the joint layers first (shape-preserving; the continuous-personalization simulations tuned only the joint layers, ~3.4M params). Use encoder adapters ≤0.5% of params only if they can be merged or pass the brief's 100 ms added-p90 bar. Do not do unconstrained full fine-tuning. Train on the user's own corrected dictations: the 24-dictation benchmark (2,152 reference words) is read FLEURS sentences, so it likely does not reflect the user's own vocabulary (inferred). | GPU training offline. Degradation was seen after ~11 min of data without acceptance gates; dialect data that overfit ranged 28 min–7.5 h. | asrlab: WER through wer_normalized.py (state which mode; \"whisper\" mode uses Whisper's English normalizer) on the user set **and** on a fixed general regression set; its paired bootstrap already gives the interval. | W12-C02, W12-C03, W12-C04, W12-C08, W12-C27, W12-C32, W12-C35, L1-C01, L1-C43, L1-C44, L1-C48, L1-C49 |",
+   "cited": [
+    {
+     "cid": "W12-C02",
+     "claim": "Under constrained domain adaptation, keeping adapter size to roughly 0.25-0.5% of the original parameter count helped prevent too-rapid adaptation that impairs original-domain accuracy.",
+     "quote": "Under the constrained domain adaptation scenario, we find that limiting the adapter size to roughly 0*:* 25 0*:* 5% of the original parameter count helps to prevent too rapid adaptation to the new domain, which impairs the model’s accuracy on the original domain.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Damage Control During Domain Adaptation for Transducer Based Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C03",
+     "claim": "The UK and Ireland dialect groups had between 28 minutes and 7.5 hours of audio each, and the authors note that so little data lets any adaptation process rapidly overfit and damage original-domain accuracy.",
+     "quote": "The total audio duration for each group within the dataset ranges from 28 minutes to 7.5 hours. It is a partic- ularly challenging dataset for the purpose of domain adaptation, as the minute amount of data per group allows any adaptation process to rapidly overfit to the new domain, significantly damaging accuracy in the original domain.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Damage Control During Domain Adaptation for Transducer Based Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C04",
+     "claim": "Unconstrained domain adaptation showed increased degradation on the original domain, significantly increasing WER, while also attaining the best results on the new domain.",
+     "quote": "as can be seen from the result in table 1, even after we select candidates that limit degradation on the original domain by a maximum value of, unconstrained domain adaptation shows increased degradation on the original domain, significantly increasing the wer, while also attaining the best results on the new domain.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Damage Control During Domain Adaptation for Transducer Based Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C08",
+     "claim": "Residual adapters added to encoder layers achieved adaptation gains similar to full fine-tuning on atypical and accented speech while updating less than 0.5% of model parameters.",
+     "quote": "we show that by adding a relatively small number of extra parameters to the encoder layers via so-called residual adapter, we can achieve similar adaptation gains compared to model fine-tuning, while only updating a tiny fraction (less than 0.5%) of the model parameters. we demonstrate this on two speech adaptation tasks (atypical and accented speech)",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Residual Adapters for Parameter-Efficient ASR Adaptation to Atypical and Accented Speech"
+    },
+    {
+     "cid": "W12-C27",
+     "claim": "ILMA works best when only the last linear layer of the joint network is updated, and it adds no run-time computational cost.",
+     "quote": "ILMA is the most effective when we update only the last linear layer of the joint network. ILMA enables a fast text-only adaptation of the E2E model without increasing the run-time computational cost.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Internal Language Model Adaptation with Text-Only Data for End-to-End Speech Recognition"
+    },
+    {
+     "cid": "W12-C32",
+     "claim": "For the simulation experiments, only the joint layers, about 3.4 million parameters, were fine-tuned.",
+     "quote": "for the simulation experiments, we fine-tune only the joint layers, which amount to about 3.4 million parameters.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Robust Continuous On-device Personalization for Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C35",
+     "claim": "On Librispeaker data, after about 11 minutes of training data, further personalization rounds substantially increased WER unless acceptance criteria rejected the bad models.",
+     "quote": "However, on the Librispeaker and Librispeaker TTS data sets, after about 11 minutes of training data (6 or 10 training rounds, respectively), we observe a sub- stantial WER increase with subsequent training rounds, which can be prevented by using the appropriate acceptance criteria.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Robust Continuous On-device Personalization for Automatic Speech Recognition"
+    },
+    {
+     "cid": "L1-C01",
+     "claim": "On the 24 read dictations, the production stream makes 106 errors over 2,152 reference words (4.93% WER): 76 substitutions, 17 deletions and 13 insertions.",
+     "quote": "dictation, production stream (24 read dictations, levelled) source: experiments/results/gpu/stream0-dict-sherpa-unified-norm.jsonl.gz. 24 items, 2152 reference words, 106 errors, wer 4.93% (substitutions 76, deletions 17, insertions 13).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 error census of the shipped recognizer (_local/census.md, generated by _local/census.py)"
+    },
+    {
+     "cid": "L1-C43",
+     "claim": "dictatr's wer_normalized.py already computes the interval on the WER difference with a paired bootstrap over items.",
+     "quote": "The interval on the difference is a paired bootstrap over items.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    },
+    {
+     "cid": "L1-C49",
+     "claim": "dictatr's wer_normalized.py 'whisper' scoring uses Whisper's English normalizer and does not count split compounds, while 'plain' only drops case and punctuation.",
+     "quote": "\"whisper\" scores the way NVIDIA's model cards and the leaderboard do (Whisper's English normalizer, split compounds not counted); \"plain\" only drops case and punctuation.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "463e7a33df6c#d484b10046",
+   "section": "10.6 What this means for dictatr",
+   "sentence": "| Action (our recommendation) | Cost / risk | Evaluate | Claims |\n| Measure WER after the int8 export, not on float weights. Train in float and quantize once. fp32 runtime is not shippable (+1.32 GB RSS vs the brief's ~300 MB bar) (our recommendation). | Gains may vanish at int8; Unified export script [NFD]. | Compare float vs exported int8 WER in asrlab. | W12-C24, W12-C33, W12-C34, L1-C26, L1-C42, L1-C48 |",
+   "cited": [
+    {
+     "cid": "W12-C24",
+     "claim": "When quantizing, the sherpa-onnx Parakeet-TDT export script uses the QUInt8 weight type for the encoder and QInt8 for the other components (decoder and joiner).",
+     "quote": "for m in [\"encoder\", \"decoder\", \"joiner\"]: quantizedynamic( modelinput=f\"./{m}.onnx\", modeloutput=f\"./{m}.int8.onnx\", weighttype=quanttype.quint8 if m == \"encoder\" else quanttype.qint8, )",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "sherpa-onnx scripts/nemo/parakeet-tdt-0.6b-v3/export_onnx.py"
+    },
+    {
+     "cid": "W12-C33",
+     "claim": "Personalization lowered WER from a 30.9% baseline to 25.2% after 5 training rounds when weights were not re-quantized between rounds.",
+     "quote": "The WER of the baseline model is 30.9%. If the model weights are not quantized between training rounds, the WER performance improves to 25.2% after 5 training rounds.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Robust Continuous On-device Personalization for Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C34",
+     "claim": "With model weights quantized between training rounds, the personalized model achieved no improvement over the baseline, and the average relative weight change was only 0.2% (vs 5.6% without quantization, where WER improved to 25.2% after 5 rounds).",
+     "quote": "if the model weights are not quantized between training rounds, the wer performance improves to 25.2% after 5 training rounds. however, with quantization, the personalized model achieves no improvement over the baseline. the average relative weight change between the initial and personalized models was only 0.2% (compared to 5.6% for the case without quantization).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Robust Continuous On-device Personalization for Automatic Speech Recognition"
+    },
+    {
+     "cid": "L1-C26",
+     "claim": "The installed Parakeet Unified export is an RNN-T model (EncDecRNNTBPEModel) whose joiner outputs 1025 classes (1024 tokens plus blank) with no duration outputs, so it is not a TDT model.",
+     "quote": "The installed Parakeet Unified export is an RNN-T model (encoder metadata model_type EncDecRNNTBPEModel) whose joiner outputs 1025 classes, the 1024-token vocabulary plus blank, with no duration outputs, so it is not a TDT model.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 local probes: installed model files and shipped sherpa-onnx decoder classes (_local/probes.md)"
+    },
+    {
+     "cid": "L1-C42",
+     "claim": "In dictatr's whole-clip benchmark, the Parakeet TDT v2 fp32 sherpa-onnx control peaked at 3.39 GB RSS against 2.07 GB for v2 int8.",
+     "quote": "| Engine | Model | Path | WER | Latency p50 / p90 / max | CPU-s per audio-s | Peak memory | | --- | --- | --- | --- | --- | --- | --- | | sherpa-onnx CPU | Unified int8 | whole clip | 15.61% | 1.96 / 3.12 / 3.36 s | 0.185 | RSS 2.73 GB | | sherpa-onnx CPU | v2 int8 | whole clip | 10.36% | 1.87 / 3.01 / 3.28 s | 0.178 | RSS 2.07 GB | | sherpa-onnx CPU | v2 fp32 | whole clip | 10.13% | 2.29 / 3.64 / 3.91 s | 0.219 | RSS 3.39 GB |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "2253cb98db05#0e32bef3bb",
+   "section": "10.6 What this means for dictatr",
+   "sentence": "| Action (our recommendation) | Cost / risk | Evaluate | Claims |\n| Prefer changes that keep the graph's shape (inferred), such as joint or encoder weight updates. Benchmark any added adapter against the brief's 100 ms added-p90 bar. | Adapters add per-layer ops. | evaldaemon latency p90. | W12-C21, W12-C22, W12-C27, L1-C48 |",
+   "cited": [
+    {
+     "cid": "W12-C21",
+     "claim": "The NeMo-style transducer adapter is a LayerNorm, a linear projection to a hidden dimension, a Swish activation and a linear projection back to the input dimension.",
+     "quote": "Adapter modules comprise an initial Layer Normalization layer, followed by a linear projection to hidden dimension, Swish activation [17] and finally a linear projection to the input channel dimension.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Damage Control During Domain Adaptation for Transducer Based Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C22",
+     "claim": "NeMo composes adapters by residual addition of the adapter output to its input, with optional stochastic depth.",
+     "quote": "we discuss a simple residual additional connection strategy below - that accepts an input to the adapter and an adapters output and simply adds them together. it also supports stochasticdepth which enables adapters to be dynamically switched off during training, making training more robust.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Adapter Components — NVIDIA NeMo Framework User Guide"
+    },
+    {
+     "cid": "W12-C27",
+     "claim": "ILMA works best when only the last linear layer of the joint network is updated, and it adds no run-time computational cost.",
+     "quote": "ILMA is the most effective when we update only the last linear layer of the joint network. ILMA enables a fast text-only adaptation of the E2E model without increasing the run-time computational cost.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Internal Language Model Adaptation with Text-Only Data for End-to-End Speech Recognition"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "882ac06f86e1#c4a4704acf",
+   "section": "11.2 Context, warm-up, pre-roll and finalize latency",
+   "sentence": "In dictatr's GPU benchmark on a Ryzen 7 8845H with a Radeon 780M (Mesa RADV Vulkan) [L1-C52], Hex's buffered stream scored 7.16% WER against 4.18% for dictatr's levelled windowing (transcribe.cpp running a GGUF Q8_0 export of Parakeet Unified on Vulkan [L1-C39, L1-C54]), with 73 deletions against 14 [L1-C40], and held 1.4 cores for the whole dictation [L1-C41].",
+   "cited": [
+    {
+     "cid": "L1-C52",
+     "claim": "dictatr's GPU benchmark ran on a Ryzen 7 8845H with a Radeon 780M integrated GPU using Mesa RADV Vulkan.",
+     "quote": "- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C54",
+     "claim": "dictatr's experiments README lists a GGUF Q8_0 export of Parakeet Unified English (handy-computer/parakeet-unified-en-0.6b-gguf, Hex's pin).",
+     "quote": "| Parakeet Unified English, GGUF Q8_0 | `handy-computer/parakeet-unified-en-0.6b-gguf` at `7e948f21b7bdbac698d3318db9d350f1096f3b6c` (Hex's pin) | `4b50b6dd…f38795` |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C40",
+     "claim": "In dictatr's GPU benchmark, Hex's buffered stream scored 7.16% against 4.18% for dictatr's levelled transcript.Stream on the same file, with 73 deletions against 14.",
+     "quote": "**Hex's buffered stream is less accurate than dictatr's windowing:** 7.16% against 4.18% for the levelled `transcript.Stream` on the same file (interval +1.08, +5.41), with 73 deletions against 14.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C41",
+     "claim": "In dictatr's GPU benchmark, Hex's buffered stream kept up on the CPU but occupied 1.4 cores for the whole dictation.",
+     "quote": "On the CPU it keeps up (blocks at most 0.30 s late), but it occupies 1.4 cores for as long as the dictation lasts.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "eaafe8f3298a#c516d2c4d0",
+   "section": "11.6 What this means for dictatr",
+   "sentence": "Release tail: Hex's macOS 200 ms tail delays submission by up to 200 ms [W13-C12]; a tail of T ms likely adds up to T ms of wait, counting fully against the 100 ms p90 bar [L1-C48] (inferred).",
+   "cited": [
+    {
+     "cid": "W13-C12",
+     "claim": "Hex's macOS coordinator blocks on its 200 ms post-release tail, so transcription and submission follow the key release by up to 200 ms (300 ms if the stream stalls).",
+     "quote": "The macOS coordinator blocks on the tail, so HUD Transcribing and submission follow the release by up to 200 ms (300 ms on a stalled stream).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Hex (Rust) docs/features/dictation.md"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "a2835f9e6cff#2b01429c9f",
+   "section": "12.1 Basis for the ranking",
+   "sentence": "The LLM polish calls an external endpoint [L1-C31] with 600 tokens and a 12 s timeout [L1-C32], so it sits outside the run brief's 100 ms added-latency bar [L1-C48] (inferred).",
+   "cited": [
+    {
+     "cid": "L1-C31",
+     "claim": "dictatr runs the LLM polish only when polish is enabled, an LLM endpoint is configured and the text is between 8 and 6,000 characters.",
+     "quote": "if !cfg.Polish.Enabled || cfg.LLM.Endpoint == \"\" || len(primary) < 8 || len(primary) > 6000 {",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    },
+    {
+     "cid": "L1-C32",
+     "claim": "dictatr's polish request allows up to 600 completion tokens with a 12-second timeout.",
+     "quote": "MaxTokens: 600, Temperature: 0.2, Timeout: 12 * time.Second})",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/workers.go at f813a3c"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "27e242ca7b76#5f153b8839",
+   "section": "12.2 Do first",
+   "sentence": "All rows fit the run brief's ≤ 100 ms p90 / ≤ ~300 MB bar [L1-C48] unless the Cost/risk column says otherwise (our recommendation).",
+   "cited": [
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  },
+  {
+   "id": "fd85170deb67#a6df279172",
+   "section": "12.2 Do first",
+   "sentence": "| Change | Targets | Evidence | Expected effect | Cost/risk | Evaluate |\n| Optional Vulkan decoder: a GGUF Q8_0 export of Parakeet Unified run by transcribe.cpp on the 780M | Latency, CPU, memory | L1-C36, L1-C37, L1-C38, L1-C39, L1-C52, L1-C54 | Measured on this Ryzen 7 8845H / Radeon 780M with Mesa RADV Vulkan [L1-C52] for a GGUF Q8_0 export of Parakeet Unified [L1-C54]: release-to-text p90 0.51→0.20 s [L1-C36], 0.51→0.09 CPU-s per audio-s [L1-C37], 1.3–1.6 vs 1.8–2.7 GB total [L1-C38]; WER tied on levelled input [L1-C39] | Replaces the CPU engine and lowered total memory, so it adds none (inferred) [L1-C38]; not a WER change [L1-C39]; long-run memory and other OSes [NFD] | evaldaemon p90, RSS, WER per release |",
+   "cited": [
+    {
+     "cid": "L1-C36",
+     "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C37",
+     "claim": "In dictatr's GPU benchmark, transcribe.cpp on Vulkan needed 0.09 CPU-seconds per audio-second in the real-time stream against 0.51 for sherpa-onnx.",
+     "quote": "- **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C38",
+     "claim": "In dictatr's GPU benchmark, total memory for Parakeet Unified on transcribe.cpp Vulkan was 1.3–1.6 GB against 1.8–2.7 GB for the sherpa-onnx int8 process.",
+     "quote": "- **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.\n  - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C52",
+     "claim": "dictatr's GPU benchmark ran on a Ryzen 7 8845H with a Radeon 780M integrated GPU using Mesa RADV Vulkan.",
+     "quote": "- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C54",
+     "claim": "dictatr's experiments README lists a GGUF Q8_0 export of Parakeet Unified English (handy-computer/parakeet-unified-en-0.6b-gguf, Hex's pin).",
+     "quote": "| Parakeet Unified English, GGUF Q8_0 | `handy-computer/parakeet-unified-en-0.6b-gguf` at `7e948f21b7bdbac698d3318db9d350f1096f3b6c` (Hex's pin) | `4b50b6dd…f38795` |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "a255583968a4#fbac8525cc",
+   "section": "12.3 Measure next",
+   "sentence": "| Change | Targets | Evidence | Expected effect | Cost/risk | Evaluate |\n| fp32 vs int8 encoder A/B as a diagnostic only (our recommendation); if int8 loses, per-channel MatMul-only int8 | Residual int8 loss after levelling | W11-C01, W11-C05, W11-C06, W11-C14, W11-C18, L1-C39, L1-C42 | The large reported losses are on TDT v3 (inferred): Vesper int8 18.26% vs fp32 8.28% (one app's issue) [W11-C01]; WordFlow int8 19.3% vs fp32 10.3% [W11-C18] vs per-channel re-quant 11.1% [W11-C06]; v2 int8 scored 11.0% in the same comparison [W11-C05]. Unified int8 already ties transcribe.cpp's export on levelled input [L1-C39]; Unified 4-bit 5.75% vs int8 5.45%, within noise [W11-C14] | fp32 added 1.32 GB RSS on the v2 control [L1-C42], well above the brief's ~300 MB bar [L1-C48], so not for production (our recommendation). Re-quant was 881 MB / 1.45 GB on v3 [W11-C06]; check against the 300 MB bar | All sets; empty outputs |",
+   "cited": [
+    {
+     "cid": "W11-C01",
+     "claim": "Vesper reports that sherpa-onnx's dynamic INT8 Parakeet TDT v3 artifacts (QUInt8 encoder, dynamic activation quantization) scored 18.26% WER versus 8.28% for the same model in FP32 on 72 public FLEURS en-US clips.",
+     "quote": "The shipped Parakeet CPU artifacts use sherpa-onnx's dynamic INT8 quantization (QUInt8 encoder, dynamic activation quantization). On 72 public FLEURS en-US clips through the Vesper engine ([#233](https://github.com/rahulsharmavishwakarma/vesper/issues/233) comment, 21 Oct 2026), Parakeet TDT v3 INT8 scored **18.26% WER** against **8.28%** for the same model in FP32.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Replace dynamic INT8 Parakeet CPU artifacts with 4-bit weight-only quantization (Vesper issue #251)"
+    },
+    {
+     "cid": "W11-C05",
+     "claim": "WordFlow found the Parakeet v3 int8 accuracy loss comes from the int8 encoder: an fp32 encoder with the int8 decoder is fine, while an int8 encoder with the fp32 decoder is not.",
+     "quote": "v3 int8 (before) 19.3% 5 v3 fp32 (this pr) 10.3% 0 v3 fp16 10.3% 0 (but 3x slower on cpu) v2 int8 11.0% 0 - the cause is the int8 encoder. an fp32 encoder with the int8 decoder is fine; an int8 encoder with the fp32 decoder is not.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run Parakeet v3 in full precision: its int8 encoder drops sentences (WordFlow PR #88)"
+    },
+    {
+     "cid": "W11-C06",
+     "claim": "WordFlow's own per-channel dynamic int8 re-quantization of the fp32 encoder, MatMuls only, gave 11.1% WER with no truncations at 881 MB and 1.45 GB of memory, and ran faster than the existing int8.",
+     "quote": "Re-quantizing the fp32 encoder ourselves (per-channel dynamic int8 on MatMuls only) gave **11.1% WER with no truncations, at 881 MB and 1.45 GB of memory**. It also ran faster than the current int8.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run Parakeet v3 in full precision: its int8 encoder drops sentences (WordFlow PR #88)"
+    },
+    {
+     "cid": "W11-C14",
+     "claim": "For Parakeet v2 and Parakeet Unified, 4-bit weight-only showed no gain on 94 held-out clips (v2 4.95% to 5.05%, Unified 5.45% to 5.75%), both within noise and slower.",
+     "quote": "Parakeet v2 and Unified: 4-bit weight-only showed no gain on 94 held-out clips (v2 4.95% → 5.05%, Unified 5.45% → 5.75%; both within noise and slower).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Replace dynamic INT8 Parakeet CPU artifacts with 4-bit weight-only quantization (Vesper issue #251)"
+    },
+    {
+     "cid": "W11-C18",
+     "claim": "In WordFlow's Parakeet v3 comparison, fp16 matched fp32 at 10.3% WER with no cut-short outputs but was 3x slower on CPU, while the int8 export had 19.3% WER and 5 cut-short or empty outputs.",
+     "quote": "| model                 | word error rate | cut short / empty        | | --------------------- | --------------- | ------------------------ | | v3 int8 (before)      | 19.3%           | 5                        | | **v3 fp32 (this PR)** | **10.3%**       | **0**                    | | v3 fp16               | 10.3%           | 0 (but 3x slower on CPU) |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run Parakeet v3 in full precision: its int8 encoder drops sentences (WordFlow PR #88)"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C42",
+     "claim": "In dictatr's whole-clip benchmark, the Parakeet TDT v2 fp32 sherpa-onnx control peaked at 3.39 GB RSS against 2.07 GB for v2 int8.",
+     "quote": "| Engine | Model | Path | WER | Latency p50 / p90 / max | CPU-s per audio-s | Peak memory | | --- | --- | --- | --- | --- | --- | --- | | sherpa-onnx CPU | Unified int8 | whole clip | 15.61% | 1.96 / 3.12 / 3.36 s | 0.185 | RSS 2.73 GB | | sherpa-onnx CPU | v2 int8 | whole clip | 10.36% | 1.87 / 3.01 / 3.28 s | 0.178 | RSS 2.07 GB | | sherpa-onnx CPU | v2 fp32 | whole clip | 10.13% | 2.29 / 3.64 / 3.91 s | 0.219 | RSS 3.39 GB |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C48",
+     "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and at most about 300 MB added memory on the Ryzen 7 8845H CPU.",
+     "quote": "- **Machine/budget:** Ryzen 7 8845H, 4 threads, CPU only in production. Release-to-text p50 0.24 s / p90 0.44 s; process RSS 1.8–2.7 GB. Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run brief for 20261102-dictation-wer (constraints set for this research)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{"id": "1047a0523ab1#486a164b23", "verdict": "supported", "reason": ""}
+{"id": "7dc6621ff7b5#bdff86f4af", "verdict": "supported", "reason": ""}
+{"id": "1bdee331b4ea#a360cdc9ac", "verdict": "supported", "reason": ""}
+{"id": "efe6b8f7c0ec#8ad7ea67f6", "verdict": "overstated", "reason": "The evidence concerns distillation teacher ensembles in Doutre et al., not an unweighted zipformer vote, so applying it to that change widens its scope."}
+{"id": "a6ffac5751a9#7bb576eba6", "verdict": "supported", "reason": ""}
+{"id": "9e4f129fd0cd#68e64f4ab8", "verdict": "supported", "reason": ""}
+{"id": "ae4c263a8b59#9377fea749", "verdict": "supported", "reason": ""}
+{"id": "208a639b93ba#e700790f49", "verdict": "supported", "reason": ""}
+{"id": "8c7cf091650e#737afc9586", "verdict": "supported", "reason": ""}
+{"id": "6631abe1a786#740230a1bf", "verdict": "overstated", "reason": "The evidence shows only that Dragon archives audio and text and that Sim et al. personalize on-device; the consent requirement and the specific live, final and corrected text streams are unbacked, and the sentence has no recommendation label."}
+{"id": "100bb4994522#4252a5d319", "verdict": "supported", "reason": ""}
+{"id": "2cd59e26c11b#2934cc4f0d", "verdict": "supported", "reason": ""}
+{"id": "c3b4568b9e92#eabf994767", "verdict": "supported", "reason": ""}
+{"id": "c3e6595ffee6#63125de8bc", "verdict": "overstated", "reason": "The cited claims show that vocabulary lists were drawn from references, but none says such lists overstate gains, and the inference carries no marker."}
+{"id": "aea085bc96dd#89d0dc0ee1", "verdict": "supported", "reason": ""}
+{"id": "b1700bf9d6e9#3b45deb453", "verdict": "supported", "reason": ""}
+{"id": "325f1a909d01#d0c7986149", "verdict": "supported", "reason": ""}
+{"id": "3282442db66b#678c559722", "verdict": "supported", "reason": ""}
+{"id": "1f29c5618d7e#3a2c7131fc", "verdict": "supported", "reason": ""}
+{"id": "f44909968c7e#ffb6204df6", "verdict": "supported", "reason": ""}
+{"id": "6931ce3c6e76#f1746424a1", "verdict": "supported", "reason": ""}
+{"id": "9624f6d74c6b#0df72cb8d3", "verdict": "not_supported", "reason": "W4-C11 describes a deletion/insertion trade-off in LLM rescoring and does not back logging each change as fixed, broke or neutral; the sentence also has no recommendation label."}
+{"id": "05c48357bb2d#b5d50f79ad", "verdict": "supported", "reason": ""}

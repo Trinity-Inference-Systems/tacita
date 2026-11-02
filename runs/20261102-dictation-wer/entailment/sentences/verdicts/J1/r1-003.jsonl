@@ -1,0 +1,50 @@
+{"id": "3c4175e937b4#be7e59cc18", "verdict": "supported", "reason": ""}
+{"id": "1734561c669f#d3c9876d87", "verdict": "not_supported", "reason": "No cited claim says NGPU-LM's blank-dominance effect 'was not tested without an LM'."}
+{"id": "5a0a0ac9b7dd#560885b7da", "verdict": "supported", "reason": ""}
+{"id": "304ae0e2b692#280ca67e42", "verdict": "supported", "reason": ""}
+{"id": "03f0a041bfb7#fc82612622", "verdict": "supported", "reason": ""}
+{"id": "2e00f76c2f92#f4a47d03b5", "verdict": "supported", "reason": ""}
+{"id": "e63f15961491#f259c6b047", "verdict": "supported", "reason": ""}
+{"id": "d302e130a51d#274b953516", "verdict": "supported", "reason": ""}
+{"id": "79e19e884edf#3b3754cb36", "verdict": "supported", "reason": ""}
+{"id": "6238d0f419f3#909b982ee6", "verdict": "supported", "reason": ""}
+{"id": "f548a6bde1c7#ce9f520a9f", "verdict": "supported", "reason": ""}
+{"id": "1945bb621253#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "63e961680608#b9fd0a5296", "verdict": "overstated", "reason": "0.634 is the utterance's minimum token probability, not shown to be the probability of the Shenzhen substitution itself."}
+{"id": "f545a4c67c65#409ffd1b07", "verdict": "supported", "reason": ""}
+{"id": "512bbde0560f#e388676333", "verdict": "supported", "reason": ""}
+{"id": "ffdcdce47aa1#aa69a4d0eb", "verdict": "supported", "reason": ""}
+{"id": "2de8799cea93#5b54eaa4ce", "verdict": "supported", "reason": ""}
+{"id": "d2beb6cb4243#96469ba537", "verdict": "not_supported", "reason": "The scoring details 'Whisper normalization, compounds not merged' are not in the cited claim, which only says levelled."}
+{"id": "80169378bb7c#b83cd09331", "verdict": "not_supported", "reason": "L1-C09 says 5.65% was scored with wer_normalized.py, and L1-C39's 4.37% is a levelled GPU benchmark not shown to be the same run or scorer."}
+{"id": "10d6b0bf653c#678c559722", "verdict": "supported", "reason": ""}
+{"id": "55c750f5efcf#0518f89cd1", "verdict": "supported", "reason": ""}
+{"id": "4639bf3eeb77#409ffd1b07", "verdict": "supported", "reason": ""}
+{"id": "00e63feef197#b6594324b4", "verdict": "supported", "reason": ""}
+{"id": "757a804001d2#f1cf317e3c", "verdict": "supported", "reason": ""}
+{"id": "de54dd604141#a259acea19", "verdict": "supported", "reason": ""}
+{"id": "0ee4c221f87f#b95b48daf3", "verdict": "supported", "reason": ""}
+{"id": "4c66218fb9e9#0c2057e170", "verdict": "supported", "reason": ""}
+{"id": "14be8f29f497#3aeff30924", "verdict": "supported", "reason": ""}
+{"id": "15eb2f33e4a5#9bb3b7b78e", "verdict": "supported", "reason": ""}
+{"id": "653898d1953c#f804e7f1a5", "verdict": "supported", "reason": ""}
+{"id": "5480318124a4#8ad7ea67f6", "verdict": "supported", "reason": ""}
+{"id": "ab7ad83d1894#7418564259", "verdict": "supported", "reason": ""}
+{"id": "ee280a44f10f#b9fd0a5296", "verdict": "overstated", "reason": "0.634 is the utterance minimum token probability, and the conclusion that the substitution passes a confidence gate is an unlabeled inference."}
+{"id": "e028004d5674#600fcfdd31", "verdict": "supported", "reason": ""}
+{"id": "f45426494481#42db436f25", "verdict": "supported", "reason": ""}
+{"id": "76671fd15b05#b9fd0a5296", "verdict": "overstated", "reason": "0.634 is the utterance's minimum token probability, not shown to be the probability of the Shenzhen substitution."}
+{"id": "3e58df70a8bc#a67a41960c", "verdict": "supported", "reason": ""}
+{"id": "a00aa9c164fb#10e615d7f3", "verdict": "supported", "reason": ""}
+{"id": "17aa8cac928d#e03425ae6b", "verdict": "supported", "reason": ""}
+{"id": "920e7f39e600#409ffd1b07", "verdict": "supported", "reason": ""}
+{"id": "502cc6970539#7d789af695", "verdict": "supported", "reason": ""}
+{"id": "baeedb935359#7b8891e441", "verdict": "supported", "reason": ""}
+{"id": "58aa6339110a#4e2f0a59b4", "verdict": "supported", "reason": ""}
+{"id": "adc923cdc7fe#6f539403da", "verdict": "supported", "reason": ""}
+{"id": "168dfe253d27#ac6e24d565", "verdict": "supported", "reason": ""}
+{"id": "e19ce372aa56#3c0f5d49dd", "verdict": "supported", "reason": ""}
+{"id": "35f24e8f1c4f#39ba32bcf2", "verdict": "supported", "reason": ""}
+{"id": "2fe84317d856#3aeff30924", "verdict": "supported", "reason": ""}
+{"id": "12217295860b#52361d3a44", "verdict": "supported", "reason": ""}
+{"id": "f61ba450f34e#f1d4e7d251", "verdict": "supported", "reason": ""}

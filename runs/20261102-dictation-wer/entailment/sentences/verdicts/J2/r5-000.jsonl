@@ -1,0 +1,29 @@
+{"id": "b27a2de3f44f#a6df279172", "verdict": "supported", "reason": ""}
+{"id": "77680cedb2b5#8702ae7375", "verdict": "supported", "reason": ""}
+{"id": "281096a43182#c3a3171f58", "verdict": "supported", "reason": ""}
+{"id": "0bf356285c11#5f153b8839", "verdict": "not_supported", "reason": "No cited claim backs that beam search adds decode cost; L1-C48 only gives the bar."}
+{"id": "0781f55e8dd9#068ad6f203", "verdict": "not_supported", "reason": "No cited claim gives any memory cost for the approach, so 'memory cost is likely small' has no backing."}
+{"id": "21785b813a1a#5f153b8839", "verdict": "not_supported", "reason": "Batching or capping triggered slots is neither labeled a recommendation nor motivated by L1-C48, which only states the bar."}
+{"id": "0b384df0df91#2b01429c9f", "verdict": "supported", "reason": ""}
+{"id": "2f5760c7b748#8b093f162f", "verdict": "supported", "reason": ""}
+{"id": "d375ef9ff412#2b01429c9f", "verdict": "supported", "reason": ""}
+{"id": "99354ab37ce9#abf5b4d397", "verdict": "supported", "reason": ""}
+{"id": "6564493b9b6b#5f153b8839", "verdict": "supported", "reason": ""}
+{"id": "706197a6e0bc#e358e9b3b5", "verdict": "supported", "reason": ""}
+{"id": "e369f8fca0cb#2b01429c9f", "verdict": "supported", "reason": ""}
+{"id": "81484cd7a83e#2b01429c9f", "verdict": "supported", "reason": ""}
+{"id": "cf2aaac3296c#5637cfff60", "verdict": "supported", "reason": ""}
+{"id": "f0493e5d019e#4a6268e801", "verdict": "supported", "reason": ""}
+{"id": "9a98872ceee3#a6df279172", "verdict": "supported", "reason": ""}
+{"id": "04501c3b62ed#5f153b8839", "verdict": "supported", "reason": ""}
+{"id": "c7f47cf66896#1975c3d8da", "verdict": "supported", "reason": ""}
+{"id": "157d8d567d86#5a5b0fc8e1", "verdict": "supported", "reason": ""}
+{"id": "fc626d9936ba#8c5b6703db", "verdict": "supported", "reason": ""}
+{"id": "463e7a33df6c#d484b10046", "verdict": "supported", "reason": ""}
+{"id": "2253cb98db05#0e32bef3bb", "verdict": "supported", "reason": ""}
+{"id": "882ac06f86e1#c4a4704acf", "verdict": "supported", "reason": ""}
+{"id": "eaafe8f3298a#c516d2c4d0", "verdict": "supported", "reason": ""}
+{"id": "a2835f9e6cff#2b01429c9f", "verdict": "overstated", "reason": "The polish's latency is unmeasured and a 12 s timeout is only an upper limit, so stating flatly that it 'sits outside' the 100 ms bar is stronger than the evidence, even with the (inferred) label."}
+{"id": "27e242ca7b76#5f153b8839", "verdict": "not_supported", "reason": "L1-C48 only states the bar; no cited claim shows that all rows fit within it."}
+{"id": "fd85170deb67#a6df279172", "verdict": "supported", "reason": ""}
+{"id": "a255583968a4#fbac8525cc", "verdict": "supported", "reason": ""}

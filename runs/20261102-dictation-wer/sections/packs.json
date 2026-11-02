@@ -1,0 +1,126 @@
+{
+ "02-errors": {
+  "title": "Where dictatr's errors are, and what a fix outside the model can reach",
+  "threads": [
+   "L1"
+  ]
+ },
+ "03-vocabulary": {
+  "title": "Your words: dictionaries, phonetic matching, G2P and decode-time biasing",
+  "threads": [
+   "W14",
+   "W3",
+   "W1",
+   "L1"
+  ]
+ },
+ "04-homophones": {
+  "title": "Homophones and real-word errors",
+  "threads": [
+   "W4",
+   "L1"
+  ]
+ },
+ "05-language-models": {
+  "title": "Language models: fusion, rescoring and the user's own text",
+  "threads": [
+   "W2",
+   "L1"
+  ]
+ },
+ "06-correction": {
+  "title": "Correction passes, the two hypotheses and confidence",
+  "threads": [
+   "W5",
+   "W6",
+   "L1"
+  ]
+ },
+ "07-formatting": {
+  "title": "Formatting, spoken commands, ITN and how WER is scored",
+  "threads": [
+   "W7",
+   "W15",
+   "L1"
+  ]
+ },
+ "08-capture": {
+  "title": "Audio capture, front-end processing, segmentation and stitching",
+  "threads": [
+   "W8",
+   "W17",
+   "W13",
+   "L1"
+  ]
+ },
+ "09-speed": {
+  "title": "Speed and memory with the same model: CPU settings, quantization and other hardware",
+  "threads": [
+   "W9",
+   "W11",
+   "W10",
+   "L1"
+  ]
+ },
+ "10-adaptation": {
+  "title": "Making the same model better: adaptation and personalization",
+  "threads": [
+   "W12",
+   "L1"
+  ]
+ },
+ "11-loops": {
+  "title": "What dictation products do, learning from corrections, and measuring changes",
+  "threads": [
+   "W13",
+   "W16",
+   "L1"
+  ]
+ },
+ "12-plan": {
+  "title": "Ranked plan",
+  "threads": [
+   "L1",
+   "W1",
+   "W2",
+   "W3",
+   "W4",
+   "W5",
+   "W6",
+   "W7",
+   "W8",
+   "W9",
+   "W10",
+   "W11",
+   "W12",
+   "W13",
+   "W14",
+   "W15",
+   "W16",
+   "W17"
+  ]
+ },
+ "01-summary": {
+  "title": "Summary",
+  "threads": [
+   "L1",
+   "W1",
+   "W2",
+   "W3",
+   "W4",
+   "W5",
+   "W6",
+   "W7",
+   "W8",
+   "W9",
+   "W10",
+   "W11",
+   "W12",
+   "W13",
+   "W14",
+   "W15",
+   "W16",
+   "W17"
+  ]
+ }
+}

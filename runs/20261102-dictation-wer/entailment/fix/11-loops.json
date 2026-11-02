@@ -1,0 +1,49 @@
+{
+ "section_file": "runs/20261102-dictation-wer/sections/11-loops.md",
+ "claim_pack": "runs/20261102-dictation-wer/sections/11-loops.claims.jsonl",
+ "items": [
+  {
+   "id": "258ec12f1ee9#de1a63fd2e",
+   "section": "11.2 Context, warm-up, pre-roll and finalize latency",
+   "sentence": "In dictatr's GPU benchmark on a Ryzen 7 8845H with a Radeon 780M (Mesa RADV Vulkan) [L1-C52], Hex's buffered stream scored 7.16% WER against 4.18% for dictatr's levelled windowing (transcribe.cpp running a GGUF Q8_0 export of Parakeet Unified on Vulkan [L1-C39]), with 73 deletions against 14 [L1-C40], and held 1.4 cores for the whole dictation [L1-C41].",
+   "cited": [
+    {
+     "cid": "L1-C52",
+     "claim": "dictatr's GPU benchmark ran on a Ryzen 7 8845H with a Radeon 780M integrated GPU using Mesa RADV Vulkan.",
+     "quote": "- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C40",
+     "claim": "In dictatr's GPU benchmark, Hex's buffered stream scored 7.16% against 4.18% for dictatr's levelled transcript.Stream on the same file, with 73 deletions against 14.",
+     "quote": "**Hex's buffered stream is less accurate than dictatr's windowing:** 7.16% against 4.18% for the levelled `transcript.Stream` on the same file (interval +1.08, +5.41), with 73 deletions against 14.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C41",
+     "claim": "In dictatr's GPU benchmark, Hex's buffered stream kept up on the CPU but occupied 1.4 cores for the whole dictation.",
+     "quote": "On the CPU it keeps up (blocks at most 0.30 s late), but it occupies 1.4 cores for as long as the dictation lasts.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ],
+   "verdict": "unresolved",
+   "reasons": {
+    "J1": "No cited claim says the transcribe.cpp run used a GGUF export of Parakeet Unified; L1-C39 only says transcribe.cpp Q8_0 on Vulkan."
+   }
+  }
+ ]
+}

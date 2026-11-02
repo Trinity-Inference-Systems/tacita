@@ -1,0 +1,20 @@
+{"id": "L1-C27#5c6452f979", "verdict": "supported", "reason": ""}
+{"id": "L1-C28#d326a46811", "verdict": "partial", "reason": "The quote describes SortedKeys ordering but not that custom words are applied in that order."}
+{"id": "L1-C29#c8fd3cbe10", "verdict": "supported", "reason": ""}
+{"id": "L1-C30#ee6d3d719f", "verdict": "partial", "reason": "The quote shows the Polish flags set true but does not state this is the default configuration."}
+{"id": "L1-C31#123d62a427", "verdict": "supported", "reason": ""}
+{"id": "L1-C32#36e10dd399", "verdict": "supported", "reason": ""}
+{"id": "L1-C33#57d8747583", "verdict": "partial", "reason": "The quote shows the WebRTC flags and voiceio_source but not 'echo-cancel module', 'this machine' or the 'built-in mic'."}
+{"id": "L1-C34#89dc2c0824", "verdict": "supported", "reason": ""}
+{"id": "L1-C35#976f312a8a", "verdict": "partial", "reason": "The quote gives 0.519 and 2.89 but not the 'production-stream' scope or '24 dictations'."}
+{"id": "L1-C36#e19ad56bb5", "verdict": "supported", "reason": ""}
+{"id": "L1-C37#b7869d9cc8", "verdict": "partial", "reason": "The quote gives '0.09 against 0.51' without naming transcribe.cpp Vulkan or sherpa-onnx or the CPU-seconds-per-audio-second unit."}
+{"id": "L1-C38#a3b646f7c3", "verdict": "partial", "reason": "The quote gives the 1.3–1.6 vs 1.8–2.7 GB totals without naming which engine has which."}
+{"id": "L1-C39#073634ee73", "verdict": "partial", "reason": "The quote says 4.37% against 4.18% but does not assign them to sherpa-onnx and transcribe.cpp."}
+{"id": "L1-C40#30d7ea8e38", "verdict": "supported", "reason": ""}
+{"id": "L1-C41#a0dcbd73d1", "verdict": "supported", "reason": ""}
+{"id": "L1-C42#f8b716044c", "verdict": "supported", "reason": ""}
+{"id": "L1-C43#0876e0bb7d", "verdict": "supported", "reason": ""}
+{"id": "L1-C44#8227decc3c", "verdict": "partial", "reason": "The quote does not state the number '24'."}
+{"id": "L1-C45#d572d35fdb", "verdict": "supported", "reason": ""}
+{"id": "L1-C46#6de77da706", "verdict": "supported", "reason": ""}

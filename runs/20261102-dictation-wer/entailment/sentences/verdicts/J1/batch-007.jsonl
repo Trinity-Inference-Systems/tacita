@@ -1,0 +1,50 @@
+{"id": "ecef9d097ee3#7418564259", "verdict": "supported", "reason": ""}
+{"id": "d10f9ebd4cbb#ca11f83735", "verdict": "supported", "reason": ""}
+{"id": "3b012dde57fe#43a01faefb", "verdict": "supported", "reason": ""}
+{"id": "7cd53ea67faa#2b9a750303", "verdict": "supported", "reason": ""}
+{"id": "fe917002615d#42db436f25", "verdict": "supported", "reason": ""}
+{"id": "de9294a20697#ff706d960e", "verdict": "supported", "reason": ""}
+{"id": "b76aaf8c3149#600fcfdd31", "verdict": "supported", "reason": ""}
+{"id": "da53392d9a3d#42db436f25", "verdict": "not_supported", "reason": "No cited claim recommends precision at fixed recall, and the directive carries no recommendation label."}
+{"id": "dc66bee419de#f109c90a46", "verdict": "supported", "reason": ""}
+{"id": "d7433f977d00#026aadf268", "verdict": "supported", "reason": ""}
+{"id": "cc1f29b49397#a75511953a", "verdict": "not_supported", "reason": "Scoring with wer_normalized.py and per-item changed-word logging in asrlab is backed by no cited claim, and the sentence has no recommendation label."}
+{"id": "a4ddedea158c#1892754d23", "verdict": "supported", "reason": ""}
+{"id": "835cfc7771f6#df5bf525d8", "verdict": "supported", "reason": ""}
+{"id": "ea4b785d5e57#cf5e53ba45", "verdict": "overstated", "reason": "The directive to align on online timestamps is the authors' own recommendation, but it has no recommendation or inferred label; the cites show only that the fields and the normalization practice exist."}
+{"id": "888ef00d3804#aa46412aa2", "verdict": "overstated", "reason": "W5-C12 is contested, but 'Prompted LLMs hurt strong ASR' is stated as settled fact without a (contested) marker."}
+{"id": "f73575559a11#bd82524d1c", "verdict": "supported", "reason": ""}
+{"id": "82614080d60f#f9cc43e57a", "verdict": "not_supported", "reason": "No cited claim backs 'the only trained corrector near budget', and 44 ms is not tied to the 69M model."}
+{"id": "39932797164d#0c2057e170", "verdict": "supported", "reason": ""}
+{"id": "33a7ef8bb172#196122c49f", "verdict": "supported", "reason": ""}
+{"id": "cb6025036de3#f00da838c2", "verdict": "supported", "reason": ""}
+{"id": "f8048b37f617#4dfe1f872e", "verdict": "supported", "reason": ""}
+{"id": "a37d04ad80ab#ef41dc3107", "verdict": "supported", "reason": ""}
+{"id": "ec20abbf5343#136afe521d", "verdict": "supported", "reason": ""}
+{"id": "c901662d6225#4f00823a5d", "verdict": "supported", "reason": ""}
+{"id": "b14d245e00c9#bdba5b3ba3", "verdict": "supported", "reason": ""}
+{"id": "97d402125f59#48ac3b1e02", "verdict": "supported", "reason": ""}
+{"id": "4d2ef996b702#4e3b05f61f", "verdict": "supported", "reason": ""}
+{"id": "6a5684ddeada#17d318f047", "verdict": "supported", "reason": ""}
+{"id": "403009bee4d2#c24aac9b9a", "verdict": "supported", "reason": ""}
+{"id": "0b17403b7dd2#a2de9a2a22", "verdict": "supported", "reason": ""}
+{"id": "87136a6cfd73#ca3af012e1", "verdict": "supported", "reason": ""}
+{"id": "51d3d975b8df#0ad43f9060", "verdict": "supported", "reason": ""}
+{"id": "ae31ecf655fe#a2de9a2a22", "verdict": "not_supported", "reason": "W7-C09 says nothing about dictatr's model being fixed or the studied models being unswappable."}
+{"id": "2324928bf97f#40e68b8a57", "verdict": "supported", "reason": ""}
+{"id": "15ac7842f2bf#a8fc1ca47e", "verdict": "supported", "reason": ""}
+{"id": "840469476480#4adc4c6863", "verdict": "supported", "reason": ""}
+{"id": "2d23b1b4a12f#67ae0e1530", "verdict": "supported", "reason": ""}
+{"id": "a068b4d6e899#c53d53f205", "verdict": "supported", "reason": ""}
+{"id": "ecfb5ed031fa#474098ee15", "verdict": "supported", "reason": ""}
+{"id": "3b5593db84fd#22977eddd0", "verdict": "supported", "reason": ""}
+{"id": "8349af5cde7a#e45b5fe209", "verdict": "supported", "reason": ""}
+{"id": "a49ebb754ad5#fd541d8e73", "verdict": "supported", "reason": ""}
+{"id": "90432bfffe03#65c15d2287", "verdict": "supported", "reason": ""}
+{"id": "d9cf7ce3ffcd#a9ac2ce1bb", "verdict": "supported", "reason": ""}
+{"id": "f2a1e73dcdd3#13ec89c611", "verdict": "supported", "reason": ""}
+{"id": "30af741a9bd3#c09eaa16f2", "verdict": "supported", "reason": ""}
+{"id": "29a6646a4de1#fef705fb0c", "verdict": "supported", "reason": ""}
+{"id": "09a5503a78b0#5624a3c8dd", "verdict": "supported", "reason": ""}
+{"id": "abc873b7a33d#757e2d01c7", "verdict": "supported", "reason": ""}
+{"id": "8be78e15d397#fb1eb08a4a", "verdict": "supported", "reason": ""}

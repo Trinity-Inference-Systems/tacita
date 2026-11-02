@@ -1,0 +1,16 @@
+{
+  "run": "20261102-dictation-wer",
+  "judge": "session model (orchestrator), fixed brief rubric",
+  "judged_at": "2026-11-02T15:52:00-06:00",
+  "scores": {
+    "actionability": {"weight": 0.25, "score": 4, "note": "Ranked plan with Do first / Measure next / Later / Don't, each row with cost, risk and an evaluation in asrlab/evaldaemon; most effect sizes remain unmeasured on dictatr."},
+    "grounding_density": {"weight": 0.20, "score": 5, "note": "555 PRIMARY claims, 549 entailment-supported; all 859 citing sentences supported; density 0.865."},
+    "coverage": {"weight": 0.15, "score": 4, "note": "17 web facets plus local census and probes; several sub-questions end in [NFD] (WebRTC NS on ASR, CPU cost of greedy fusion, Unified int8 vs fp32)."},
+    "source_quality": {"weight": 0.15, "score": 3, "note": "100 papers among 252 kept sources, but many dictatr-relevant effects rest on single GitHub issues/PRs, experimental repos or vendor blogs, flagged inline."},
+    "cost_feasibility_accuracy": {"weight": 0.15, "score": 4, "note": "Go/sherpa-onnx 1.13.8 fit checked against the bindings and by local probes; CPU latency for most added components is unmeasured."},
+    "counter_evidence": {"weight": 0.10, "score": 4, "note": "Every thread recorded counter-evidence; plan has an explicit Don't tier."}
+  },
+  "weighted_score": 4.05,
+  "red_team": {"reviewers": 4, "findings": 100, "high": 22, "medium": 52, "low": 26},
+  "gate": "green twice with --require-entailment"
+}

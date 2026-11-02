@@ -1,0 +1,26 @@
+{
+ "generated": "2026-11-02T15:49:01-06:00",
+ "kappa_claims": 0.741,
+ "agreement_claims": 0.9,
+ "n_items_claims": 772,
+ "n_final_claims": 772,
+ "labels_claims": {
+  "partial": 221,
+  "supported": 549,
+  "not_supported": 1,
+  "unresolved": 1
+ },
+ "invalid_rows_claims": 0,
+ "kappa_sentences": 0.725,
+ "agreement_sentences": 0.928,
+ "n_items_sentences": 1410,
+ "n_final_sentences": 1410,
+ "labels_sentences": {
+  "supported": 1194,
+  "not_supported": 111,
+  "overstated": 87,
+  "unresolved": 17,
+  "contradicted": 1
+ },
+ "invalid_rows_sentences": 0
+}

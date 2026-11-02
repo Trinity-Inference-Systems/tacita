@@ -1,0 +1,8 @@
+# 2026-11-01T08:51:54-06:00 load 4.82 3.78 2.75
+# gpubench data/gpu/bin/gpubench-sherpa -engine sherpa -model /home/waffle/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming -norm -mode stream -speed 0 -repeat 1 data/dictation-bench/dict/manifest.json
+engine=sherpa model=/home/waffle/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming threads=4 load=1.73s rss-after-load=rss peak 958MB now 958MB (anon 937MB, file 21MB)
+stream n=24 plainWER=6.12% (131/2140) audio=1124.0s first=0.204s latency p50=0.238s p90=0.433s max=0.721s rtf=0.1126
+cpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB
+decoded/audio=2.89
+# done, load 4.16 3.84 2.93
+# 1-minute load during the run: mean 4.1, max 4.5

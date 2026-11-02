@@ -1,0 +1,50 @@
+{"id": "dcf962c0c069#5c6963bf70", "verdict": "supported", "reason": ""}
+{"id": "3cacb8bdab7f#a0f27adc5f", "verdict": "supported", "reason": ""}
+{"id": "f9f4026a87e2#425f191356", "verdict": "supported", "reason": ""}
+{"id": "d036338305c9#5c6963bf70", "verdict": "supported", "reason": ""}
+{"id": "ad2eee947ed6#b9fd0a5296", "verdict": "supported", "reason": ""}
+{"id": "7f59149d2c99#b9fd0a5296", "verdict": "supported", "reason": ""}
+{"id": "a3b791587405#6f539403da", "verdict": "supported", "reason": ""}
+{"id": "d9e25721fb0a#757e2d01c7", "verdict": "supported", "reason": ""}
+{"id": "f6772c8f9e63#3b4882ad0c", "verdict": "supported", "reason": ""}
+{"id": "f66f799e6bf3#dbcf9e9be9", "verdict": "supported", "reason": ""}
+{"id": "d76250d8b6d3#5c6963bf70", "verdict": "supported", "reason": ""}
+{"id": "2d2dba7d829f#d608c6d535", "verdict": "supported", "reason": ""}
+{"id": "786f3f340647#e0c00651d6", "verdict": "supported", "reason": ""}
+{"id": "f47bc7808472#5c6963bf70", "verdict": "supported", "reason": ""}
+{"id": "c98cdc3665ec#79b490c072", "verdict": "supported", "reason": ""}
+{"id": "ec3afe534f2e#fc1a96eee4", "verdict": "supported", "reason": ""}
+{"id": "bd5f8c4e1530#d409287909", "verdict": "supported", "reason": ""}
+{"id": "94c7ac42e7dc#90e816ee80", "verdict": "supported", "reason": ""}
+{"id": "1b2714c81c23#4001b15d06", "verdict": "supported", "reason": ""}
+{"id": "73e2f1ae957b#be9f1ae8da", "verdict": "supported", "reason": ""}
+{"id": "99a38a9dc180#9d3fdd534f", "verdict": "supported", "reason": ""}
+{"id": "19df9d37f37a#55267448a1", "verdict": "supported", "reason": ""}
+{"id": "c25f33782df1#fca3452ddb", "verdict": "supported", "reason": ""}
+{"id": "b10c47fe654f#f43260271c", "verdict": "supported", "reason": ""}
+{"id": "12faba514b25#3e3ab70b37", "verdict": "supported", "reason": ""}
+{"id": "52eb855a8f43#16e1e7a4be", "verdict": "supported", "reason": ""}
+{"id": "47e84df0594f#f18ce952a1", "verdict": "supported", "reason": ""}
+{"id": "4cb19689f981#40fb4bef70", "verdict": "not_supported", "reason": "The 100 ms p90 bar is asserted but L1-C48 (the run brief) is not among the cited claims."}
+{"id": "8c5a6422ef12#5c6963bf70", "verdict": "supported", "reason": ""}
+{"id": "43bbc095a226#6c6ec3dbcb", "verdict": "supported", "reason": ""}
+{"id": "c70e6bd1be0e#f43260271c", "verdict": "supported", "reason": ""}
+{"id": "8681c45da66e#5c6963bf70", "verdict": "supported", "reason": ""}
+{"id": "2e5f40e56d8b#e189f6aa9a", "verdict": "not_supported", "reason": "No cited claim says the measured model is a GGUF export of Parakeet Unified; L1-C39 only names transcribe.cpp Q8_0 on Vulkan."}
+{"id": "cbe22f1c86d6#4f25d6750e", "verdict": "supported", "reason": ""}
+{"id": "cdc4091022af#0ee71f4f9a", "verdict": "not_supported", "reason": "That the project picked this setup 'later' than the 662→107 ms test is not backed by W9-C28, which gives no ordering relative to that test."}
+{"id": "bb43b93e52ff#c86d028545", "verdict": "not_supported", "reason": "No cited claim states that dictatr does not run NeMo's pipeline."}
+{"id": "d5343a5db5b2#56a57fd42c", "verdict": "not_supported", "reason": "No cited claim says the measured model is a GGUF export; the cited claims give only Q8_0 on transcribe.cpp and Parakeet Unified."}
+{"id": "f35c7b9ec8c0#3b45deb453", "verdict": "supported", "reason": ""}
+{"id": "f9ae99456c0a#262dbc266e", "verdict": "supported", "reason": ""}
+{"id": "decb089fdfdf#95574d202a", "verdict": "supported", "reason": ""}
+{"id": "3d0839e3d029#3bce660107", "verdict": "supported", "reason": ""}
+{"id": "04501c3b62ed#aabdd6b192", "verdict": "supported", "reason": ""}
+{"id": "4836248ae0b8#72153318f2", "verdict": "supported", "reason": ""}
+{"id": "3c12ba18ab9e#cdc04f96c2", "verdict": "supported", "reason": ""}
+{"id": "b1513a1e45e5#b7935c085a", "verdict": "supported", "reason": ""}
+{"id": "52aa81efcd48#0166985d69", "verdict": "supported", "reason": ""}
+{"id": "791ae5a4da1c#987c332542", "verdict": "supported", "reason": ""}
+{"id": "0af1656c0e62#468fd1034d", "verdict": "supported", "reason": ""}
+{"id": "6c3f2bc79490#5214a71d59", "verdict": "supported", "reason": ""}
+{"id": "85828c03510b#f259c6b047", "verdict": "supported", "reason": ""}

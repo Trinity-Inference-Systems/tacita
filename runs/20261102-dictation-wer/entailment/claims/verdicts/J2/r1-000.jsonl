@@ -1,0 +1,50 @@
+{"id": "L1-C01#72e4911ea3", "verdict": "supported", "reason": ""}
+{"id": "L1-C02#a45c3de2e8", "verdict": "supported", "reason": ""}
+{"id": "L1-C05#19376aeccc", "verdict": "supported", "reason": ""}
+{"id": "L1-C06#f3a11cec8b", "verdict": "supported", "reason": ""}
+{"id": "L1-C09#81aa560b43", "verdict": "supported", "reason": ""}
+{"id": "L1-C10#5a6552fec6", "verdict": "supported", "reason": ""}
+{"id": "L1-C11#3c199c160b", "verdict": "supported", "reason": ""}
+{"id": "L1-C12#47bceda8a6", "verdict": "supported", "reason": ""}
+{"id": "L1-C14#6671d146bb", "verdict": "supported", "reason": ""}
+{"id": "L1-C18#90f752d255", "verdict": "supported", "reason": ""}
+{"id": "L1-C21#436d7b4f00", "verdict": "supported", "reason": ""}
+{"id": "L1-C22#dead07d3d9", "verdict": "supported", "reason": ""}
+{"id": "L1-C23#cdfc58233e", "verdict": "supported", "reason": ""}
+{"id": "L1-C24#4e02d4f636", "verdict": "supported", "reason": ""}
+{"id": "L1-C25#99026b8b45", "verdict": "supported", "reason": ""}
+{"id": "L1-C26#2d5735edd3", "verdict": "supported", "reason": ""}
+{"id": "W1-C04#2a4fdfb68b", "verdict": "supported", "reason": ""}
+{"id": "W1-C07#468927c0fa", "verdict": "supported", "reason": ""}
+{"id": "W1-C13#008ce62e7c", "verdict": "supported", "reason": ""}
+{"id": "W1-C16#421b738093", "verdict": "supported", "reason": ""}
+{"id": "W1-C18#410e7d4d6f", "verdict": "supported", "reason": ""}
+{"id": "W1-C19#adc9fc68d2", "verdict": "supported", "reason": ""}
+{"id": "W1-C20#1a0f54102e", "verdict": "supported", "reason": ""}
+{"id": "W1-C21#4503c1f0d2", "verdict": "partial", "reason": "The quote says the method 'does not generalize well', which the claim strengthens to 'does not generalize'."}
+{"id": "W1-C24#da7a6040e1", "verdict": "partial", "reason": "The claim drops the hedge 'probably' from the attribution of the degradation."}
+{"id": "W1-C25#886cadcba5", "verdict": "supported", "reason": ""}
+{"id": "W1-C29#a3c44247ba", "verdict": "supported", "reason": ""}
+{"id": "W1-C30#245200963a", "verdict": "supported", "reason": ""}
+{"id": "W10-C01#8c4071d811", "verdict": "supported", "reason": ""}
+{"id": "W10-C02#1a396a9be9", "verdict": "partial", "reason": "The quote says 'today's CPU default', not the 'sherpa-onnx' CPU default."}
+{"id": "W10-C03#3f5008dd3f", "verdict": "partial", "reason": "The quote asks for the rerun before offering it 'in onboarding', not before 'shipping' it."}
+{"id": "W10-C04#ab09ea1095", "verdict": "supported", "reason": ""}
+{"id": "W10-C05#b99f631037", "verdict": "supported", "reason": ""}
+{"id": "W10-C07#046b9fb7f8", "verdict": "supported", "reason": ""}
+{"id": "W10-C08#e16f2df065", "verdict": "supported", "reason": ""}
+{"id": "W10-C09#59bdf82197", "verdict": "partial", "reason": "The quote does not say the compiled executable can be cached for later runs."}
+{"id": "W10-C10#197cd13246", "verdict": "supported", "reason": ""}
+{"id": "W10-C11#7d5e1ba539", "verdict": "supported", "reason": ""}
+{"id": "W10-C12#fb613e50e9", "verdict": "supported", "reason": ""}
+{"id": "W10-C13#29c33a80cd", "verdict": "supported", "reason": ""}
+{"id": "W10-C14#8269472116", "verdict": "supported", "reason": ""}
+{"id": "W10-C15#c092421b9b", "verdict": "partial", "reason": "The quote says only 'the CPU build shipped', not the 'whisper.cpp' CPU build, and does not mention the 'NPU encoder path'."}
+{"id": "W10-C16#48ed273de6", "verdict": "partial", "reason": "The quote lists causes, but does not say a 'Phoenix user' 'resolved' failures by these changes."}
+{"id": "W10-C17#dc62529e05", "verdict": "partial", "reason": "The quote cannot show that the article gives 'no power measurements'."}
+{"id": "W10-C18#7ff0c13716", "verdict": "supported", "reason": ""}
+{"id": "W10-C19#910ba20e40", "verdict": "partial", "reason": "The quote does not name the 'Radeon 780M' or describe the override as spoofing a supported architecture."}
+{"id": "W10-C22#cfa150892b", "verdict": "supported", "reason": ""}
+{"id": "W10-C23#93e4f738ac", "verdict": "supported", "reason": ""}
+{"id": "W10-C24#922aa9bc20", "verdict": "supported", "reason": ""}
+{"id": "W10-C25#689b13f238", "verdict": "supported", "reason": ""}

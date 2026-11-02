@@ -1,0 +1,50 @@
+{"id": "db6140b2b37d#c84588cf59", "verdict": "supported", "reason": ""}
+{"id": "b735a04dcf34#732f2ae692", "verdict": "supported", "reason": ""}
+{"id": "8f632ae72254#b8e1a5eeec", "verdict": "supported", "reason": ""}
+{"id": "5290760ebb07#1cc3ee1dcb", "verdict": "overstated", "reason": "The count of 24 dictations appears in neither cited claim (L1-C44 or L1-C02)."}
+{"id": "d7355ba53846#7257c5de64", "verdict": "supported", "reason": ""}
+{"id": "fef515abcd24#2228c4ff49", "verdict": "supported", "reason": ""}
+{"id": "e8c5236e47b5#1cc0d6bf67", "verdict": "supported", "reason": ""}
+{"id": "4613f4d960ea#c78d62cf92", "verdict": "not_supported", "reason": "No cited claim establishes a 100 ms p90 bar."}
+{"id": "fb82e6ebcd22#36d4a7b338", "verdict": "supported", "reason": ""}
+{"id": "ccf4a42da11a#eee6120348", "verdict": "supported", "reason": ""}
+{"id": "5b86553dacfc#d8e4c1b355", "verdict": "overstated", "reason": "L1-C44 does not give the count of 24 dictations."}
+{"id": "f4226536a8c0#d8e4c1b355", "verdict": "supported", "reason": ""}
+{"id": "230fb56c995c#1361d3c6dd", "verdict": "not_supported", "reason": "No cited claim says the census uses Whisper normalization without compound merging, or that the 4.37% came from wer_normalized.py with Whisper normalization."}
+{"id": "ce0021f8538f#8378a25745", "verdict": "supported", "reason": ""}
+{"id": "a93acf65b1d2#b0e3b08406", "verdict": "supported", "reason": ""}
+{"id": "757688b57006#20362c4064", "verdict": "supported", "reason": ""}
+{"id": "add8dcaec057#c15e3eef72", "verdict": "supported", "reason": ""}
+{"id": "90dad7b91ad6#cfbbb6de17", "verdict": "supported", "reason": ""}
+{"id": "857caaaba7e4#e8fca10c03", "verdict": "supported", "reason": ""}
+{"id": "ecadfd118fdf#d8e4c1b355", "verdict": "overstated", "reason": "The figure of 106 errors is not in L1-C44, the only cited claim."}
+{"id": "ab875c252dc9#d8e4c1b355", "verdict": "overstated", "reason": "The count of 24 and the unmarked inference that the dictations do not reflect the user's vocabulary go beyond L1-C44."}
+{"id": "77c9c49f1bf8#1361d3c6dd", "verdict": "not_supported", "reason": "No cited claim says the census uses Whisper normalization with compounds not merged, or that the 4.37% came from wer_normalized.py with Whisper normalization."}
+{"id": "4d7361a0ccb0#838a192928", "verdict": "supported", "reason": ""}
+{"id": "e1a42fcb68ab#989dbacb94", "verdict": "supported", "reason": ""}
+{"id": "f75962919805#7fe08956f5", "verdict": "supported", "reason": ""}
+{"id": "69a9c039a7d2#fb297f7a5e", "verdict": "not_supported", "reason": "No cited claim backs the statement that dictatr cannot feed a pronunciation to the greedy decoder."}
+{"id": "bb7a803aafa2#d8e4c1b355", "verdict": "supported", "reason": ""}
+{"id": "996988a28ae6#d8e4c1b355", "verdict": "overstated", "reason": "The count of 24 and the unmarked inference that the dictations do not reflect the user's vocabulary go beyond L1-C44."}
+{"id": "02e3974ebc9f#838a192928", "verdict": "supported", "reason": ""}
+{"id": "6cbd07cd956b#d17d8c9297", "verdict": "supported", "reason": ""}
+{"id": "3cad3742cea0#d8e4c1b355", "verdict": "overstated", "reason": "L1-C44 does not give the count of 24 dictations."}
+{"id": "8c72affd3b8c#9737fc481f", "verdict": "supported", "reason": ""}
+{"id": "c93ff5dc06a7#d8e4c1b355", "verdict": "overstated", "reason": "The count of 24 and the unmarked inference that the dictations do not reflect the user's vocabulary go beyond L1-C44."}
+{"id": "21e946257cce#05e9166db2", "verdict": "supported", "reason": ""}
+{"id": "6238d0f419f3#1cc3ee1dcb", "verdict": "not_supported", "reason": "No cited claim backs the ≤100 ms p90 and ≤~300 MB acceptance thresholds or the count of 24 dictations."}
+{"id": "f548a6bde1c7#2e3476ffcc", "verdict": "supported", "reason": ""}
+{"id": "ffdcdce47aa1#d8e4c1b355", "verdict": "overstated", "reason": "L1-C44 does not give the count of 24 dictations."}
+{"id": "80169378bb7c#9737fc481f", "verdict": "not_supported", "reason": "L1-C39 does not attribute the 4.37% to wer_normalized.py."}
+{"id": "55c750f5efcf#35bb123b2f", "verdict": "supported", "reason": ""}
+{"id": "833df8c63c7b#7257c5de64", "verdict": "not_supported", "reason": "No cited claim says the census uses Whisper normalization without merging compounds, or that the 4.37% came from wer_normalized.py with Whisper normalization."}
+{"id": "b7c134133d7c#d8e4c1b355", "verdict": "overstated", "reason": "L1-C44 does not give the count of 24 dictations."}
+{"id": "807468c25e65#1361d3c6dd", "verdict": "not_supported", "reason": "No cited claim attributes the 4.37% to wer_normalized.py or the 4.93% to a distinct census scorer."}
+{"id": "e44f19db205a#d8e4c1b355", "verdict": "not_supported", "reason": "L1-C44 says nothing about how much formatting the dictations contain, and the claim is not marked as inferred."}
+{"id": "69255d30f6ba#7fe08956f5", "verdict": "supported", "reason": ""}
+{"id": "1b2714c81c23#2228c4ff49", "verdict": "supported", "reason": ""}
+{"id": "e6a8bf925097#c84588cf59", "verdict": "supported", "reason": ""}
+{"id": "6ca123e13640#110c033965", "verdict": "overstated", "reason": "The conclusion that it already stitches is drawn from the 2.89 decoded/audio ratio without an (inferred) marker."}
+{"id": "12faba514b25#cdcff01a20", "verdict": "supported", "reason": ""}
+{"id": "4cb19689f981#c99c7526a4", "verdict": "not_supported", "reason": "No cited claim establishes the 100 ms p90 bar."}
+{"id": "c792f3de3194#d8e4c1b355", "verdict": "overstated", "reason": "L1-C44 does not give the count of 24 dictations."}

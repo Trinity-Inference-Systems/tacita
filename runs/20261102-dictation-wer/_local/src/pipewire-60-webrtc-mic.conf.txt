@@ -1,0 +1,28 @@
+# WebRTC audio processing (APM) for the built-in mic:
+# noise suppression + AGC + HPF + transient suppression.
+# Output node: voiceio_source (processed). Raw mic stays untouched.
+context.modules = [
+    {   name = libpipewire-module-echo-cancel
+        args = {
+            monitor.mode = true
+            capture.props = {
+                node.name = "ec_capture"
+                node.description = "Echo-cancellation capture"
+                media.name = "Echo-cancellation capture"
+                node.target = "alsa_input.pci-0000_63_00.6.analog-stereo"
+            }
+            source.props = {
+                node.name = "voiceio_source"
+                node.description = "Voice-io processed mic"
+                media.name = "Voice-io processed mic"
+            }
+            aec.args = {
+                webrtc.gain_control = true
+                webrtc.noise_suppression = true
+                webrtc.transient_suppression = true
+                webrtc.high_pass_filter = true
+                webrtc.extended_filter = false
+            }
+        }
+    }
+]

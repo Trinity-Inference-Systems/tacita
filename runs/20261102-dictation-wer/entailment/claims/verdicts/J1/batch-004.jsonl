@@ -1,0 +1,46 @@
+{"id": "W7-C14#425ee6738c", "verdict": "supported", "reason": ""}
+{"id": "W7-C15#94d51adb54", "verdict": "supported", "reason": ""}
+{"id": "W7-C16#d953e885bc", "verdict": "partial", "reason": "The quote lists the pipeline steps but does not state they occur 'before computing WER'."}
+{"id": "W7-C17#1ff0f6441b", "verdict": "partial", "reason": "The quote is only an ignore-pattern regex; it does not state the tokens are deleted 'before scoring'."}
+{"id": "W7-C18#a2205ce1ab", "verdict": "supported", "reason": ""}
+{"id": "W7-C19#5eec7a72d5", "verdict": "supported", "reason": ""}
+{"id": "W7-C20#e60a7bae2b", "verdict": "partial", "reason": "The method 'scoring against multiple references transcribed in opposing styles' is not stated in the quote."}
+{"id": "W7-C21#c21be1b998", "verdict": "supported", "reason": ""}
+{"id": "W7-C22#ee2a642e0e", "verdict": "supported", "reason": ""}
+{"id": "W7-C23#a659053c5d", "verdict": "supported", "reason": ""}
+{"id": "W7-C24#564d087098", "verdict": "supported", "reason": ""}
+{"id": "W7-C25#b48f2cfb7f", "verdict": "partial", "reason": "The quote does not define FER as 'error rate on fluent words'."}
+{"id": "W7-C26#96746c7d5f", "verdict": "supported", "reason": ""}
+{"id": "W7-C27#1705215303", "verdict": "partial", "reason": "The quote does not identify the errors as ITN errors."}
+{"id": "W7-C28#4f7636557b", "verdict": "supported", "reason": ""}
+{"id": "W7-C29#dff1309af3", "verdict": "supported", "reason": ""}
+{"id": "W7-C30#ca09f6df77", "verdict": "partial", "reason": "The quote says 'It' without identifying it as FluidAudio's number formatter."}
+{"id": "W8-C01#0dd220bb75", "verdict": "supported", "reason": ""}
+{"id": "W8-C02#f2408659ce", "verdict": "partial", "reason": "The quote does not mention an error decomposition or contrast with 'residual noise'."}
+{"id": "W8-C03#91eadf8cc1", "verdict": "supported", "reason": ""}
+{"id": "W8-C04#e85f0ba94c", "verdict": "partial", "reason": "The quote elides what is scaled; 'adding a scaled copy of the unprocessed observation back' is not stated."}
+{"id": "W8-C05#41503c9fda", "verdict": "partial", "reason": "The quote says '40 tested configurations' without stating they are 'model-by-condition'."}
+{"id": "W8-C06#8b3d1efeb4", "verdict": "supported", "reason": ""}
+{"id": "W8-C07#c957cedc7a", "verdict": "partial", "reason": "The quote says 'Short Noise' but does not describe it as 'transient bursts' nor attribute the increase to enhancement."}
+{"id": "W8-C08#55bba78455", "verdict": "partial", "reason": "The quote does not specify 'desktop' audio."}
+{"id": "W8-C09#db670ed3da", "verdict": "partial", "reason": "The quote does not say the distortion comes from 'deep-learning noise suppression'."}
+{"id": "W8-C10#c00aa112ba", "verdict": "supported", "reason": ""}
+{"id": "W8-C11#0320f13c49", "verdict": "supported", "reason": ""}
+{"id": "W8-C12#97002016f9", "verdict": "supported", "reason": ""}
+{"id": "W8-C13#4d33d240cd", "verdict": "supported", "reason": ""}
+{"id": "W8-C14#8748d5f41e", "verdict": "partial", "reason": "The quote does not describe the alpha parameter as 'mask-magnitude correction' explicitly, only 'magnitude correction'."}
+{"id": "W8-C15#2485507fe7", "verdict": "supported", "reason": ""}
+{"id": "W8-C16#60a15dbc96", "verdict": "supported", "reason": ""}
+{"id": "W8-C17#5747fc18d5", "verdict": "partial", "reason": "The quote refers to 'these methods' without stating they are clipped-signal restoration."}
+{"id": "W8-C18#a688fd4d02", "verdict": "supported", "reason": ""}
+{"id": "W8-C19#66ffbae566", "verdict": "partial", "reason": "The quote does not say the audio is 'far-field'."}
+{"id": "W8-C20#e0d144456f", "verdict": "supported", "reason": ""}
+{"id": "W8-C21#33237608ff", "verdict": "supported", "reason": ""}
+{"id": "W8-C22#35de4752cb", "verdict": "supported", "reason": ""}
+{"id": "W8-C23#d83c7d4b8b", "verdict": "partial", "reason": "The quote does not mention a 'merge algorithm' or the buffered RNNT script."}
+{"id": "W8-C24#43b0cf6514", "verdict": "partial", "reason": "The quote says 'transcription quality' without the 'long-form' scope."}
+{"id": "W8-C25#c3e3d177b7", "verdict": "supported", "reason": ""}
+{"id": "W8-C26#9dd5841e60", "verdict": "supported", "reason": ""}
+{"id": "W8-C27#a623c0b176", "verdict": "partial", "reason": "The quote hedges 'with our device selection and evaluation dataset', which the claim drops."}
+{"id": "W8-C28#5de2c884a6", "verdict": "supported", "reason": ""}
+{"id": "W8-C29#714246bf66", "verdict": "supported", "reason": ""}

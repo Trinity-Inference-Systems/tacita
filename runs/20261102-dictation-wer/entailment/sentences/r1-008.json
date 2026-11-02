@@ -1,0 +1,214 @@
+{
+ "mode": "sentences",
+ "batch": "r1-008",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "overstated",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "SENTENCE MODE. For each item, decide whether the CITED claims, each with its quote where one exists, jointly support the report SENTENCE as worded.\n- supported: every assertion in the sentence is backed by at least one cited claim. Paraphrase is fine. A recommendation or inference is supported if it is worded as one (e.g. \"(our recommendation)\", \"(inferred)\", \"should\", a harness-implications bullet) and the cited evidence motivates it.\n- overstated: the direction is backed, but the sentence is stronger than its evidence. It drops a hedge, widens scope, adds a number or causal link, or states a contested, secondary or hearsay claim as settled fact without a marker such as \"(contested)\" or \"(secondary)\".\n- not_supported: at least one assertion has no backing in any cited claim, or a source is said to recommend something it does not.\n- contradicted: a cited claim says the opposite.\nMarkers: each contested, secondary or hearsay clause needs its own inline marker; a section heading never counts as one.\nAuthor positions: text labeled \"(our design choice)\", \"(our recommendation)\" or \"(inferred)\" is the authors' own position. Judge only whether its cited parts are supported and whether the label is present.\nGaps: \"[NFD]\" declares that the evidence pack has no finding; never penalize the gap statement itself, judge the rest of the sentence.\nTables: a table item is the header row, a newline, then one data row; judge the cells against the header. Cited ids may appear bare in a ledger column.\nJudge only from the cited claims and quotes. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the unsupported or overstated part. It is required for every label except supported.\nSource attribution: the sentence may name the source a cited claim comes from; the ledger records sources separately. A cited claim without a quote (SECONDARY or HEARSAY tier) is judged on its claim text alone, and the sentence must mark it \"(secondary)\" or \"(hearsay)\".",
+ "output": "verdicts/<JUDGE>/r1-008.jsonl",
+ "items": [
+  {
+   "id": "0a3ad9004a11#740230a1bf",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "With the user's consent, keep audio, live text, final text and corrected text locally only (our recommendation); Dragon tunes from archived audio and text [W16-C07], and Sim et al. kept personalization on-device [W16-C13].",
+   "cited": [
+    {
+     "cid": "W16-C07",
+     "claim": "Dragon's accuracy tuning refines the user profile by analyzing audio and text data that Dragon archives from the user's dictation.",
+     "quote": "This process refines your user profile by analyzing audio and text data that Dragon archives from your dictation.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "About improving accuracy (Dragon Professional Group help)"
+    },
+    {
+     "cid": "W16-C13",
+     "claim": "To avoid uploading user data and storing personalized models on a server, Sim et al. ran the entire personalization workflow on the mobile device.",
+     "quote": "To eliminate the need to upload user data and store personalized models on a server, we focus on performing the entire personalization workflow on a mobile device.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Personalization of End-to-end Speech Recognition On Mobile Devices For Named Entities"
+    }
+   ]
+  },
+  {
+   "id": "214b054a7d8e#4252a5d319",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Aim for 100–300 dictations per slice (vendor blog): short commands, prose, jargon, noisy [W16-C21].",
+   "cited": [
+    {
+     "cid": "W16-C21",
+     "claim": "AssemblyAI recommends a golden set of 100-300 representative files per audio slice, each with a corrected reference transcript, kept in version control or object storage.",
+     "quote": "Keep 100–300 representative files per audio slice (for example: phone calls, meetings, accented speech), each with a corrected reference transcript, in version control or object storage.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "How to measure transcription accuracy and evaluate speech recognition models"
+    }
+   ]
+  },
+  {
+   "id": "00228c0ffd18#f0464fd859",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Lists drawn from references are an oracle setting [W1-C05, W3-C05], and real-world lists raised common-word WER on ConEC [W1-C26], so expect smaller gains from user lists (inferred).",
+   "cited": [
+    {
+     "cid": "W1-C05",
+     "claim": "In ConEC's icefall baseline, simple shallow fusion with a synthesized context (all reference rare words plus 500 distractors per utterance) cut rare-word WER by 50% without harming common-word WER.",
+     "quote": "Simple shallow fusion method with the synthesized context consisting of all rare words in the reference transcription combined with 500 distractors for each utterance, remarkably reduces the rare words WERby50%withoutharmingcommonwordsWER.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "ConEC: Earnings Call Dataset with Real-world Contexts for Benchmarking Contextual Speech Recognition"
+    },
+    {
+     "cid": "W3-C05",
+     "claim": "In SpellMapper's evaluation, each user's custom vocabulary is built from capitalized multi-word phrases and rare words taken from that user's reference texts.",
+     "quote": "we select capitalized multi-word phrases and rare words from their reference texts to serve as custom vocabulary.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "SpellMapper (full text, HTML v1)"
+    },
+    {
+     "cid": "W1-C26",
+     "claim": "On ConEC, biasing with the real-world contexts raised common-word and non-entity WERs, which the authors take as evidence that such contexts are noisier.",
+     "quote": "On the other hand, common words and non-entity words have higher WERs, which indicates such real-world contexts are noisier.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "ConEC: Earnings Call Dataset with Real-world Contexts for Benchmarking Contextual Speech Recognition"
+    }
+   ]
+  },
+  {
+   "id": "7aad20c7fa3a#c0c9938009",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Then ship the config-only speed changes: spinning off, memory pattern off (our recommendation) [W9-C26, W9-C34].",
+   "cited": [
+    {
+     "cid": "W9-C26",
+     "claim": "On one Linux host with all three NeMo transducer session pools at seven threads, five-second audio took 662.35 ms with spinning and 107.17 ms without.",
+     "quote": "On one Linux host, a control holding all three pools at seven threads measured **662.35 ms with spinning and 107.17 ms without spinning** for five-second audio.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "KoljaB/sherpa-onnx-cpu-tuning: Experimental sherpa-ONNX CPU session tuning"
+    },
+    {
+     "cid": "W9-C34",
+     "claim": "In sherpa-onnx 1.13.8, disabling the ORT memory pattern removed the doubling of retained memory with no measurable slowdown, while disabling the CPU memory arena returned memory to the OS at about 23% extra time per decode.",
+     "quote": "`EnableMemPattern=0` removes the doubling with no measurable slowdown, while `EnableCpuMemArena=0` returns memory to the OS at ~23% extra time per decode.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "[BUG] Offline recognizer retains ~2x its decode working set after repeated decode (CPU memory arena / memory pattern) · Issue #4138"
+    }
+   ]
+  },
+  {
+   "id": "50379f4da4c9#14089c9c46",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Run the PipeWire raw-vs-processed A/B [L1-C33] and the key-offset replay [L1-C45, W13-C11].",
+   "cited": [
+    {
+     "cid": "L1-C33",
+     "claim": "On this machine, PipeWire's echo-cancel module runs WebRTC gain control, noise suppression, transient suppression and a high-pass filter on the built-in mic and exposes the result as voiceio_source.",
+     "quote": "node.name = \"voiceio_source\" node.description = \"Voice-io processed mic\" media.name = \"Voice-io processed mic\" } aec.args = { webrtc.gain_control = true webrtc.noise_suppression = true webrtc.transient_suppression = true webrtc.high_pass_filter = true",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "This machine's PipeWire echo-cancel/WebRTC microphone config (~/.config/pipewire/pipewire.conf.d/60-webrtc-mic.conf)"
+    },
+    {
+     "cid": "L1-C45",
+     "claim": "When a session starts from a key or click, dictatr keeps the last 0.4 s of pre-trigger audio so speech that began with the press is not clipped.",
+     "quote": "A key or click keeps a moment of pre-trigger audio so // speech that began with the press is not clipped. Either way the // stream opens at the first confirmed speech. d.turn.Open() if keyword == \"\" { for _, p := range d.preroll { d.turn.Add(p) } d.turn.RetainLast(0.4) }",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/session.go at f813a3c"
+    },
+    {
+     "cid": "W13-C11",
+     "claim": "Before Hex added a release tail, its replay of 102 clips with Unified English kept the final word on 10/10 real clips when the release came at 0 to +200 ms, but only 9/10 at -50 ms, 7/10 at -100 ms, 4/10 at -150 ms and 2/10 at -200 ms.",
+     "quote": "On 2026-10-15, before the tail, across 102 clips (70 real voice recordings, 20 macOS `say` clips, and 12 ElevenLabs `eleven_v4` clips) with Unified English, clips matched the release to the sample; releasing at `0 ms`..`+200 ms` kept the final word on 10/10 real clips (`-50 ms`: 9/10; `-100 ms`: 7/10; `-150 ms`: 4/10; `-200 ms`: 2/10).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Hex (Rust) docs/features/dictation.md"
+    }
+   ]
+  },
+  {
+   "id": "7536fc75dcd2#41e762ec97",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Offer the Vulkan decoder as an opt-in where the 780M is present [L1-C36, L1-C39].",
+   "cited": [
+    {
+     "cid": "L1-C36",
+     "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark, with level-normalized input the production stream scored 4.37% on sherpa-onnx and 4.18% on transcribe.cpp, a tie.",
+     "quote": "**Levelled:** with both levelled, the stream ties at 4.37% against 4.18% (−0.54, +0.19) and FLEURS ties at 3.53% against 3.57%.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "5ddc55c0be78#d811dfd78d",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Sweep blank penalty and keep it only if the paired gate passes [W11-C23].",
+   "cited": [
+    {
+     "cid": "W11-C23",
+     "claim": "In the PR's blank penalty sweep, 0.5 cut deletions from 89 to 47 (meeting 1) and from 43 to 23 (meeting 2) versus 0, while CER moved from 20.7% to 19.8% and from 5.6% to 5.7%.",
+     "quote": "| blank penalty | 회의 1 CER · 대체·삭제·삽입 | 회의 2 CER · 대체·삭제·삽입 | |---|---|---| | 0 | 20.7% · 94·89·14 | 5.6% · 65·43·29 | | 0.25 | 19.6% · 107·60·19 | 5.5% · 66·34·34 | | **0.5** | 19.8% · 111·47·30 | 5.7% · 74·23·41 | | 0.75 | 19.9% · 114·56·19 | 5.8% · 77·22·42 | | 1.0 | 20.9% · 93·57·49 | 6.5% · 79·24·56 |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "blank penalty 기본 0.5, 마이크 장치 확인·입력 이상 경고 (nineouting-stt PR #6)"
+    }
+   ]
+  },
+  {
+   "id": "6c29b32fa75f#909b982ee6",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Next, rare words, the largest error class on read FLEURS dictations [L1-C02, L1-C44].",
+   "cited": [
+    {
+     "cid": "L1-C02",
+     "claim": "On the dictation set, rare/OOV reference words cause 34.9% of errors, near-homophone substitutions 17.0%, and homophones 1.9%.",
+     "quote": "On the dictation set, of 106 errors: rare/OOV 37 (34.9%), function/filler 19 (17.9%), near-homophone 18 (17.0%), other substitution 14 (13.2%), other insertion 10 (9.4%), other deletion 6 (5.7%), homophone 2 (1.9%).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 error census of the shipped recognizer (_local/census.md, generated by _local/census.py)"
+    },
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's 24 benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "6209e7e74f82#ca54885a87",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "For each change, list utterances as fixed, broke or neutral (our recommendation); a net gain can hide many degraded sentences [W16-C18].",
+   "cited": [
+    {
+     "cid": "W16-C18",
+     "claim": "Bisani and Ney contrast a case where errors drop on 5% of sentences with the rest unchanged against one where 50% of sentences improve and 45% degrade, noting that the latter overall improvement could very well be random.",
+     "quote": "of errors drops on 5% of the sentences while the others remain unchanged, but if 50% of the sentences improved while 45% de- graded, the overall improvement could very well be random.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Bootstrap Estimates for Confidence Intervals in ASR Performance Evaluation"
+    }
+   ]
+  }
+ ]
+}

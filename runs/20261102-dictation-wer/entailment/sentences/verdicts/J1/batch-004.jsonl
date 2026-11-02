@@ -1,0 +1,50 @@
+{"id": "7ab3ecaa0cd8#3d655b36a9", "verdict": "supported", "reason": ""}
+{"id": "5b409f2e5a8c#d6f311d703", "verdict": "supported", "reason": ""}
+{"id": "54ee14417956#d9a94eeab7", "verdict": "supported", "reason": ""}
+{"id": "ead42476cba2#18b8179145", "verdict": "supported", "reason": ""}
+{"id": "ba26c1827516#be7e59cc18", "verdict": "supported", "reason": ""}
+{"id": "1112e7118c59#d5939098f8", "verdict": "supported", "reason": ""}
+{"id": "bcfdd5ddb6e3#4cec5a9d7a", "verdict": "supported", "reason": ""}
+{"id": "d88114ad40a4#48028337de", "verdict": "supported", "reason": ""}
+{"id": "c1df09cc82a1#597a8589ca", "verdict": "supported", "reason": ""}
+{"id": "fdf23c2fb65f#379f524efa", "verdict": "supported", "reason": ""}
+{"id": "70871317d949#5c12e5b69f", "verdict": "supported", "reason": ""}
+{"id": "a8caa2c00f6f#b7448319d9", "verdict": "supported", "reason": ""}
+{"id": "2444c68b7fde#ec62334512", "verdict": "supported", "reason": ""}
+{"id": "2d7d0b76dbfc#fcee46552e", "verdict": "supported", "reason": ""}
+{"id": "a89d241dce26#958116f44b", "verdict": "supported", "reason": ""}
+{"id": "824e77567518#7a7da692f1", "verdict": "supported", "reason": ""}
+{"id": "6160e68fcb79#d0b364ac7e", "verdict": "supported", "reason": ""}
+{"id": "9e1d798305de#4767255160", "verdict": "supported", "reason": ""}
+{"id": "f9b8e47e9f39#ff00dda724", "verdict": "supported", "reason": ""}
+{"id": "df178e38b803#083733bf2f", "verdict": "supported", "reason": ""}
+{"id": "4140059a074b#245c9d2225", "verdict": "supported", "reason": ""}
+{"id": "b1dda336199d#3a2c7131fc", "verdict": "supported", "reason": ""}
+{"id": "5f76761d6398#4bad72dde1", "verdict": "supported", "reason": ""}
+{"id": "f5994ac0e639#678c559722", "verdict": "supported", "reason": ""}
+{"id": "bcc7d5d8b088#1af8675d09", "verdict": "not_supported", "reason": "The unlabeled design asserts details such as mining pairs from asrlab census substitutions and masking only the candidate slot, which no cited claim backs (no census claim is cited and none mentions masking)."}
+{"id": "afa399cc8936#ec62334512", "verdict": "overstated", "reason": "The cited latency is 18 ms per CPU inference, not 'tens of ms', and nothing ties it to a per-triggered-slot cost."}
+{"id": "d20e1bd4b194#055f05d5ea", "verdict": "supported", "reason": ""}
+{"id": "64f064424588#33d3b865fd", "verdict": "supported", "reason": ""}
+{"id": "5618a58429de#dfa3c20d16", "verdict": "supported", "reason": ""}
+{"id": "b22d0f0a7b7b#083733bf2f", "verdict": "supported", "reason": ""}
+{"id": "ed076ea8597a#ab65db769d", "verdict": "supported", "reason": ""}
+{"id": "e6afdb6490da#20e36dfe35", "verdict": "not_supported", "reason": "L1-C09 covers only the 24 dictations and wer_normalized.py; FLEURS, AMI and asrlab/evaldaemon have no cited backing."}
+{"id": "b1740ab8156d#d0b364ac7e", "verdict": "supported", "reason": ""}
+{"id": "bb250fcc66e2#d0b364ac7e", "verdict": "supported", "reason": ""}
+{"id": "174d0a818885#4767255160", "verdict": "supported", "reason": ""}
+{"id": "5ae6af9b8d10#f30e0b9ab1", "verdict": "supported", "reason": ""}
+{"id": "a4db60fa2304#2ee07d844e", "verdict": "supported", "reason": ""}
+{"id": "cb7c799bebc5#3a22d529ce", "verdict": "supported", "reason": ""}
+{"id": "f1a60c9b8ed0#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "e67b18ed0d66#7c06488239", "verdict": "not_supported", "reason": "The comparison 'similar mix' to the dictation set has no backing because only the FLEURS claim L1-C03 is cited."}
+{"id": "acb39456fc9c#f63ada6066", "verdict": "supported", "reason": ""}
+{"id": "7bb4fc8c7be2#3f7463fb2c", "verdict": "supported", "reason": ""}
+{"id": "1b10c0b9ec65#a534f07594", "verdict": "supported", "reason": ""}
+{"id": "d23a8cf00442#f2160a53d2", "verdict": "not_supported", "reason": "No cited claim covers the dictation set's error mix, so 'best target on dictation is rare and domain words' is unbacked; also, L1-C04 attributes most AMI errors to function words and fillers, not to acronym convention."}
+{"id": "732d443b8a87#8b948fc4b4", "verdict": "supported", "reason": ""}
+{"id": "1e341e6b6ad0#f6d97c99c5", "verdict": "supported", "reason": ""}
+{"id": "016a80575101#a8542128e4", "verdict": "supported", "reason": ""}
+{"id": "9472ca2c4122#7f8275be9f", "verdict": "supported", "reason": ""}
+{"id": "16b07cf465b4#a8542128e4", "verdict": "overstated", "reason": "W2-C13 shows beam search only for the icefall beam-size-4 numbers, but the sentence extends this to all of the section's numbers (ILME, LODR study)."}
+{"id": "0308527c4bed#560885b7da", "verdict": "supported", "reason": ""}

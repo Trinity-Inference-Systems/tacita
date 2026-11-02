@@ -1,0 +1,33 @@
+{"id": "b27a2de3f44f#f86b1a23a3", "verdict": "supported", "reason": ""}
+{"id": "77680cedb2b5#239519d264", "verdict": "supported", "reason": ""}
+{"id": "5a453b30f3f0#c3a3171f58", "verdict": "not_supported", "reason": "No cited claim says hotwords 'fixed little'; the claims only cover encoding failures and looping at scores 5 and 8."}
+{"id": "eec4c137d5cf#d381166f44", "verdict": "supported", "reason": ""}
+{"id": "0bf356285c11#d465aa3079", "verdict": "supported", "reason": ""}
+{"id": "46e7d57288d8#d465aa3079", "verdict": "not_supported", "reason": "The 'string table' cost and the 'risk is false replacements' clause have no backing in L1-C48, and the risk clause carries no inference marker."}
+{"id": "21785b813a1a#d465aa3079", "verdict": "supported", "reason": ""}
+{"id": "0b384df0df91#9a69f7ecb9", "verdict": "supported", "reason": ""}
+{"id": "2f5760c7b748#ad1c4cd5c4", "verdict": "supported", "reason": ""}
+{"id": "d375ef9ff412#9a69f7ecb9", "verdict": "supported", "reason": ""}
+{"id": "6564493b9b6b#d465aa3079", "verdict": "supported", "reason": ""}
+{"id": "706197a6e0bc#22812ea9d3", "verdict": "supported", "reason": ""}
+{"id": "e369f8fca0cb#9a69f7ecb9", "verdict": "supported", "reason": ""}
+{"id": "bd5f8c4e1530#9a69f7ecb9", "verdict": "overstated", "reason": "A 12 s timeout is only an upper bound, so stating as fact that polish is 'far beyond' the 100 ms bar goes past the evidence, since actual latency is unmeasured."}
+{"id": "43a7e8a6dede#16e1e7a4be", "verdict": "supported", "reason": ""}
+{"id": "cf2aaac3296c#b23a107421", "verdict": "supported", "reason": ""}
+{"id": "f0493e5d019e#e8ca84865b", "verdict": "supported", "reason": ""}
+{"id": "6f189d0d2aa4#0ee71f4f9a", "verdict": "supported", "reason": ""}
+{"id": "2cbae1e8d6a3#c86d028545", "verdict": "supported", "reason": ""}
+{"id": "9a98872ceee3#f86b1a23a3", "verdict": "supported", "reason": ""}
+{"id": "04501c3b62ed#d465aa3079", "verdict": "supported", "reason": ""}
+{"id": "4836248ae0b8#3ea29237bd", "verdict": "overstated", "reason": "W11-C06 gives 881 MB and 1.45 GB as absolute sizes, not an increase, so 'grew the encoder to' adds a comparison the claim does not make."}
+{"id": "157d8d567d86#d1c2c5fd16", "verdict": "supported", "reason": ""}
+{"id": "5d273240979b#0b4cbd0410", "verdict": "supported", "reason": ""}
+{"id": "463e7a33df6c#f6d0304474", "verdict": "supported", "reason": ""}
+{"id": "2253cb98db05#c8ff137be1", "verdict": "supported", "reason": ""}
+{"id": "882ac06f86e1#6f1acb73d3", "verdict": "supported", "reason": ""}
+{"id": "eaafe8f3298a#48ff9b16c7", "verdict": "supported", "reason": ""}
+{"id": "a2835f9e6cff#9a69f7ecb9", "verdict": "supported", "reason": ""}
+{"id": "27e242ca7b76#d465aa3079", "verdict": "supported", "reason": ""}
+{"id": "fd85170deb67#f86b1a23a3", "verdict": "supported", "reason": ""}
+{"id": "a255583968a4#d97a132498", "verdict": "supported", "reason": ""}
+{"id": "daaf4c75f2ae#2eb4aecc49", "verdict": "supported", "reason": ""}

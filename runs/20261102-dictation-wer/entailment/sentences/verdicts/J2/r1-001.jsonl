@@ -1,0 +1,50 @@
+{"id": "180028f11097#8bd4047a7d", "verdict": "supported", "reason": ""}
+{"id": "a5b8294a866a#8370cc74e0", "verdict": "supported", "reason": ""}
+{"id": "48f4841edd7d#55a51f0dda", "verdict": "supported", "reason": ""}
+{"id": "90dad7b91ad6#8641060ac3", "verdict": "supported", "reason": ""}
+{"id": "857caaaba7e4#9673cc29bf", "verdict": "supported", "reason": ""}
+{"id": "774dee9da3ab#0d7d0e1d45", "verdict": "supported", "reason": ""}
+{"id": "864dff9b618d#33d3b865fd", "verdict": "supported", "reason": ""}
+{"id": "a73781129bd0#b9fd0a5296", "verdict": "supported", "reason": ""}
+{"id": "ef93999b121d#905836b21a", "verdict": "supported", "reason": ""}
+{"id": "ec0938c90fb8#4e10354c8b", "verdict": "supported", "reason": ""}
+{"id": "34f20c5aeb22#4bad72dde1", "verdict": "supported", "reason": ""}
+{"id": "4936c908dd0a#1889ad2666", "verdict": "supported", "reason": ""}
+{"id": "aada17586e9d#be7e59cc18", "verdict": "supported", "reason": ""}
+{"id": "7df8024eb81f#b9fd0a5296", "verdict": "supported", "reason": ""}
+{"id": "ecadfd118fdf#aa69a4d0eb", "verdict": "not_supported", "reason": "The figure of 106 dictation errors is not in the only cited claim, L1-C44."}
+{"id": "ab875c252dc9#aa69a4d0eb", "verdict": "overstated", "reason": "The unlabeled inference that the dictations overlap the FLEURS set and do not reflect the user's vocabulary goes beyond L1-C44."}
+{"id": "77c9c49f1bf8#cd11a6e78a", "verdict": "not_supported", "reason": "No cited claim says the 4.37% comes from wer_normalized.py with Whisper normalization (L1-C39 is a levelled benchmark figure), and the census scoring details are absent from L1-C01."}
+{"id": "f312fdfeeda1#678c559722", "verdict": "supported", "reason": ""}
+{"id": "4d7361a0ccb0#d9c65c28ac", "verdict": "supported", "reason": ""}
+{"id": "3a45d4998314#f63ada6066", "verdict": "supported", "reason": ""}
+{"id": "2982308ad5eb#bee01d0532", "verdict": "not_supported", "reason": "The assertion that the census does not merge compounds and that some errors are compound or number-format artefacts has no backing in L1-C02 or L1-C01."}
+{"id": "eef008bd42f0#d75871868d", "verdict": "supported", "reason": ""}
+{"id": "0aa5fbeaef53#04dac2e61c", "verdict": "supported", "reason": ""}
+{"id": "e1a42fcb68ab#da31466466", "verdict": "supported", "reason": ""}
+{"id": "f75962919805#db15bbb6b2", "verdict": "supported", "reason": ""}
+{"id": "7d22581c9d15#56a05ca92c", "verdict": "supported", "reason": ""}
+{"id": "f5d5f807668a#d5bb279dfa", "verdict": "supported", "reason": ""}
+{"id": "6025ce68c07c#ce755073e4", "verdict": "supported", "reason": ""}
+{"id": "171a097e8a4b#1d969c8e48", "verdict": "not_supported", "reason": "The C++ implementation in the Method cell is not backed by W3-C16 or W3-C17."}
+{"id": "05947e237d70#578b0790e8", "verdict": "supported", "reason": ""}
+{"id": "a7eb7b9d215a#be7e59cc18", "verdict": "supported", "reason": ""}
+{"id": "f2865f303eac#44f6bd00bb", "verdict": "contradicted", "reason": "L1-C22's quote names two plain-word hotwords (Schengen, Shenzhen), not one hotword."}
+{"id": "81bc40df39ab#8370cc74e0", "verdict": "supported", "reason": ""}
+{"id": "041616471720#8bd4047a7d", "verdict": "supported", "reason": ""}
+{"id": "2d623dbf6d80#401cdc1a47", "verdict": "supported", "reason": ""}
+{"id": "c5b2d25301e0#29a3ed0d2d", "verdict": "supported", "reason": ""}
+{"id": "02f92c4eff91#f460131672", "verdict": "supported", "reason": ""}
+{"id": "270886917327#851b01d9f7", "verdict": "supported", "reason": ""}
+{"id": "df9fa6286fd9#f2740484d7", "verdict": "supported", "reason": ""}
+{"id": "de188a1849bd#ef3c60bfee", "verdict": "supported", "reason": ""}
+{"id": "856a27c8bd20#6e77f790a5", "verdict": "supported", "reason": ""}
+{"id": "8a5d03c2a451#4e4a59182c", "verdict": "supported", "reason": ""}
+{"id": "8d9066e04754#e83fb3d495", "verdict": "supported", "reason": ""}
+{"id": "69a9c039a7d2#46733fa6dd", "verdict": "not_supported", "reason": "The factual premise that dictatr cannot feed a pronunciation to the greedy decoder is not backed by any cited claim."}
+{"id": "a1475c840247#c656b451d4", "verdict": "supported", "reason": ""}
+{"id": "c1b5a66b3373#8e332fced3", "verdict": "supported", "reason": ""}
+{"id": "b73b2ea428e0#98ebec2d72", "verdict": "supported", "reason": ""}
+{"id": "cd048e25eb0d#b9fd0a5296", "verdict": "supported", "reason": ""}
+{"id": "e28d393f7699#6bde6c79c1", "verdict": "supported", "reason": ""}
+{"id": "896a4567dc9e#a86485fca4", "verdict": "supported", "reason": ""}

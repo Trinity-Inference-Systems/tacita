@@ -1,0 +1,50 @@
+{"id": "6cf4b3bc54e5#f43d8460c1", "verdict": "supported", "reason": ""}
+{"id": "8d6e050673de#f35b7fed1c", "verdict": "supported", "reason": ""}
+{"id": "5e9a252d9966#6ad806b8e0", "verdict": "supported", "reason": ""}
+{"id": "5566dd54843c#d0090507f0", "verdict": "supported", "reason": ""}
+{"id": "ce60d44c7f11#904cdd1306", "verdict": "supported", "reason": ""}
+{"id": "43b177746fb9#a1847cde30", "verdict": "supported", "reason": ""}
+{"id": "9548565876d4#ad935d2f30", "verdict": "supported", "reason": ""}
+{"id": "f289c5deb66a#34613e01ac", "verdict": "supported", "reason": ""}
+{"id": "a7592b3f1351#604cf392dd", "verdict": "supported", "reason": ""}
+{"id": "661dd991bb23#0370589082", "verdict": "supported", "reason": ""}
+{"id": "fec1d25d0ba5#7b55786822", "verdict": "supported", "reason": ""}
+{"id": "2a0cddac43a3#604edaf5d9", "verdict": "supported", "reason": ""}
+{"id": "1ddc3be34d43#aa38849f75", "verdict": "supported", "reason": ""}
+{"id": "a1be57b55b68#d832f466dc", "verdict": "overstated", "reason": "The source finds poor accuracy only for certain named-entity categories in Earnings-21, but the sentence generalizes this to named entities in general."}
+{"id": "b268d26bb219#ae1bc03edc", "verdict": "supported", "reason": ""}
+{"id": "d2960efdba69#e9ecb98f7a", "verdict": "supported", "reason": ""}
+{"id": "44f0af7ac6a8#a76c937c01", "verdict": "supported", "reason": ""}
+{"id": "4d35c62bd2ec#e8cbe25992", "verdict": "supported", "reason": ""}
+{"id": "49970b431fce#126952d780", "verdict": "supported", "reason": ""}
+{"id": "2224621b0f9f#36fc5dfd67", "verdict": "supported", "reason": ""}
+{"id": "2ba160ae4a3e#e18e811846", "verdict": "overstated", "reason": "The sentence relies on W7-C08 (SECONDARY) for rule_fars without a (secondary) marker."}
+{"id": "e0aaf016c8ee#f484d9150a", "verdict": "supported", "reason": ""}
+{"id": "932c9dfaed2f#196122c49f", "verdict": "not_supported", "reason": "The cited claim says nothing about latency, so the p90 100 ms target has no backing."}
+{"id": "4e03d9d942ba#136afe521d", "verdict": "supported", "reason": ""}
+{"id": "7729f41aa024#f3159ce19e", "verdict": "supported", "reason": ""}
+{"id": "637ee868292a#c0cf15d963", "verdict": "supported", "reason": ""}
+{"id": "7b0a4ffef1a8#6ad806b8e0", "verdict": "supported", "reason": ""}
+{"id": "9aaa6f0f70c4#aac34a37f9", "verdict": "overstated", "reason": "The rule-based filler cleanup draws on contested claim W7-C28 without a (contested) marker."}
+{"id": "baa815cc5a92#e9ecb98f7a", "verdict": "supported", "reason": ""}
+{"id": "bd0d35c74ff2#c5af8bca8f", "verdict": "supported", "reason": ""}
+{"id": "0b2b7c23531d#90e816ee80", "verdict": "supported", "reason": ""}
+{"id": "8089e9fa4c08#17d318f047", "verdict": "supported", "reason": ""}
+{"id": "63a3a92babe9#f43d8460c1", "verdict": "supported", "reason": ""}
+{"id": "348bb43eb044#a3e4fa5bdb", "verdict": "supported", "reason": ""}
+{"id": "174e632da4e1#18e4bd3e68", "verdict": "supported", "reason": ""}
+{"id": "8f2c17b3a830#bebb71a086", "verdict": "supported", "reason": ""}
+{"id": "517efaab1e1e#461eaee8f9", "verdict": "supported", "reason": ""}
+{"id": "c77386584dda#e83aae07e5", "verdict": "supported", "reason": ""}
+{"id": "c91ef4ace920#5219d10533", "verdict": "supported", "reason": ""}
+{"id": "e80f4ac14cc5#24ed20c697", "verdict": "supported", "reason": ""}
+{"id": "5dd252d26c9e#573acd8d13", "verdict": "supported", "reason": ""}
+{"id": "7cc39d37d280#a3b5a08b61", "verdict": "supported", "reason": ""}
+{"id": "c1b068fea675#a3b5a08b61", "verdict": "supported", "reason": ""}
+{"id": "d0b2a40fdb9a#666fbb0e8e", "verdict": "supported", "reason": ""}
+{"id": "79955de297e7#f962a71ce4", "verdict": "supported", "reason": ""}
+{"id": "0833004a3ec7#fd421bced1", "verdict": "supported", "reason": ""}
+{"id": "bdfa72b9c9b8#37c0f6d60e", "verdict": "supported", "reason": ""}
+{"id": "fb7cd77eee42#107ca39889", "verdict": "supported", "reason": ""}
+{"id": "4a78920963d3#93af006f06", "verdict": "supported", "reason": ""}
+{"id": "14c2296f9bf9#5e87082474", "verdict": "supported", "reason": ""}

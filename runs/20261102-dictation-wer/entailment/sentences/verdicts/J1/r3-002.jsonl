@@ -1,0 +1,29 @@
+{"id": "157d8d567d86#6263df0674", "verdict": "supported", "reason": ""}
+{"id": "5d273240979b#14a6565888", "verdict": "supported", "reason": ""}
+{"id": "463e7a33df6c#7743ea3c4f", "verdict": "supported", "reason": ""}
+{"id": "2253cb98db05#62f0427624", "verdict": "supported", "reason": ""}
+{"id": "16767089dbbd#55267448a1", "verdict": "supported", "reason": ""}
+{"id": "60d886a548c2#6b6db0d008", "verdict": "supported", "reason": ""}
+{"id": "258ec12f1ee9#de1a63fd2e", "verdict": "not_supported", "reason": "No cited claim says the transcribe.cpp run used a GGUF export of Parakeet Unified; L1-C39 only says transcribe.cpp Q8_0 on Vulkan."}
+{"id": "43d2f1b91493#b08823cd3f", "verdict": "supported", "reason": ""}
+{"id": "155f2e1b255c#5c6963bf70", "verdict": "supported", "reason": ""}
+{"id": "d77fa6ca487b#b614a0d408", "verdict": "supported", "reason": ""}
+{"id": "eaafe8f3298a#476844a78d", "verdict": "supported", "reason": ""}
+{"id": "c7e736079df7#106889b3d9", "verdict": "supported", "reason": ""}
+{"id": "a5078d2b32e6#2934cc4f0d", "verdict": "supported", "reason": ""}
+{"id": "c5f22c6ca3ff#de3f587d38", "verdict": "supported", "reason": ""}
+{"id": "5a7799278f03#5c6963bf70", "verdict": "supported", "reason": ""}
+{"id": "b78979a76f81#a0f27adc5f", "verdict": "supported", "reason": ""}
+{"id": "8a0ebb5758aa#425f191356", "verdict": "supported", "reason": ""}
+{"id": "5233eeb22643#a43a4e2a91", "verdict": "supported", "reason": ""}
+{"id": "27b6ebc8010f#dbcf9e9be9", "verdict": "supported", "reason": ""}
+{"id": "a2835f9e6cff#d409287909", "verdict": "supported", "reason": ""}
+{"id": "27e242ca7b76#aabdd6b192", "verdict": "supported", "reason": ""}
+{"id": "32977c6bcb86#c2e15a10c6", "verdict": "supported", "reason": ""}
+{"id": "8417de356090#56a57fd42c", "verdict": "not_supported", "reason": "No cited claim says the transcribe.cpp model is a GGUF export; the claims mention only Q8_0 and Unified on Vulkan."}
+{"id": "a255583968a4#c5f0dfd84d", "verdict": "supported", "reason": ""}
+{"id": "ce8b46d859dd#47b0c2c8d2", "verdict": "supported", "reason": ""}
+{"id": "bc13f8c41dce#2eb4aecc49", "verdict": "overstated", "reason": "W9-C18 says only that buffered RNNT was not robust to buffer and chunk settings; 'non-monotonically' is stronger than that evidence."}
+{"id": "f55995788528#a360cdc9ac", "verdict": "supported", "reason": ""}
+{"id": "d7e5d26389aa#4252a5d319", "verdict": "supported", "reason": ""}
+{"id": "50379f4da4c9#7a0454d5fc", "verdict": "supported", "reason": ""}

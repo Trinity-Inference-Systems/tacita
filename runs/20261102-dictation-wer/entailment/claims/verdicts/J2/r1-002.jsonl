@@ -1,0 +1,50 @@
+{"id": "W12-C14#b1fb05098f", "verdict": "partial", "reason": "The quote's 'this issue' is unspecified; the fine-tuned Parakeet-TDT repetition failure is not stated."}
+{"id": "W12-C15#7e397c8d0d", "verdict": "partial", "reason": "The quote does not mention 'synthetic spectrograms' or a 'transducer'."}
+{"id": "W12-C16#4e5a37a05a", "verdict": "partial", "reason": "The quote does not identify this as the large-pretrained-model experiment."}
+{"id": "W12-C17#a94d61b35b", "verdict": "partial", "reason": "The 'integrated text-to-spectrogram generator' is not stated in the quote."}
+{"id": "W12-C18#f68a43d9f1", "verdict": "supported"}
+{"id": "W12-C19#66c96c71ed", "verdict": "partial", "reason": "The quote does not say the 45.5% system was trained on TTS-synthesized LibriSpeech text."}
+{"id": "W12-C20#6a1f151b7f", "verdict": "supported"}
+{"id": "W12-C21#d8686a8514", "verdict": "supported"}
+{"id": "W12-C22#3de01e5dac", "verdict": "partial", "reason": "The quote does not mention 'optional stochastic depth'."}
+{"id": "W12-C23#c648ce408f", "verdict": "partial", "reason": "The quote only shows the file-existence check, not that the checkpoint is loaded."}
+{"id": "W12-C24#4c0cebd3e7", "verdict": "supported"}
+{"id": "W12-C25#574dc4f88a", "verdict": "supported"}
+{"id": "W12-C26#6215acd39d", "verdict": "partial", "reason": "The quote does not say the adaptation used 'text-only data'."}
+{"id": "W12-C27#e87cd3a482", "verdict": "supported"}
+{"id": "W12-C28#b8c84432be", "verdict": "supported"}
+{"id": "W12-C29#056fdf222d", "verdict": "partial", "reason": "The quote says 'data synthesis', not TTS, and does not name the named-entity personalization setting."}
+{"id": "W12-C30#aa3e846579", "verdict": "supported"}
+{"id": "W12-C31#71490e712c", "verdict": "supported"}
+{"id": "W12-C32#ab5c975eeb", "verdict": "partial", "reason": "The quote does not mention 'RNN-T' or 'on-device personalization'."}
+{"id": "W12-C33#fbae9922f7", "verdict": "supported"}
+{"id": "W12-C34#811621994d", "verdict": "partial", "reason": "The quote says 'with quantization', not quantizing and dequantizing between rounds."}
+{"id": "W12-C35#8d9ba445de", "verdict": "supported"}
+{"id": "W12-C36#11912017ff", "verdict": "partial", "reason": "The quote says 'accepting', not 'always accepting'."}
+{"id": "W12-C37#a769ba4ac4", "verdict": "partial", "reason": "The quote does not say the forgetting was measured 'on voice search'."}
+{"id": "W12-C38#ce2840eb6f", "verdict": "partial", "reason": "The quote does not mention 'sped-up canary utterances'."}
+{"id": "W12-C42#443477b6ef", "verdict": "supported"}
+{"id": "W13-C01#226d54479e", "verdict": "supported"}
+{"id": "W13-C02#335641bee9", "verdict": "partial", "reason": "The quote's 'them' is unspecified; 'names the model consistently mishears' is not stated."}
+{"id": "W13-C03#e1008e8105", "verdict": "supported"}
+{"id": "W13-C04#fd7e6a64eb", "verdict": "partial", "reason": "The quote does not say the correction is 'Parakeet-side' vocabulary correction."}
+{"id": "W13-C05#a161e0c2ed", "verdict": "supported"}
+{"id": "W13-C06#0d86a1f798", "verdict": "supported"}
+{"id": "W13-C07#cd74ff2cc1", "verdict": "supported"}
+{"id": "W13-C08#19a871fe72", "verdict": "supported"}
+{"id": "W13-C09#c92a9e7bad", "verdict": "supported"}
+{"id": "W13-C10#7f761a048a", "verdict": "supported"}
+{"id": "W13-C11#cb0d4f6f07", "verdict": "supported"}
+{"id": "W13-C12#3ef24aa33d", "verdict": "partial", "reason": "The quote does not state the tail is '200 ms'; it gives only the 'up to 200 ms' delay."}
+{"id": "W13-C13#ed2a5f0738", "verdict": "partial", "reason": "The quote does not say this happens 'when finishing a stream'."}
+{"id": "W13-C14#bf34f76771", "verdict": "supported"}
+{"id": "W13-C15#7e270d46cd", "verdict": "supported"}
+{"id": "W13-C16#3f98e97c90", "verdict": "supported"}
+{"id": "W13-C17#b0486a2f6c", "verdict": "supported"}
+{"id": "W13-C18#ab82b3b946", "verdict": "supported"}
+{"id": "W13-C19#5edad5ca12", "verdict": "partial", "reason": "The quote does not say the pre-roll is 'opt-in'."}
+{"id": "W13-C20#94f8a01974", "verdict": "partial", "reason": "The quote does not state the 130 ms was measured 'without pre-roll'."}
+{"id": "W13-C21#a4d6a9298a", "verdict": "supported"}
+{"id": "W13-C22#0c1fa60706", "verdict": "partial", "reason": "The claim drops the quote's condition 'when a workflow is active'."}
+{"id": "W13-C23#d327ebfdf5", "verdict": "supported"}
+{"id": "W13-C24#ca5e62a419", "verdict": "supported"}

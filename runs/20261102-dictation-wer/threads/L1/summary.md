@@ -1,0 +1,13 @@
+# L1: local — dictatr pipeline facts, error census, sherpa-onnx options
+Sub-questions: Q0.1 where the remaining errors fall; Q0.2 which decoder and post-processing options the shipped code uses.
+- Q0.1 read dictation: 106 errors over 2,152 words (4.93%, no compound merging), 76 of them substitutions (C01). Rare/out-of-CMUdict words cause 34.9%, near-homophones 17.0%, exact homophones 1.9% (C02); FLEURS shows the same order (31.5% / 16.2% / 4.4%) (C03). Top errors are proper nouns: kundalini→kadali, Schengen→Shenzhen, Asus→asis (C05).
+- Q0.1 AMI: function words and fillers cause 51.5% of errors, rare words 5.1%, homophones 0.5% (C04); acronym spelling conventions top the substitutions (t→tv 84, l→lcd 39) (C06, C08). AMI is the wrong target for vocabulary or homophone work.
+- Q0.2 decoder: final Parakeet runs nemo_transducer greedy_search (C11); modified beam search on windows scored 12.06% vs 10.28% greedy (C07), so beam-only features start behind. Level normalization already cut plain dictation WER 9.21%→5.65% (C09). Combination steps must keep Parakeet's token times (C10).
+- Q0.2 post-processing: custom words are exact whole-word, case-insensitive replacements, no phonetic matching (C12); LLM polish sees primary + alternate hypotheses and is gated by a copy-edit guard (C13, C14).
+- Q0.2 sherpa-onnx Go 1.13.8 exposes hotwords file/score, blank penalty, rule FSTs/FARs, a homophone replacer (lexicon + FSTs) and an LM path + scale (C15–C17). The shipped library contains the NeMo transducer modified-beam-search decoder (C19), and offline results carry per-token log-probs (YsLogProbs) for confidence (C20). The installed Parakeet export has no CTC head, so CTC word spotting is out without another export (C18).
+- Q0.2 probes (_local/probes.md): greedy decoding fills one log-prob per token (C21). Plain-word hotwords fail to encode for the installed export; BPE-piece hotwords work (C22). One rare word came out three ways across two speakers (Shigen, Schingen, Shenzhen) (C23). Hotword score 3 fixed one of four errors (C24); scores 5 and 8 caused runaway repetition even on audio without the word (C25).
+- Q0.2 correction: the installed Unified export is RNN-T (EncDecRNNTBPEModel, 1025-way joiner, no duration head), not TDT (C26).
+Unresolved / [NFD]:
+- The user's own dictation has no reference transcripts, so its error mix is unmeasured; the read sets are Wikipedia sentences, not spontaneous technical dictation.
+- Whether sherpa-onnx's homophone replacer works for English lexicons is not settled locally (W3, W4).
+- Hotword effects were probed on three files only; WER and false-insertion rates over a vocabulary set are unmeasured.

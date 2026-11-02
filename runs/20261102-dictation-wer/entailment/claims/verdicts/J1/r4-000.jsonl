@@ -1,0 +1,8 @@
+{"id": "L1-C28#36d9207350", "verdict": "supported", "reason": ""}
+{"id": "L1-C30#360ed38a1a", "verdict": "supported", "reason": ""}
+{"id": "L1-C33#57a99feef4", "verdict": "partial", "reason": "The quote does not state 'on this machine' or that it is a PipeWire config."}
+{"id": "L1-C35#18a9668e15", "verdict": "partial", "reason": "The quote gives 'decoded/audio=2.89' without stating it means seconds of audio decoded per second of input."}
+{"id": "L1-C37#d88c54f4a8", "verdict": "supported", "reason": ""}
+{"id": "L1-C38#59665ce9a4", "verdict": "supported", "reason": ""}
+{"id": "L1-C39#57b63b1b59", "verdict": "supported", "reason": ""}
+{"id": "L1-C44#5ecc14708d", "verdict": "supported", "reason": ""}

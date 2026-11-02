@@ -1,0 +1,26 @@
+{
+ "section_file": "runs/20261102-dictation-wer/sections/02-errors.md",
+ "claim_pack": "runs/20261102-dictation-wer/sections/02-errors.claims.jsonl",
+ "items": [
+  {
+   "id": "87b7fed09a19#8bd4047a7d",
+   "section": "2.5 Local probes",
+   "sentence": "- **Hotwords fixed little and looped at higher scores in a tiny probe.** The probe used one hotword (Schengen) on three files [L1-C25].",
+   "cited": [
+    {
+     "cid": "L1-C25",
+     "claim": "At hotword scores 5 and 8, sherpa-onnx modified beam search emitted hundreds of repeated hotword tokens on all probed files, including one whose reference lacks the word.",
+     "quote": "At hotword score 5 and 8, modified beam search emitted hundreds of repeated Schengen tokens on all three files, including fleurs-0000.wav, whose reference does not contain Schengen (511 and 1197 tokens against 41).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 local probes: installed model files and shipped sherpa-onnx decoder classes (_local/probes.md)"
+    }
+   ],
+   "verdict": "not_supported",
+   "reasons": {
+    "J1": "L1-C25 reports only the repeated-token looping; nothing backs that hotwords 'fixed little'.",
+    "J2": "L1-C25 shows only the looping at scores 5 and 8; nothing cited backs 'hotwords fixed little'."
+   }
+  }
+ ]
+}

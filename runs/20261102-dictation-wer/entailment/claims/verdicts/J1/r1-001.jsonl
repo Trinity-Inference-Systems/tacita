@@ -1,0 +1,50 @@
+{"id": "W10-C26#1ce51cad0c", "verdict": "partial", "reason": "\"left the CoreML provider at 0.457\" implies an unchanged value, but the quote gives no before value for CoreML."}
+{"id": "W10-C27#090d9b178e", "verdict": "supported"}
+{"id": "W10-C28#960100d645", "verdict": "partial", "reason": "The quote attributes 19 s to \"this model\" and never calls it \"distilled\"."}
+{"id": "W10-C29#c0a77d9099", "verdict": "supported"}
+{"id": "W10-C30#0e3569bb4f", "verdict": "supported"}
+{"id": "W10-C31#dbb5b322c2", "verdict": "supported"}
+{"id": "W10-C32#24b46b2b8c", "verdict": "partial", "reason": "The quote says \"device work\", not NPU, and does not state that the shared LPDDR5x causes the 1.4% result."}
+{"id": "W11-C01#3d70efa27a", "verdict": "supported"}
+{"id": "W11-C02#7f6ba47c82", "verdict": "supported"}
+{"id": "W11-C03#82b15a9b8a", "verdict": "supported"}
+{"id": "W11-C04#ed39e6702d", "verdict": "supported"}
+{"id": "W11-C05#dcc7aeef4f", "verdict": "partial", "reason": "The quote names the int8 encoder as \"the cause\" but does not say of what, so \"Parakeet v3 int8 accuracy loss\" is added."}
+{"id": "W11-C06#fc08103caf", "verdict": "supported"}
+{"id": "W11-C07#80cddc62bd", "verdict": "supported"}
+{"id": "W11-C08#e0a29f7293", "verdict": "supported"}
+{"id": "W11-C09#d010019201", "verdict": "supported"}
+{"id": "W11-C10#206e5b8500", "verdict": "partial", "reason": "The quote says \"the opposite\" without naming dynamic quantization as the comparison."}
+{"id": "W11-C11#c9cb241a27", "verdict": "supported"}
+{"id": "W11-C12#5e3fe51ad9", "verdict": "supported"}
+{"id": "W11-C13#161963afad", "verdict": "supported"}
+{"id": "W11-C14#b8f6c6fe4d", "verdict": "supported"}
+{"id": "W11-C15#831c6bd2e7", "verdict": "supported"}
+{"id": "W11-C16#dbaa1a2999", "verdict": "supported"}
+{"id": "W11-C17#4aa8fca296", "verdict": "supported"}
+{"id": "W11-C18#d6ddeead61", "verdict": "supported"}
+{"id": "W11-C19#26f80ccbc6", "verdict": "partial", "reason": "The bare line \"max_tokens_per_frame = 5\" does not establish that it is in the TDT greedy decoder or that it is hard-coded rather than a default."}
+{"id": "W11-C20#8cbee2eb6b", "verdict": "partial", "reason": "The code line shows the subtraction but not that it is in the NeMo transducer greedy decoder."}
+{"id": "W11-C21#13ae9c037b", "verdict": "supported"}
+{"id": "W11-C22#f8ca57f14f", "verdict": "supported"}
+{"id": "W11-C23#c479bafc4d", "verdict": "supported"}
+{"id": "W11-C24#6a3bc12f51", "verdict": "partial", "reason": "The table gives the numbers, but the \"as insertions rose\" causal link is not stated."}
+{"id": "W11-C25#c03fa441cb", "verdict": "partial", "reason": "The quote does not limit \"changed nothing\" to the dropped sentences."}
+{"id": "W11-C26#4f1ac65ee3", "verdict": "supported"}
+{"id": "W11-C27#93ae89e24f", "verdict": "partial", "reason": "The quote's \"It\" is not identified as the int8 failure."}
+{"id": "W11-C28#be5b4e2717", "verdict": "supported"}
+{"id": "W11-C29#0d49a79d54", "verdict": "partial", "reason": "The quote does not say the fixed calibration scales explain static quantization's poor results; \"on top of this\" leaves the referent unstated."}
+{"id": "W11-C30#fd3ee9f19f", "verdict": "supported"}
+{"id": "W12-C01#867852d26f", "verdict": "partial", "reason": "The quote says only \"these methods\" and does not mention regularized adapters, a limited schedule, a Conformer-Transducer or WER."}
+{"id": "W12-C02#8491f70af6", "verdict": "supported"}
+{"id": "W12-C03#77eab96661", "verdict": "supported"}
+{"id": "W12-C04#4b5bc799c9", "verdict": "partial", "reason": "The quote never defines unconstrained adaptation as choosing the candidate with the best target-domain WER."}
+{"id": "W12-C05#d10a305eb7", "verdict": "supported"}
+{"id": "W12-C06#3a683e68a2", "verdict": "supported"}
+{"id": "W12-C07#1c1582a624", "verdict": "partial", "reason": "The quote does not describe the model as a \"long-context transducer\"."}
+{"id": "W12-C08#1a5f8177c0", "verdict": "partial", "reason": "The quote does not mention \"atypical and accented speech\"."}
+{"id": "W12-C09#30b44a55de", "verdict": "supported"}
+{"id": "W12-C10#c29eb3aa01", "verdict": "supported"}
+{"id": "W12-C11#5c92bc8eb3", "verdict": "supported"}
+{"id": "W12-C12#5e6668f30e", "verdict": "partial", "reason": "The quote gives no baseline for the \"decline\", so the comparison with fine-tuning all components is added."}
+{"id": "W12-C13#d86091e536", "verdict": "supported"}

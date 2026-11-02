@@ -1,0 +1,50 @@
+{"id": "265976d4ad27#106889b3d9", "verdict": "overstated", "reason": "The 'within budget' framing and the overlap with finalize work rest on a latency budget that no cited claim states; W13-C11 backs only the early-release keep rates."}
+{"id": "c1fe605bae07#102b9addd7", "verdict": "supported", "reason": ""}
+{"id": "0d62d541926e#39275f3a3b", "verdict": "supported", "reason": ""}
+{"id": "6d5983b2dd38#aa69a4d0eb", "verdict": "supported", "reason": ""}
+{"id": "d1bf765a0629#fe5fc911dc", "verdict": "supported", "reason": ""}
+{"id": "6ee7797f7a0a#e5522229f4", "verdict": "supported", "reason": ""}
+{"id": "5e87b41e157e#2934cc4f0d", "verdict": "not_supported", "reason": "W16-C19 supports block bootstrap but nothing cited addresses gating on run-to-run spread, and the sentence carries no recommendation label."}
+{"id": "5b7b43f444b2#de3f587d38", "verdict": "overstated", "reason": "The claim that a 0.5-point gate needs a set far larger than 24 dictations is an unlabeled inference from the interval width."}
+{"id": "b0263af99464#eabf994767", "verdict": "supported", "reason": ""}
+{"id": "5618a7e235a4#aa69a4d0eb", "verdict": "supported", "reason": ""}
+{"id": "287d4b1fe274#96469ba537", "verdict": "not_supported", "reason": "The scoring details 'Whisper normalization, compounds not merged' appear in no cited claim."}
+{"id": "e4b3d2171e45#b83cd09331", "verdict": "not_supported", "reason": "L1-C39 does not say 4.37% was scored with wer_normalized.py, and L1-C09 does not tie 5.65% to the same levelled stream."}
+{"id": "2e28867d313d#a43a4e2a91", "verdict": "supported", "reason": ""}
+{"id": "6cab6995f85e#a7916ce80e", "verdict": "not_supported", "reason": "The cited L1-C43 does not give the 5.7-point width on 24 items; that figure needs L1-C09, which is not cited here."}
+{"id": "4f5c613efa1b#dbcf9e9be9", "verdict": "supported", "reason": ""}
+{"id": "11aa68ed52ba#58e4062ad7", "verdict": "supported", "reason": ""}
+{"id": "cbf9694e82e3#409ffd1b07", "verdict": "overstated", "reason": "The '100 ms local budget' is backed by no cited claim, and L1-C31 shows only that an endpoint is configured, not that it is external."}
+{"id": "7f949ea2ecd9#b28ad4aef2", "verdict": "supported", "reason": ""}
+{"id": "fc0f5111cab7#79ad52ba0b", "verdict": "supported", "reason": ""}
+{"id": "bda13a7c1596#48960ee9eb", "verdict": "not_supported", "reason": "No cited claim says dictatr runs 4 threads on the 8845H."}
+{"id": "32977c6bcb86#8058f0241b", "verdict": "supported", "reason": ""}
+{"id": "dd5f3f0a5fe5#4cb21f1086", "verdict": "supported", "reason": ""}
+{"id": "9d96f5696c23#61b4ddaf00", "verdict": "supported", "reason": ""}
+{"id": "13588f9e2ccf#e46d4ed343", "verdict": "supported", "reason": ""}
+{"id": "c847dae8c446#c8d7c4a59f", "verdict": "supported", "reason": ""}
+{"id": "eb462e5622d9#148fcc6dc9", "verdict": "overstated", "reason": "L1-C39 does not say the tied sherpa-onnx run was Unified int8, and 'never shippable' against a 300 MB bar rests on a bar no cited claim states."}
+{"id": "5d46607b8a4b#47b0c2c8d2", "verdict": "overstated", "reason": "W6-C09 says overconfidence is typical of overtrained CTC/RNN-T models; 'RNN-T models are often overconfident' drops the 'overtrained' qualifier."}
+{"id": "607494aef0c4#7a662038b2", "verdict": "supported", "reason": ""}
+{"id": "6f1495423976#2759206fe3", "verdict": "overstated", "reason": "W9-C18 says buffered RNNT was not robust to buffer settings; 'non-monotonically' adds a specific shape the claim does not state."}
+{"id": "d39cf59d107a#626d240963", "verdict": "supported", "reason": ""}
+{"id": "969899aac332#a26bcb54e8", "verdict": "supported", "reason": ""}
+{"id": "992629e2d545#d82b7a1747", "verdict": "supported", "reason": ""}
+{"id": "b7a6d5f62f4c#6ce8125103", "verdict": "supported", "reason": ""}
+{"id": "c0033c188e2b#3b3754cb36", "verdict": "supported", "reason": ""}
+{"id": "f11a4d7cd5b0#be7e59cc18", "verdict": "supported", "reason": ""}
+{"id": "6f7ed7dde75a#7033b14110", "verdict": "supported", "reason": ""}
+{"id": "cbb335539b37#7d7f1c74c9", "verdict": "supported", "reason": ""}
+{"id": "1904fc476dad#2a65ad60c9", "verdict": "supported", "reason": ""}
+{"id": "5a99ebd23202#61f05bc87b", "verdict": "supported", "reason": ""}
+{"id": "e3c8629eafe1#9220a82d5c", "verdict": "supported", "reason": ""}
+{"id": "3e158233c695#65e8f6e91f", "verdict": "supported", "reason": ""}
+{"id": "8c5f73912bb2#c41327a617", "verdict": "supported", "reason": ""}
+{"id": "f4472e680889#13b54efd4c", "verdict": "supported", "reason": ""}
+{"id": "2743237291c1#a360cdc9ac", "verdict": "not_supported", "reason": "W8-C06 reports Parakeet's semWER under Gaussian noise; neither cited claim says the model was a Parakeet TDT sibling or that it was in the enhancement comparison."}
+{"id": "f6bf6a793cdd#b747d5f114", "verdict": "supported", "reason": ""}
+{"id": "05caa3df990a#7bb576eba6", "verdict": "supported", "reason": ""}
+{"id": "fce38007f5ed#68e64f4ab8", "verdict": "supported", "reason": ""}
+{"id": "dedcfc82c248#cdc04f96c2", "verdict": "supported", "reason": ""}
+{"id": "cea134cb7ec1#9377fea749", "verdict": "supported", "reason": ""}
+{"id": "deea07ebbee1#85b3ff43a1", "verdict": "supported", "reason": ""}

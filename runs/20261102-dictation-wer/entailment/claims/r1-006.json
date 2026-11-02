@@ -1,0 +1,415 @@
+{
+ "mode": "claims",
+ "batch": "r1-006",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "partial",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "CLAIM MODE. For each item, decide whether the QUOTE, read on its own, supports the CLAIM exactly as worded.\n- supported: everything the claim asserts (subject, direction, numbers, scope, conditions, hedges) is stated in or directly entailed by the quote.\n- partial: the quote supports the core, but the claim adds or strengthens something the quote does not state. Examples: a number; wider scope (all models vs the one studied); causality; certainty (a dropped \"may\" or \"suggests\"); a condition.\n- not_supported: the quote does not establish the claim (different topic, or the claim's key point is absent).\n- contradicted: the quote says the opposite of the claim.\nJudge only from the quote; never use outside knowledge. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the exact word, number or scope at issue. It is required for every label except supported.\nSource attribution: the claim may name the source it comes from (paper, authors, organization, system, benchmark, dataset, version label) even if the quote does not; the ledger records the source separately. Everything else the claim asserts must be in the quote.",
+ "output": "verdicts/<JUDGE>/r1-006.jsonl",
+ "items": [
+  {
+   "id": "W4-C17#79d9989c19",
+   "cid": "W4-C17",
+   "claim": "The transcript-correction app required the user to input the previous two words, the candidate word, and the following word.",
+   "quote": "The user inputs the previous two words, the candidate word, and the following word.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W4-C20#953a48507c",
+   "cid": "W4-C20",
+   "claim": "INT8 quantization shrank TinyBERT-4L from 55 MB to 41 MB (25% size reduction) at 86.9% F1 with negligible latency change.",
+   "quote": "finding 3: int8 quantization preserves accuracy with meaningful size reduction. tinybert-4l + int8 achieves 86.9% f1 at 41 mb (25% size reduction from 55 mb) with negligible latency change.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W4-C21#82efba6406",
+   "cid": "W4-C21",
+   "claim": "INT8 quantization reduced DistilBERT from 255 MB to 132 MB (48% reduction) with a 1.8% F1 loss.",
+   "quote": "distilbert + int8 reduces from 255 mb to 132 mb (48% reduction) with 1.8% f1 loss.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W4-C22#8d689c49bc",
+   "cid": "W4-C22",
+   "claim": "The benchmark measured single-sample CPU inference latency, averaged over 50-100 runs with warmup, on both a T4 GPU and a Colab CPU.",
+   "quote": "CPU inference latency (single-sample, averaged over 50–100 runs with warmup), measured on both T4 GPU and Colab CPU.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W4-C23#48bf3f4d46",
+   "cid": "W4-C23",
+   "claim": "ELECTRA's discriminator is pretrained to predict, for every input token, whether it was replaced by a plausible generator sample.",
+   "quote": "instead of masking the input, our approach corrupts it by replacing some tokens with plausible alternatives sampled from a small generator network. then, instead of training a model that predicts the original identities of the corrupted tokens, we train a discriminative model that predicts whether each token in the corrupted input was replaced by a generator sample or not.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W4-C25#2e7939b0be",
+   "cid": "W4-C25",
+   "claim": "Phonetic confusion (emission) and insertion probabilities for the phonetic search were learned by aligning phonetic hypotheses with ground-truth transcriptions and estimating the confusion probabilities directly from the alignment.",
+   "quote": "2.1.2. phonetic confusion, deletion and insertion the emission probabilities p (o ∣ o ' ) with o,o ' ∈ p ̄ and insertion probability p ins are learned by aligning phonetic hypothesis and ground-truth transcriptions and estimating the confusion probabilities directly from the alignment [22].",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W4-C26#8305d57b94",
+   "cid": "W4-C26",
+   "claim": "The CMU AI Repository hosts a list of General American English homophones based on Townsend's 1975 Handbook of Homophones.",
+   "quote": "this directory contains a list of homophones in \"general american english\". homophones are words that \"sound the same\" but are spelled differently. for example, \"bear\" and \"bare\" are homophones, but \"bear\" (noun) and \"bear\" (verb) are not. this list is based on the book \"handbook of homophones\" by william cameron townsend, 1975.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W4-C30#f883cf841d",
+   "cid": "W4-C30",
+   "claim": "On the threshold trade-off chart (Figure 3), a value of 100 could almost entirely eliminate false alarms while missing only about 8% of RWSEs, whereas the chosen value of 10 balances the two.",
+   "quote": "figure 3 shows the resulting trade-off. interestingly, our intuitive choice of 10 is already a sensible one striking a good balance between missing out on detection and producing too many false alarms. the chart also shows that e.g. with a value of 100, we could almost entirely eliminate false alarms and only miss about 8% of rwses.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W4-C32#52d55a2972",
+   "cid": "W4-C32",
+   "claim": "False alarms and misses, very low on the news datasets, increased by one order of magnitude on datasets of documented real-word spelling errors from Wikipedia.",
+   "quote": "we generally see very low false-alarm and miss rates on the news datasets. false alarms and misses increase by one order of magnitude on the datasets of documented rwses from wikipedia.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C01#90f905eb32",
+   "cid": "W5-C01",
+   "claim": "In HyPoradise, H2T-LoRA reduced relative WER by 77.1% on ATIS and 55.1% on WSJ.",
+   "quote": "from table 2, we observe that 1) correction techniques achieve significant performance gain in specific scenarios, where h2t-lora respectively reduces 77.1% and 55.1% relative wer on atis and wsj.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W5-C02#f8ddb759d2",
+   "cid": "W5-C02",
+   "claim": "HyPoradise selected LLaMA-13B for LoRA adaptation in H2T-LoRA as one best setup under ablations.",
+   "quote": "We select LLaMA-13B for LoRA adaptation in H2T-*LoRA* method as one best setup under ablations.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C05#b9ce4bdd7a",
+   "cid": "W5-C05",
+   "claim": "For the Transducer ASR, a T5 error-correction model trained on 1-best hypotheses did not improve performance, while 5-best and 10-best inputs gave 6.0% and 7.7% relative gains on the test-other set.",
+   "quote": "training an ec model using the 1-best hypotheses from the transducer asr, as described in section ii, did not improve performance, highlighting the challenge of surpassing a strong baseline with limited input information. however, using 5-best and 10-best lists as model input, the t5 ec model can achieve relative performance gains of 6.0% and 7.7% on the test other set, respectively.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C06#ccb089da42",
+   "cid": "W5-C06",
+   "claim": "Zero-shot GPT-4 correction averaged 25.2% relative WER reduction on Transducer outputs but only 2.6% on Whisper outputs across the three test sets, which the authors attribute to the nature of the N-best lists.",
+   "quote": "the ineffectiveness of zero-shot methods on ted-lium3 decoded by whisper will be discussed in section vi-c). specifically, gpt-4 achieves an average werr of 25.2% on the three test sets for transducer outputs, while only an average of 2.6% werr is achieved on the three sets for whisper outputs. this is likely due to the nature of the n-best lists",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C07#74240c4353",
+   "cid": "W5-C07",
+   "claim": "Whisper N-best lists often differ only in formatting, which limits the diversity that N-best correction needs.",
+   "quote": "this occurs because whisper learns to generate sentences with inverse text normalisation (itn) to enhance readability, i.e. adding capitalisation, including punctuation, and removing disfluencies. as a result, multiple hypotheses in an n-best list often differ only in format rather than content. this limits the diversity of the n-best list which is crucial for our proposed methods to work well.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C08#34e991ff4f",
+   "cid": "W5-C08",
+   "claim": "Zero-shot error correction yields higher relative WER reduction with smaller Whisper models; except for Whisper large-v2, it achieves 7.5% to 17.6% WERR.",
+   "quote": "specifically, error correction yields higher werr with smaller whisper models. except for whisper large-v2, our method achieves a werr ranging from 7.5% to 17.6%, demonstrating the effectiveness of zero-shot error correction.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C20#174c552bd5",
+   "cid": "W5-C20",
+   "claim": "FastCorrect 2, which takes multiple ASR candidates, further reduced WER over the previous single-candidate correction model by 3.2% (in-house dataset) and 2.6% (AISHELL-1).",
+   "quote": "Experiments on our inhouse dataset and AISHELL-1 show that FastCorrect 2 can further reduce the WER over the previous correction model with single candidate by 3.2% and 2.6%, demonstrating the effectiveness of leveraging multiple candidates in ASR error correction.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C22#25e9a945b6",
+   "cid": "W5-C22",
+   "claim": "StreamCorrect adopted Ultravox-v0.5-Llama-3.2-1B as its primary SpeechLM error corrector and fine-tuned it.",
+   "quote": "For the error corrector, Ultravox-v0.5-Llama-3.2-1B (Fixie AI, 2024) is adopted as the primary SpeechLM and fine-tuned accordingly.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C24#c28bd7cb27",
+   "cid": "W5-C24",
+   "claim": "Across chunk sizes, StreamCorrect's last-token latency increases by an average of 96 ms and remains below 300 ms for chunk sizes up to 500 ms.",
+   "quote": "when reducing the chunk size from 500ms to beam sizesimulstreamingstreamcorrect --------- cer(%)↓cer(%)↓ 123.411.9 214.410.0 416.39.8 817.210.6 100ms, streamcorrect incurs only a 1.9% cer increase, whereas simulstreaming exhibits an 11.0% increase. across chunk sizes, the ltl increases by an average of 96ms and remains below 300ms for chunk sizes up to 500ms.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C26#d8710556d2",
+   "cid": "W5-C26",
+   "claim": "StreamCorrect caps correction at 8 newly generated tokens per 500 ms chunk to bound work and prevent aberrant corrections.",
+   "quote": "the correction stage is constrained to at most 8 newly generated tokens per 500ms streaming chunk. this bounds the decoding workload at each step and prevents aberrant corrections, such as repetitive or overly destructive outputs from con- suming excessive computation and accumulating into subsequent chunks.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C27#d8135abca1",
+   "cid": "W5-C27",
+   "claim": "With Apple Intelligence in macOS 27, Apple Dictation uses an on-device model to improve spelling, punctuation and capitalization; this is available in English on M3-or-later Macs with at least 12GB of unified memory.",
+   "quote": "With Apple Intelligence* in macOS 27, dictation uses an on-device model to improve spelling, punctuation, and capitalization. Available in English on Mac models with M3 and later and at least 12GB of unified memory.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W5-C29#8506cea022",
+   "cid": "W5-C29",
+   "claim": "Wispr states that LLMs used for personalized formatting have high recall but very low precision.",
+   "quote": "personalized llm formatting. every person types differently - and communication styles are key to how we convey our tone in writing. often, these differences in style are at the token level (rewrite in this way, prefer dashes or commas, skip capitalization but only in certain contexts etc). the key challenge with deploying this: llms are phenomenal at recall, but very low precision.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C01#758d4aa226",
+   "cid": "W6-C01",
+   "claim": "ROVER combines the outputs of multiple ASR systems into a single, minimal-cost word transition network (WTN) via iterative applications of dynamic-programming alignments.",
+   "quote": "the outputs of multiple of ASR systems are combined into a single, minimal cost word transition network (WTN) via iterative applications of dynamic programming (DP) alignments.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C02#fbf5ec4105",
+   "cid": "W6-C02",
+   "claim": "In Fiscus's ROVER evaluation (Table 1), Nist1 gave 39.7% WER, an incremental word error reduction of 5.3%, or 11.8% relative.",
+   "quote": "From Table 1, note that the word error rate for Nist1 is 39.7%. This represents an incremental word error (WE) rate reduction of 5.3%, or an 11.8% relative reduction in word error rate.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W6-C03#032e22d251",
+   "cid": "W6-C03",
+   "claim": "In Fiscus's ROVER, the NIST1 voting scheme has a major drawback: ties frequently occur in the word occurrence array and were arbitrarily broken, 5320 ties out of roughly 30000 development-set words.",
+   "quote": "the nist1 system yields a word error rate of 43.5%, which is a 1.0% absolute reduction in word error, or 2.2% percent relative reduction. this voting scheme has a major drawback - ties frequently occur in the word occurrence array, n(w,i). the ties were arbitrarily broken. in fact, 5320 ties out of roughly 30000 words in the development test set were broken in this manner.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C12#8cc42ac505",
+   "cid": "W6-C12",
+   "claim": "Many confidence estimation metrics widely used in the past, such as AUC-ROC and AUC-PR, produce unreasonably high scores on modern ASR because of the heavy imbalance between correctly and incorrectly recognized words.",
+   "quote": "many widely used in the past confidence estimation metrics, like area under the curve of the receiver operating characteristic (aucrocmathrm{auc}{mathrm{roc}}) or area under the precision-recall curve (aucprmathrm{auc}{mathrm{pr}}), produce unreasonably high scores induced by high accuracy of modern asr with heavy imbalance between correctly and incorrectly recognized words.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C13#b9f039282a",
+   "cid": "W6-C13",
+   "claim": "In sherpa-onnx v1.13.8, the NeMo TDT greedy decoder applies LogSoftmax to the token logits and keeps the log-probability of the selected token.",
+   "quote": "auto y = staticcast (std::distance( tokenlogits, std::maxelement(tokenlogits, tokenlogits + vocabsize))); // apply logsoftmax to token logits and get log probability std::copy(tokenlogits, tokenlogits + vocabsize, tokenlogitscopy.begin()); logsoftmax(tokenlogitscopy.data(), vocabsize); float logprob = tokenlogitscopy[y];",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C14#c7adc25f1e",
+   "cid": "W6-C14",
+   "claim": "The sherpa-onnx-go v1.13.8 OfflineRecognizerResult struct (recognition result of an offline stream) has a YsLogProbs []float32 field alongside Tokens []string, Timestamps and Durations.",
+   "quote": "// it contains recognition result of an offline stream. type offlinerecognizerresult struct { text string tokens []string timestamps []float32 durations []float32 yslogprobs []float32 lang string emotion string event string }",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C16#9aa27ea4b3",
+   "cid": "W6-C16",
+   "claim": "The sherpa-onnx v1.13.8 NeMo transducer recognizer passes each decoding result through Convert, then applies inverse text normalization and homophone replacement before setting it as the stream's result.",
+   "quote": "auto r = convert(results[i], symboltable, frameshiftms, model-subsamplingfactor()); // remove leading space from bpe tokenization if (!r.text.empty() && r.text.front() == ' ') { r.text.erase(0, 1); } r.text = applyinversetextnormalization(std::move(r.text)); r.text = applyhomophonereplacer(std::move(r.text)); ss[i]-setresult(r);",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C19#79527ac0d6",
+   "cid": "W6-C19",
+   "claim": "A deliberation second pass that attends to acoustics and first-pass hypotheses gave 12% relative WER reduction over LAS rescoring on Google Voice Search and 23% on a proper-noun set.",
+   "quote": "in this work, we propose to attend to both acoustics and first-pass hypotheses using a deliberation network. a bidirectional encoder is used to extract context information from first-pass hypotheses. the proposed deliberation model achieves 12% relative wer reduction compared to las rescoring in google voice search (vs) tasks, and 23% reduction on a proper noun test set.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C24#9e50190c6b",
+   "cid": "W6-C24",
+   "claim": "The sherpa-onnx v1.13.8 Go binding's OnlineRecognizerResult (recognition result for an online stream) has a Timestamps []float32 field alongside Tokens []string.",
+   "quote": "// it contains the recognition result for a online stream. type onlinerecognizerresult struct { text string tokens []string timestamps []float32 json string }",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C26#e7594ea8d7",
+   "cid": "W6-C26",
+   "claim": "Audhkhasi et al. conclude that word-frequency-based ROVER may not always reduce the WER beyond that of the best component ASR system.",
+   "quote": "This leads us to conclude that the word frequency-based ROVER algorithm may not always reduce the WER beyond the WER of the best component ASR system.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C27#e00a9ca7f3",
+   "cid": "W6-C27",
+   "claim": "In Doutre et al.'s Spanish results, the teacher ensemble had a teacher WER of 18.1, worse than the 16.4 of the single MD-RNNT teacher.",
+   "quote": "table 3: wers of a streaming conformer student model trained on yt-segments, distilled from non-streaming teacher models. teacher model teacher wer on yt-long student wer on yt-long ---------- ---------------- ---------------------- ---------------------- spanish md-rnnt 16.4 33.4 yt-rnnt 18.6 23.4 yt-ctc 20.2 16.9 teacher ensemble 18.1 16.4",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C28#61f0845703",
+   "cid": "W6-C28",
+   "claim": "In Doutre et al.'s French results, the teacher ensemble's WER of 20.2 was worse than the 18.8 of the single YT-RNNT teacher.",
+   "quote": "teacher model teacher wer on yt-long student wer on yt-long ---------- ---------------- ---------------------- ---------------------- spanish md-rnnt 16.4 33.4 yt-rnnt 18.6 23.4 yt-ctc 20.2 16.9 teacher ensemble 18.1 16.4 portuguese md-rnnt 29.1 31.9 yt-rnnt 22.8 26.7 yt-ctc 24.8 23.0 teacher ensemble 21.9 20.5 french md-rnnt 31.9 42.8 yt-rnnt 18.8 23.6 yt-ctc 21.0 16.6 teacher ensemble 20.2 16.7",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C29#dbdfb4ea11",
+   "cid": "W6-C29",
+   "claim": "In Naderi et al.'s Table 3 (GPT-3.5-turbo correction of Whisper output), the Whisper Large V3 row on dev-clean shows WER 3.11 for the ASR output and 3.34 after LLM correction, a +7.4% relative change.",
+   "quote": "wer and cer of the original asr output and llm corrections with gpt-3.5-turbo-1106 for different whisper models (relative change in parentheses). whisper wer cer --------- ----- --------------- ------- ---- --------------- ------- model asr +llm (rel. (%)) asr +llm (rel. (%)) dev-clean tiny 8.51 6.65 (-21.9) 3.49 3.08 (-11.7) medium 4.12 3.50 (-15.0) 1.79 1.42 (-20.7) large v3 3.11 3.34 (+7.4)",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W6-C30#fc1b1d2d7e",
+   "cid": "W6-C30",
+   "claim": "In Imai et al., GPT-4 error correction had a higher WER, particularly on more complex datasets like Sawyer, where it underperformed even the mean WER.",
+   "quote": "Conversely, GPT-4 exhibits a higher WER, particularly for more complex datasets like Sawyer, where it even underper- forms compared to the mean WER.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C01#564dfc6d6c",
+   "cid": "W7-C01",
+   "claim": "Many state-of-the-art ITN systems use hand-written WFST grammars because ITN has extremely low tolerance for unrecoverable errors.",
+   "quote": "Many state-of-the-art ITN systems use hand-written weighted finite-state transducer(WFST) grammars since this task has extremely low tolerance to unrecoverable errors.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C02#4db70917e7",
+   "cid": "W7-C02",
+   "claim": "NeMo ITN achieves 12.7% WER on full sentences of the Google text normalization test data, versus 0.9% for Sunkara et al.'s neural model with text covering grammars, which the authors call not comparable.",
+   "quote": "the other work that reported itn results on the google dataset is sunkara et al [1], which uses a neural model with text covering grammars. their best results of 0.9% wer on full sentences on the test data is not comparable to the 12.7% that we achieve with our tool, see table 1.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C03#3a949d3b63",
+   "cid": "W7-C03",
+   "claim": "Most NeMo ITN failures come from contextual disambiguation (e.g. 'two pounds' as weight or money) or from the long tail of special cases.",
+   "quote": "most failing cases come from contextual disambiguation or the long tail of special cases. for example, \"two pounds\" can be ei- ther 2 lb or £2,",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C05#f41b00aafa",
+   "cid": "W7-C05",
+   "claim": "Pynini is a popular Python package for writing WFST-based grammars with OpenFst as a backend, and it can export compiled grammars into OpenFst finite-state archive (FAR) files.",
+   "quote": "pynini [9] is a popular python package for writing wfst-based grammars with openfst as a backend and can export compiled grammars into openfst finite-state archive (far) files.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C07#fa75e8145f",
+   "cid": "W7-C07",
+   "claim": "sherpa-onnx's streaming ITN example passes rule_fsts to sherpa_onnx.OnlineRecognizer.from_transducer when creating the recognizer.",
+   "quote": "return sherpaonnx.onlinerecognizer.fromtransducer( encoder=encoder, decoder=decoder, joiner=joiner, tokens=tokens, debug=true, rulefsts=rulefsts, )",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C10#d3ef0a32f8",
+   "cid": "W7-C10",
+   "claim": "Post-processing ASR output with a punctuation and case restoration model increases model size and inference time and lacks acoustic cues for punctuation.",
+   "quote": "the conventional punctuated asr approach post-processes normalized asr output using a punctuation and case restoration model [4, 5, 6], such as a modified recurrent neural network-transducer (rnn-t) asr [7] with a fine-tuned language model (lm) [8]. while this avoids punctuated transcripts in asr training, it increases model size, inference time, and lacks acoustic cues for punctuation.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C16#cf216f76b4",
+   "cid": "W7-C16",
+   "claim": "The Open ASR Leaderboard normalizes all text before computing WER, using a pipeline that includes number normalization (e.g., 'zero' to '0'), spelling standardization and the removal of filler words.",
+   "quote": "we normalize all text prior to computing wer. this normalization removes punctuation and casing, and applies an english text normalization pipeline closely following that of whisper [3]. the pipeline includes number normalization (e.g., \"zero\" to \"0\"), spelling standardization, and the removal of filler words.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C17#42cbf97845",
+   "cid": "W7-C17",
+   "claim": "Whisper's EnglishTextNormalizer sets ignore_patterns to the regex \\b(hmm|mm|mhm|mmm|uh|um)\\b, matching the filler tokens hmm, mm, mhm, mmm, uh and um.",
+   "quote": "self.ignore_patterns = r\"\\b(hmm|mm|mhm|mmm|uh|um)\\b\"",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C20#1c6d382d71",
+   "cid": "W7-C20",
+   "claim": "Scoring against multiple references transcribed in opposing styles suggests existing WER reports significantly over-estimate contentful errors of state-of-the-art ASR.",
+   "quote": "in this work, we attempt to mitigate some of these differences by performing style-agnostic evaluation of asr systems using multiple references transcribed under opposing style parameters. as a result, we find that existing wer reports are likely significantly over-estimating the number of contentful errors made by state-of-the-art asr systems.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C25#c6b553e238",
+   "cid": "W7-C25",
+   "claim": "Applying an off-the-shelf disfluency detector to baseline ASR output significantly increased the error rate on fluent words (FER).",
+   "quote": "the baseline asr models (without disfluency detection) have the lowest error rate on fluent areas (i.e. fer). however, when we apply the \"off-the-shelf\" disfluency detection model on the output of the baseline asr models, fer significantly increases",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W7-C27#5bba802325",
+   "cid": "W7-C27",
+   "claim": "ITN errors can be catastrophic when they change meaning, e.g. 'one hundred and twenty three dollars' becoming $23.",
+   "quote": "itn is heavily used in mobile spoken assistants and demands very low error rates [5]. further, some errors can be catastrophic if they alter the semantics of the input, e.g. \"one hundred and twenty three dollars\" ! $23, see [5].",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C02#ce3535f05b",
+   "cid": "W8-C02",
+   "claim": "Iwamoto et al. experimentally identify the artifact component of speech-enhancement error as the main cause of ASR performance degradation, and find that mitigating the artifact can greatly improve ASR performance.",
+   "quote": "we experimentally identify the artifact component as the main cause of performance degradation, and we find that mitigating the artifact can greatly improve asr performance.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C04#06470d3933",
+   "cid": "W8-C04",
+   "claim": "The OA method gave about 20% relative WER improvement on the CHiME-3 real-recording test set for scaling ω_obs in the range [0.3, 0.8].",
+   "quote": "the oa method was not overly sensitive to the value of ωobsomega{text{obs}}, since it could provide about 20 % relative wer improvement for scaling ωobsomega{text{obs}} in the range of [0.3, 0.8] on the popular chime-3 real-recording test set.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C05#0602da0dcf",
+   "cid": "W8-C05",
+   "claim": "Chondhekar et al. found unenhanced noisy audio had lower semWER than enhanced audio in all 40 tested model-by-condition configurations, with absolute semWER increases from 1.1% to 46.6%.",
+   "quote": "original noisy audio achieves lower semwer than enhanced audio in all 40 tested configurations (4 models ×times 10 conditions), with degradations ranging from 1.1% to 46.6% absolute semwer increase.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W8-C06#5905b01933",
+   "cid": "W8-C06",
+   "claim": "In 'When De-noising Hurts', Gaussian noise at amplitude 0.017 produced the most dramatic degradation: Parakeet's semWER rose from 15.58% to 27.48% and Whisper's from 16.19% to 51.11%.",
+   "quote": "Gaussian Noise: This condition produces the most dramatic degradation. At amplitude 0.017, Whisper’s semWER increases from 16.19% to 51.11%, while Gemini shows an even more severe degradation from 11.2% to 57.77%. Parakeet also experiences a significant rise from 15.58% to 27.48%.",
+   "tier": "PRIMARY",
+   "contested": false
+  }
+ ]
+}

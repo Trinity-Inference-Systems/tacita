@@ -1,0 +1,367 @@
+{
+ "mode": "claims",
+ "batch": "r1-007",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "partial",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "CLAIM MODE. For each item, decide whether the QUOTE, read on its own, supports the CLAIM exactly as worded.\n- supported: everything the claim asserts (subject, direction, numbers, scope, conditions, hedges) is stated in or directly entailed by the quote.\n- partial: the quote supports the core, but the claim adds or strengthens something the quote does not state. Examples: a number; wider scope (all models vs the one studied); causality; certainty (a dropped \"may\" or \"suggests\"); a condition.\n- not_supported: the quote does not establish the claim (different topic, or the claim's key point is absent).\n- contradicted: the quote says the opposite of the claim.\nJudge only from the quote; never use outside knowledge. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the exact word, number or scope at issue. It is required for every label except supported.\nSource attribution: the claim may name the source it comes from (paper, authors, organization, system, benchmark, dataset, version label) even if the quote does not; the ledger records the source separately. Everything else the claim asserts must be in the quote.",
+ "output": "verdicts/<JUDGE>/r1-007.jsonl",
+ "items": [
+  {
+   "id": "W8-C07#9131fd01c8",
+   "cid": "W8-C07",
+   "claim": "In 'When De-noising Hurts', transient short-noise bursts at 10 dB SNR took Parakeet's semWER from 10.05% to 13.29% (Whisper 8.0% to 17.68%), and the paper says enhancement provides no benefit at any SNR level for short noise.",
+   "quote": "Short Noise: Transient noise bursts show similar patterns. At SNR 10dB, Whisper’s semWER increases from 8.0% to 17.68%. Parakeet: 10.05% to 13.29%. Gemini: 6.42% to 9.52%. Parrotlet-a: 3.49% to 6.88%. Enhancement provides no benefit at any SNR level for short noise.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C08#a3b8877e1b",
+   "cid": "W8-C08",
+   "claim": "Chondhekar et al. note that their deployments, mostly on non-mobile single-microphone devices, capture audio through an OS-managed pipeline that often applies noise suppression or echo cancellation by default.",
+   "quote": "with the majority being done on non-mobile devices having typically a single microphone. the audio is captured through an operating system (os) managed audio pipeline, which often applies signal processing such as noise suppression or echo cancellation by default.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C09#fd6907db7b",
+   "cid": "W8-C09",
+   "claim": "Braun and Gamper state that the speech distortion and artifacts introduced by speech enhancement greatly harm quality and intelligibility and often significantly degrade ASR rates.",
+   "quote": "furthermore, the introduced speech distortion and artifacts greatly harm speech quality and intelligibility, and often significantly degrade automatic speech recognition (asr) rates.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C17#ce357f4a49",
+   "cid": "W8-C17",
+   "claim": "Maymon et al. ('Restoration of clipped signals with application to speech recognition') show that their restoration methods can achieve over 4% relative WER reduction on utterances with more than 0.5% clipped samples.",
+   "quote": "the effects of these methods on the accuracy of speech recognition are studied, and it is shown that over 4% relative word error rate reduction can be achieved on speech utterances with more than 0.5% clipped samples.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C19#d5a9405b71",
+   "cid": "W8-C19",
+   "claim": "A forum user working on far-field ASR reports that quiet audio (about ±0.05 amplitude) gave subpar ASR and that peak normalisation before the model's processor seems to fix it.",
+   "quote": "i am currently working on far-field asr, and when the audio is quiet (+-0.05 amplitude), i find the asr performance subpar. does the model not perform loudness/peak normalisation in the processor? doing the peak normalisation before the processor seems to fix the asr issue, and i get numbers that i'd expect from the dataset.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C23#a1c55a29ea",
+   "cid": "W8-C23",
+   "claim": "NeMo's buffered RNNT script defaults to the 'tdt' merge algorithm for TDT models and 'middle' for RNNT models.",
+   "quote": "merge algorithm for transducers choices=['middle', 'lcs', 'tdt'], choice of algorithm to apply during inference. if none, we use 'middle' for rnnt and 'tdt' for tdt.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C24#702279cab3",
+   "cid": "W8-C24",
+   "claim": "WhisperX reports that pre-segmenting audio with VAD Cut & Merge improves long-form transcription quality and enables a twelve-fold speedup via batched inference.",
+   "quote": "in doing so, we demonstrate state-of-the-art performance on long-form transcription and word segmentation benchmarks. additionally, we show that pre-segmenting audio with our proposed vad cut & merge strategy improves transcription quality and enables a twelve-fold transcription speedup via batched inference.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W8-C27#a2c4cd39da",
+   "cid": "W8-C27",
+   "claim": "In Tran et al.'s device study, with their device selection and evaluation dataset, the professional-quality desktop microphone consistently produced the lowest WER.",
+   "quote": "With our device selection and evaluation dataset, the professional quality desktop microphone consistently produced the lowest WER.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C01#18100d476d",
+   "cid": "W9-C01",
+   "claim": "When intra_op_num_threads is set explicitly, ONNX Runtime sets no thread affinity on the threads it creates.",
+   "quote": "However, if customer explicitly set the number of threads like showcased above, there will be no affinity set to any of the created thread.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C02#af2ed52c4d",
+   "cid": "W9-C02",
+   "claim": "ONNX Runtime thread-pool spinning, enabled by default, makes idle intra/inter-op threads spin waiting for work, giving faster inference at the cost of extra CPU cycles and power.",
+   "quote": "Controls whether additional INTRA or INTER threads spin waiting for work. Provides faster inference but consumes more CPU cycles, resources, and power.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C03#3b3b582ef9",
+   "cid": "W9-C03",
+   "claim": "ONNX Runtime's exponential spin backoff (spin_backoff_max) lowers pause-instruction density and CPU/power use during the spin window, which the docs say particularly helps hybrid and mobile platforms.",
+   "quote": "This reduces pause-instruction density and lowers CPU/power usage during the spin window — particularly beneficial on hybrid (P-core / E-core) and mobile platforms.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C04#bd7b43deba",
+   "cid": "W9-C04",
+   "claim": "ONNX Runtime's parallel execution mode (ORT_PARALLEL) can hurt performance on models without many branches.",
+   "quote": "This could also hurt performance on some models without many branches.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C05#948339a48b",
+   "cid": "W9-C05",
+   "claim": "A merged sherpa FAQ documents that the sherpa-onnx provider config file supports GraphOptimizationLevel, LogSeverityLevel, ProfilingFilePrefix, SessionConfig.* entries and provider options.",
+   "quote": "the other keys the config file supports (GraphOptimizationLevel, LogSeverityLevel, ProfilingFilePrefix, `SessionConfig.*`, provider options) with a pointer to the comments in `sherpa-onnx/csrc/session.cc`",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C06#f4a37ab02a",
+   "cid": "W9-C06",
+   "claim": "On x86-64 CPUs with AVX2 or AVX-512 (without VNNI), ONNX Runtime runs U8S8 int8 with VPMADDUBSW, which can saturate 16-bit intermediate results.",
+   "quote": "On x86-64 machines with AVX2 and AVX512 extensions, ONNX Runtime uses the VPMADDUBSW instruction for U8S8 for performance. This instruction might suffer from saturation issues: it can happen that the output does not fit into a 16-bit integer and has to be clamped (saturated) to fit.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C07#4a29067155",
+   "cid": "W9-C07",
+   "claim": "The ONNX Runtime docs state that the U8S8 saturation issue does not occur on x64 CPUs with VNNI or on Arm.",
+   "quote": "There is no such issue on other CPU architectures (x64 with VNNI and Arm®).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C08#0652587c79",
+   "cid": "W9-C08",
+   "claim": "ONNX Runtime docs warn that S8S8 quantization in QOperator format is slow on x86-64 CPUs.",
+   "quote": "Note that S8S8 with QOperator will be slow on x86-64 CPUs and should be avoided in general.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C09#046d2fc83b",
+   "cid": "W9-C09",
+   "claim": "Dynamic quantization computes activation scale and zero point at inference time, which adds inference cost but usually gives higher accuracy than static quantization.",
+   "quote": "Dynamic quantization calculates the quantization parameters (scale and zero point) for activations dynamically. These calculations increase the cost of inference, while usually achieve higher accuracy comparing to static ones.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C10#a645acbeca",
+   "cid": "W9-C10",
+   "claim": "ONNX Runtime docs note that quantize/dequantize overhead means int8 models commonly run slower on old CPUs.",
+   "quote": "And quantization has overhead (from quantizing and dequantizing), so it is not rare to get worse performance on old devices.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C11#a52be27567",
+   "cid": "W9-C11",
+   "claim": "In the rnnoise-rs int8 kernel, the AVX-512 VNNI path measured slower than the AVX2 path on Zen 4.",
+   "quote": "x86-64: tier v4 (VNNI) measures slower than tier v3 (AVX2) on Zen 4",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W9-C12#b0d4a1cc64",
+   "cid": "W9-C12",
+   "claim": "The rnnoise-rs issue attributes the Zen 4 VNNI slowdown to Zen 4 double-pumping 512-bit µops, so a 64-byte chunk costs about two µops for the multiply-accumulate plus about two for a bias step plus loads.",
+   "quote": "Zen 4 double-pumps 512-bit µops, so a chunk costs ~2 µops for the multiply-accumulate plus ~2 for the bias plus the loads",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C15#c1eb47772e",
+   "cid": "W9-C15",
+   "claim": "Adding large overlapping left/right context buffers to each chunk narrows the streaming-offline accuracy gap but requires significant redundant computation on the overlapping segments.",
+   "quote": "The accuracy gap between streaming and offline models can be reduced by using large overlapping buffers where left and right contexts are added to each chunk of audio, however, this requires significant redundant computations for overlapping segments.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C16#1386a5be41",
+   "cid": "W9-C16",
+   "claim": "Caching intermediate activations from previous chunks removes the need for buffers or overlapping chunks and drastically reduces computation compared with buffer-based methods.",
+   "quote": "The caching removes the requirement of any buffer or overlapping chunks which results in avoiding any unnecessary duplicate computations. It drastically reduces the computation cost when compared to traditional buffer-based methods.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C17#f325a4f818",
+   "cid": "W9-C17",
+   "claim": "Cache-aware streaming models were significantly faster than buffered streaming, and the gap grows with larger buffers or smaller chunks.",
+   "quote": "It makes the cache-aware streaming models significantly faster than buffered streaming models. This speed gap can be significantly higher with a larger buffer size or smaller chunk size.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C18#b9e1a0930a",
+   "cid": "W9-C18",
+   "claim": "In NVIDIA's experiments, buffered RNNT streaming was not robust to buffer and chunk size settings, while cache-aware models were more robust and more accurate at lower latency.",
+   "quote": "Additionally, in our experiments the performance of the buffered RNNT was not robust to the buffer and chunk size parameters, while cache-aware models were more robust and showed better accuracy with lower latency.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C19#2500bc13e9",
+   "cid": "W9-C19",
+   "claim": "For the cache-aware chunk-aware model, accuracy is identical in offline and streaming evaluation because training and evaluation use the same limited contexts.",
+   "quote": "The accuracy of our streaming model is exactly the same when evaluated in offline and streaming modes as training and evaluation have the same limited contexts.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C20#1f0b83c54c",
+   "cid": "W9-C20",
+   "claim": "NVIDIA's model card says the current Parakeet-unified-en-0.6b inference pipeline supports only buffered streaming, recomputing left context for each chunk.",
+   "quote": "The current inference pipeline supports only buffered streaming (left context is recomputed for each chunk) that can be longer than cache-aware streaming.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C21#8f1e7ccf98",
+   "cid": "W9-C21",
+   "claim": "Parakeet-unified-en-0.6b uses 5.6 s of left context by default in streaming, the value used in training, and NVIDIA suggests tuning it for the accuracy/speed trade-off.",
+   "quote": "For the left context we use 5.6s by default (5.6s was used during the model training), but you can try to find the optimal value for better accuracy/speed trade-off.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C22#d80bd1f1fd",
+   "cid": "W9-C22",
+   "claim": "NVIDIA reports Parakeet-unified-en-0.6b beats earlier NVIDIA transducers offline and in streaming down to 240 ms latency, but degrades at 160 ms for lack of right context.",
+   "quote": "Parakeet-unified-en-0.6b model outperforms previous NVIDIA transducer-based models in offline and streaming (up to 240ms latency) inference modes. At 160ms latency, the unified model start to degrade because of the ansence of enough right context, yielding slightly to the strong streaming baseline.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C23#1e0b7fc6ff",
+   "cid": "W9-C23",
+   "claim": "The Parakeet-unified-en-0.6b model card describes a 24-layer FastConformer encoder with an RNNT decoder.",
+   "quote": "The model is based on the FastConformer encoder architecture [2] with 24 encoder layers and an RNNT (Recurrent Neural Network Transducer) decoder.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C25#7a4888cab6",
+   "cid": "W9-C25",
+   "claim": "The stock sherpa-onnx NeMo transducer loader gives the encoder, decoder and joiner sessions the same thread count, and their waiting worker pools can compete for the same cores.",
+   "quote": "The stock NeMo transducer loader uses the same thread count for three separate native sessions. Their waiting worker pools can compete for the same cores.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C26#e060781266",
+   "cid": "W9-C26",
+   "claim": "On one Linux host with all three NeMo transducer session pools at seven threads, five-second audio took 662.35 ms with spinning and 107.17 ms without.",
+   "quote": "On one Linux host, a control holding all three pools at seven threads measured **662.35 ms with spinning and 107.17 ms without spinning** for five-second audio.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C27#ecfa51504e",
+   "cid": "W9-C27",
+   "claim": "With per-session threads 7/1/1 and spinning disabled, the same repo measured identical transcripts and a fall in real ASR API median latency from 252.27 to 120.09 ms.",
+   "quote": "Orukeet transcripts were identical across both runtime configurations. The real ASR API median fell from 252.27 to 120.09 ms.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C28#fc94b72d6d",
+   "cid": "W9-C28",
+   "claim": "The repo's 2026-09-18 comparison chose official sherpa-onnx 1.13.8 with seven threads and spinning disabled, which outperformed its earlier custom wheel on an Intel i9-13900KF host.",
+   "quote": "The 2026-09-18 comparison selected **official sherpa-ONNX 1.13.8 with seven threads and spinning disabled**. It outperformed our earlier custom wheel on the tested Ubuntu 24.04 x86-64 / CPython 3.12 / Intel i9-13900KF host.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C29#be476cb00b",
+   "cid": "W9-C29",
+   "claim": "sherpa-onnx docs report RTF for parakeet-tdt-0.6b-v2-int8 on a Cortex A76 of 0.220, 0.142, 0.118 and 0.088 at 1, 2, 3 and 4 threads.",
+   "quote": "| Number of threads     | 1     | 2     | 3     | 4     | | --------------------- | ----- | ----- | ----- | ----- | | RTF on Cortex A76 CPU | 0.220 | 0.142 | 0.118 | 0.088 |",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C31#6f1443c597",
+   "cid": "W9-C31",
+   "claim": "ONNX Runtime's offline mode serializes the graph-optimized model to disk, so later startups can load it with all optimizations disabled to reduce startup time.",
+   "quote": "In offline mode, after performing graph optimizations, ONNX Runtime serializes the resulting model to disk. Subsequently, we can reduce startup time by using the already optimized model and disabling all optimizations.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C32#e8c0f77cde",
+   "cid": "W9-C32",
+   "claim": "Offline-optimized ONNX models with layout optimizations are tied to the CPU features of the machine that saved them, e.g. requiring AVX2 if optimized for AVX2.",
+   "quote": "When layout optimizations are enabled, the offline mode can only be used on compatible hardware to the environment when the offline model is saved. For example, if model has layout optimized for AVX2, the offline model would require CPUs that support AVX2.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C33#c86f05a283",
+   "cid": "W9-C33",
+   "claim": "The sherpa-onnx parakeet-tdt-0.6b-v2-int8 package's encoder file is 622 MB.",
+   "quote": "-rw-r--r--  1 fangjun  staff   622M May  6 16:24 encoder.int8.onnx",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C34#2dea1d16f1",
+   "cid": "W9-C34",
+   "claim": "In sherpa-onnx 1.13.8, disabling the ORT memory pattern removed the doubling of retained memory with no measurable slowdown, while disabling the CPU memory arena returned memory to the OS at about 23% extra time per decode.",
+   "quote": "`EnableMemPattern=0` removes the doubling with no measurable slowdown, while `EnableCpuMemArena=0` returns memory to the OS at ~23% extra time per decode.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C35#5f2c1d4073",
+   "cid": "W9-C35",
+   "claim": "With default session options, the second sherpa-onnx offline decode doubled retained memory and the third reused it, indicating retention rather than an unbounded leak.",
+   "quote": "with defaults the second decode doubles retained memory and the third reuses it, so it is retention rather than an unbounded leak",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C36#0a86606122",
+   "cid": "W9-C36",
+   "claim": "With a smaller SenseVoice model on 300 s audio, the retention effect was much smaller, suggesting it scales with the encoder's working set.",
+   "quote": "With a smaller model (SenseVoice 2024-07-17, 300 s audio) the effect is much smaller (1812 -> 2291 MB with defaults, 1811 -> 1822 MB with `EnableMemPattern=0`), so it scales with the encoder's working set.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C37#8e491fe2de",
+   "cid": "W9-C37",
+   "claim": "The sherpa-onnx #3032 reporter found that disabling the CPU memory arena made little memory difference when a model is loaded once and used for continuous inference, because the arena memory is reused.",
+   "quote": "In actual use (loading the model once and continuous inference), the Arena's memory will be reused and will not continue to grow",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W9-C38#724789df38",
+   "cid": "W9-C38",
+   "claim": "A sherpa-onnx commenter states that with one model per worker and infrequent inference, the arena and pattern buffer are mostly wasted and keep about 200 MB of pre-allocated native memory alive between requests.",
+   "quote": "If you have one model loaded per worker, infrequent re-inference on the same session, the arena and pattern buffer are mostly wasted — they keep ~200 MB of pre-allocated native memory alive between requests.",
+   "tier": "PRIMARY",
+   "contested": true
+  },
+  {
+   "id": "W9-C39#79bd0dc879",
+   "cid": "W9-C39",
+   "claim": "A merged sherpa FAQ states that the cpu:<config-file> provider syntax is the intended interface for advanced ONNX Runtime session options in sherpa-onnx.",
+   "quote": "the `cpu:<config-file>` provider syntax is the intended interface for advanced ONNX Runtime session options, but it was only discoverable from code comments and one example in `nodejs-addon-examples/README.md`.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W9-C40#21ecaf5177",
+   "cid": "W9-C40",
+   "claim": "The #4138 reproduction ran sherpa-onnx 1.13.8 prebuilt Linux x64 libraries bundling onnxruntime 1.28.2.",
+   "quote": "`sherpa-onnx` version: 1.13.8 (prebuilt Linux x64 static lib, bundled onnxruntime 1.28.2); behavior confirmed unchanged on current master's `session.cc`",
+   "tier": "PRIMARY",
+   "contested": false
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+{"id": "643cf48750db#56a57fd42c", "verdict": "not_supported", "reason": "No cited claim says the model is a GGUF export; the claims mention only transcribe.cpp Q8_0, with Unified named in L1-C38."}
+{"id": "72c3c28e35ac#d381166f44", "verdict": "supported", "reason": ""}
+{"id": "c3b33cbacf18#d0b364ac7e", "verdict": "supported", "reason": ""}
+{"id": "b1957eb924cb#d3c9876d87", "verdict": "not_supported", "reason": "The sentence takes for granted that dictatr has an 'LM-free beam regression', but no cited claim backs that; L1-C15 only lists the config options."}
+{"id": "52eb855a8f43#16e1e7a4be", "verdict": "not_supported", "reason": "'Adds CPU and memory' is not backed: W8-C12 says only that preprocessing may increase runtime, and no cited claim mentions memory cost."}
+{"id": "cdc4091022af#0ee71f4f9a", "verdict": "supported", "reason": ""}
+{"id": "bb43b93e52ff#c86d028545", "verdict": "supported", "reason": ""}
+{"id": "258ec12f1ee9#de1a63fd2e", "verdict": "not_supported", "reason": "No cited claim says the model is a GGUF export of Parakeet Unified; L1-C39 says only transcribe.cpp Q8_0 on Vulkan."}
+{"id": "8417de356090#56a57fd42c", "verdict": "not_supported", "reason": "No cited claim says the model is a GGUF export; the claims mention only transcribe.cpp Q8_0, with Unified named in L1-C38."}

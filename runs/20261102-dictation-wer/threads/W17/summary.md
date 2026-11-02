@@ -1,0 +1,17 @@
+# W17: Stitching and boundary handling for windowed/chunked decoding
+- Q17.1 Merge algorithms: NeMo has three merge modes (middle-token, LCS over subword ids, TDT), and TDT models are forced onto 'tdt'. LCS has to cope with the same words being split into different subwords in the two windows. NeMo says middle-token makes fewer mistakes but needs right context. Chiu et al. align overlapping hypotheses with an edit-distance DP, keep the copy further from the window edge, and pay 2x compute at 50% overlap. VADOI: 50% overlap gives the best WER and less overlap is faster. HF CTC stride: drop the edge logits (W17-C01, C02, C03, C04, C05, C06, C07, C08, C09).
+- Q17.2 Boundary errors: RNN-T is weak at segment starts and ends. AssemblyAI's overlapping inference fixes this by string-matching at the ends. Fixed cuts can split a word so neither segment recovers it. Fixes: WhisperX cuts at the lowest VAD score; Silero falls back to a hard cut only when no silence exists; Aligner-Encoders reset the decoder state and prime it with the last tokens, which cut boundary errors (C10, C11, C12, C13, C14).
+- Q17.3 Token timestamps: Chiu ties merges to the RNN-T emission step. sherpa-onnx returns per-token timestamps and durations in its offline result; the Go v1.13.8 binding has `Timestamps`/`Durations` (local check). NVIDIA says TDT may emit durations late, so timestamps can be off (contested). Their timestamp evaluation allows 240 ms because the encoder frame is 80 ms (C15, C16, C17, C18, C19).
+- Q17.4 Pre-roll and tail: Silero pads segments by only 30 ms per side by default and waits 100 ms of silence before ending a segment. One PR saw soft first words clipped with 0.1 s of padding and moved to 0.2 s (SECONDARY) (C20, C30, C21).
+- Q17.5 Counter-evidence: on the full set, NeMo's LCS merge WER is slightly higher than baseline (contested). A naive LCS deletes tokens that match the next buffer (high deletion rate). WhisperX: sliding windows with HF-style overlap degrade WER, and conditioning on previous text raises hallucination and repetition. Aligner: chunks near the training length gain end-of-chunk deletions. Conformer-1: stripping silence with VAD had no effect. scriptrs: 0.3/0.5 s padding cost AMI accuracy (SECONDARY). Whisper card: sequential decoding beats chunked by up to 0.5% WER (SECONDARY) (C22, C23, C24, C25, C26, C27, C28, C29).
+- Top dictatr actions:
+  1. Boundary census in asrlab: WER of the first and last words of each window, split by pause cuts vs forced 15 s cuts.
+  2. Timestamp-based dedupe of left-context tokens, using Timestamps+Durations with 1–3 frames of slack.
+  3. When no pause is found, cut at the lowest VAD score.
+  4. Sweep pre-roll and tail padding (0–500 ms) and track first- and last-word deletions.
+
+Unresolved / [NFD]:
+- [NFD] Any measured WER for merge algorithms on TDT models specifically. The NeMo notebook stores no numeric outputs, and no paper compares middle, LCS and tdt merges on Parakeet.
+- [NFD] Measured TDT/Parakeet timestamp error (ms) against forced alignment. Also unverified whether Parakeet Unified int8 in sherpa-onnx fills Timestamps/Durations.
+- [NFD] Peer-reviewed measurements of pre-roll vs first-word deletion rate. Only a GitHub PR exists (read cap reached, so it was not read). The scriptrs PR (W17-S15) and the VADOI full text are worth a direct read.
+- [NFD] A decoder-state priming equivalent in the sherpa-onnx offline API (looks absent).

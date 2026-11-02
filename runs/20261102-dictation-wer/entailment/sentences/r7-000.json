@@ -1,0 +1,46 @@
+{
+ "mode": "sentences",
+ "batch": "r7-000",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "overstated",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "SENTENCE MODE. For each item, decide whether the CITED claims, each with its quote where one exists, jointly support the report SENTENCE as worded.\n- supported: every assertion in the sentence is backed by at least one cited claim. Paraphrase is fine. A recommendation or inference is supported if it is worded as one (e.g. \"(our recommendation)\", \"(inferred)\", \"should\", a harness-implications bullet) and the cited evidence motivates it.\n- overstated: the direction is backed, but the sentence is stronger than its evidence. It drops a hedge, widens scope, adds a number or causal link, or states a contested, secondary or hearsay claim as settled fact without a marker such as \"(contested)\" or \"(secondary)\".\n- not_supported: at least one assertion has no backing in any cited claim, or a source is said to recommend something it does not.\n- contradicted: a cited claim says the opposite.\nMarkers: each contested, secondary or hearsay clause needs its own inline marker; a section heading never counts as one.\nAuthor positions: text labeled \"(our design choice)\", \"(our recommendation)\" or \"(inferred)\" is the authors' own position. Judge only whether its cited parts are supported and whether the label is present.\nGaps: \"[NFD]\" declares that the evidence pack has no finding; never penalize the gap statement itself, judge the rest of the sentence.\nTables: a table item is the header row, a newline, then one data row; judge the cells against the header. Cited ids may appear bare in a ledger column.\nJudge only from the cited claims and quotes. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the unsupported or overstated part. It is required for every label except supported.\nSource attribution: the sentence may name the source a cited claim comes from; the ledger records sources separately. A cited claim without a quote (SECONDARY or HEARSAY tier) is judged on its claim text alone, and the sentence must mark it \"(secondary)\" or \"(hearsay)\".",
+ "output": "verdicts/<JUDGE>/r7-000.jsonl",
+ "items": [
+  {
+   "id": "615531232eb5#5b54eaa4ce",
+   "section": "2.5 Local probes",
+   "sentence": "- **Hotword probe on three files.** Hotwords encoded only as BPE pieces [L1-C22]; with Schengen boosted that way, modified beam search ran on three files [L1-C24, L1-C25].",
+   "cited": [
+    {
+     "cid": "L1-C22",
+     "claim": "For the installed Parakeet model, hotwords written as plain words failed to encode and were skipped, while the same word written as BPE pieces encoded without error.",
+     "quote": "Hotwords written as plain words (Schengen, Shenzhen) failed to encode for the installed model and were skipped; the same word written as BPE pieces encoded without error.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 local probes: installed model files and shipped sherpa-onnx decoder classes (_local/probes.md)"
+    },
+    {
+     "cid": "L1-C24",
+     "claim": "At hotword score 3, sherpa-onnx modified beam search corrected one of two Schengen errors in one recording and none of the Shenzhen errors in the other.",
+     "quote": "At hotword score 3, modified beam search corrected the second Schengen in fleurs-0073.wav but not the first, and left both Shenzhen errors in fleurs-0104.wav.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 local probes: installed model files and shipped sherpa-onnx decoder classes (_local/probes.md)"
+    },
+    {
+     "cid": "L1-C25",
+     "claim": "At hotword scores 5 and 8, sherpa-onnx modified beam search emitted hundreds of repeated hotword tokens on all probed files, including one whose reference lacks the word.",
+     "quote": "At hotword score 5 and 8, modified beam search emitted hundreds of repeated Schengen tokens on all three files, including fleurs-0000.wav, whose reference does not contain Schengen (511 and 1197 tokens against 41).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 local probes: installed model files and shipped sherpa-onnx decoder classes (_local/probes.md)"
+    }
+   ]
+  }
+ ]
+}

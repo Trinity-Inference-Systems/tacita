@@ -1,0 +1,50 @@
+{"id": "f961a2426f17#f7c12fadba", "verdict": "supported", "reason": ""}
+{"id": "ab706a294ed0#7df0257dd4", "verdict": "supported", "reason": ""}
+{"id": "51ff6d6aa78c#fe5fc911dc", "verdict": "supported", "reason": ""}
+{"id": "fe9b0597a051#0d63101225", "verdict": "supported", "reason": ""}
+{"id": "90ee8f5160a6#b08823cd3f", "verdict": "not_supported", "reason": "The cited claim says only that personalization ran on-device; nothing cited establishes that it used model adaptation or what dictatr's constraints are."}
+{"id": "254e64c559f4#b421b347fb", "verdict": "supported", "reason": ""}
+{"id": "d883610df8d6#29846bb8fa", "verdict": "supported", "reason": ""}
+{"id": "6bee6c3221e2#744ce40c3d", "verdict": "supported", "reason": ""}
+{"id": "1cbd79b7cf7a#d7ab37e1ed", "verdict": "supported", "reason": ""}
+{"id": "4681e4e48010#87cebc763d", "verdict": "supported", "reason": ""}
+{"id": "d7c9d74be752#ca54885a87", "verdict": "supported", "reason": ""}
+{"id": "afc371d42c0c#4252a5d319", "verdict": "supported", "reason": ""}
+{"id": "368f33b43413#a3f5c6397b", "verdict": "supported", "reason": ""}
+{"id": "5e69db64fb0c#3565d09827", "verdict": "supported", "reason": ""}
+{"id": "ccca1da34a62#eabf994767", "verdict": "supported", "reason": ""}
+{"id": "d9c2fce0a257#ec068398bf", "verdict": "supported", "reason": ""}
+{"id": "ce7a6a3cfb69#36f43f9602", "verdict": "supported", "reason": ""}
+{"id": "d473380d602a#4d18f1fe4c", "verdict": "supported", "reason": ""}
+{"id": "17c898079d83#229ddc024c", "verdict": "supported", "reason": ""}
+{"id": "f3a8a4e8d2a8#5d7d64714a", "verdict": "supported", "reason": ""}
+{"id": "985572acea3a#65e8f6e91f", "verdict": "supported", "reason": ""}
+{"id": "7354d8edae83#39275f3a3b", "verdict": "overstated", "reason": "The logged-pairs design rests on the secondary W16-C08 claim, but the sentence has no (secondary) marker."}
+{"id": "fe08b74df7cb#fe5fc911dc", "verdict": "overstated", "reason": "The risk rests on the secondary W16-C09 claim, but the sentence has no (secondary) marker."}
+{"id": "864d02de15e0#8f8f3c54e1", "verdict": "supported", "reason": ""}
+{"id": "9c712e5ae960#62125d2b8b", "verdict": "supported", "reason": ""}
+{"id": "804f58e5707f#73cc116444", "verdict": "supported", "reason": ""}
+{"id": "d76154e496fe#6473f5b85f", "verdict": "supported", "reason": ""}
+{"id": "d4d8a2f67ea3#3f47802983", "verdict": "supported", "reason": ""}
+{"id": "2fa875d636bb#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "c184c26cfbd1#678c559722", "verdict": "supported", "reason": ""}
+{"id": "e6874d98e92b#20e36dfe35", "verdict": "not_supported", "reason": "The cited claim reports only the normalization result and does not establish that it is the largest non-model gain so far."}
+{"id": "480f9a9190c4#90098b5f12", "verdict": "supported", "reason": ""}
+{"id": "aef180d48b06#df55840cb0", "verdict": "supported", "reason": ""}
+{"id": "0111205e8464#f3107a9e88", "verdict": "supported", "reason": ""}
+{"id": "3aa8773745ba#87be1cec06", "verdict": "not_supported", "reason": "L1-C06 gives only the count of 84 t→tv substitutions; nothing cited says they are a transcription convention."}
+{"id": "9a90a964f221#6bdfb04452", "verdict": "supported", "reason": ""}
+{"id": "131ac0e5f25b#bdead90d57", "verdict": "supported", "reason": ""}
+{"id": "1322809eb766#c94d9ef1e4", "verdict": "supported", "reason": ""}
+{"id": "3e471e18401e#a4fd004f04", "verdict": "overstated", "reason": "The cost 'shifts confidence' is an unlabeled inference that combines the blank-logit penalty with log-softmax token scores; no cited claim states it."}
+{"id": "6c3c29fb6dae#51e67ccc24", "verdict": "supported", "reason": ""}
+{"id": "5b343cbca6a5#5dac9893bf", "verdict": "supported", "reason": ""}
+{"id": "0c3dd2f57e9a#e940eb72ed", "verdict": "supported", "reason": ""}
+{"id": "253925410c2c#f840eb498a", "verdict": "supported", "reason": ""}
+{"id": "812932da70a7#eb48b450cd", "verdict": "supported", "reason": ""}
+{"id": "9a5b53dee164#15191f17c7", "verdict": "supported", "reason": ""}
+{"id": "4515b409c187#71640ab87d", "verdict": "supported", "reason": ""}
+{"id": "478852af715b#ab9cd2a164", "verdict": "supported", "reason": ""}
+{"id": "f43323f705fd#48482d8baa", "verdict": "supported", "reason": ""}
+{"id": "e9a2655ee2a1#61f05bc87b", "verdict": "supported", "reason": ""}
+{"id": "455d48f54484#9220a82d5c", "verdict": "supported", "reason": ""}

@@ -1,0 +1,87 @@
+{
+ "mode": "claims",
+ "batch": "r5-000",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "partial",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "CLAIM MODE. For each item, decide whether the QUOTE, read on its own, supports the CLAIM exactly as worded.\n- supported: everything the claim asserts (subject, direction, numbers, scope, conditions, hedges) is stated in or directly entailed by the quote.\n- partial: the quote supports the core, but the claim adds or strengthens something the quote does not state. Examples: a number; wider scope (all models vs the one studied); causality; certainty (a dropped \"may\" or \"suggests\"); a condition.\n- not_supported: the quote does not establish the claim (different topic, or the claim's key point is absent).\n- contradicted: the quote says the opposite of the claim.\nJudge only from the quote; never use outside knowledge. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the exact word, number or scope at issue. It is required for every label except supported.\nSource attribution: the claim may name the source it comes from (paper, authors, organization, system, benchmark, dataset, version label) even if the quote does not; the ledger records the source separately. Everything else the claim asserts must be in the quote.",
+ "output": "verdicts/<JUDGE>/r5-000.jsonl",
+ "items": [
+  {
+   "id": "L1-C33#0b6e4ba7ad",
+   "cid": "L1-C33",
+   "claim": "This machine's PipeWire config file says it applies WebRTC audio processing (noise suppression, AGC, high-pass filter, transient suppression) to the built-in mic and outputs the processed audio as the voiceio_source node, leaving the raw mic untouched.",
+   "quote": "# WebRTC audio processing (APM) for the built-in mic:\n# noise suppression + AGC + HPF + transient suppression.\n# Output node: voiceio_source (processed). Raw mic stays untouched.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C35#279011d981",
+   "cid": "L1-C35",
+   "claim": "In dictatr's stream-mode benchmark over 24 dictations, decoding used 0.519 CPU-seconds per audio-second and the run logged decoded/audio=2.89.",
+   "quote": "stream n=24 plainWER=6.12% (131/2140) audio=1124.0s first=0.204s latency p50=0.238s p90=0.433s max=0.721s rtf=0.1126\ncpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB\ndecoded/audio=2.89",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C47#d5d295f300",
+   "cid": "L1-C47",
+   "claim": "The L1 error census scores with Whisper's English normalizer and does not merge compounds, so its WERs run slightly above wer_normalized.py's (dictation 4.37%, AMI 9.53% on 12,542 shared clips).",
+   "quote": "Whisper English normalization, kaldialign alignment, CMUdict pronunciations (stress ignored), wordfreq Zipf < 3 or not in CMUdict counts as rare/OOV. Compounds are not merged, so WERs run slightly above experiments/eval/wer_normalized.py (dictation 4.37%, AMI 9.53% on its 12,542 shared clips).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C48#51b3c5b99e",
+   "cid": "L1-C48",
+   "claim": "This research run's brief sets a bar for any added component of at most 100 ms added p90 latency per dictation and about 300 MB added memory on the Ryzen 7 8845H CPU.",
+   "quote": "Bar for any added component: ≤ 100 ms added p90 latency per dictation and ≤ ~300 MB added memory on that CPU.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C49#6e99a74c63",
+   "cid": "L1-C49",
+   "claim": "dictatr's wer_normalized.py 'whisper' scoring uses Whisper's English normalizer and does not count split compounds, while 'plain' only drops case and punctuation.",
+   "quote": "\"whisper\" scores the way NVIDIA's model cards and the leaderboard do (Whisper's English normalizer, split compounds not counted); \"plain\" only drops case and punctuation.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C50#0ec6968d99",
+   "cid": "L1-C50",
+   "claim": "The WER figures in dictatr's GPU benchmark section use 'whisper' normalization.",
+   "quote": "WER below uses \"whisper\" normalization.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C51#f6449351c7",
+   "cid": "L1-C51",
+   "claim": "dictatr's README says that while the user speaks, each pause re-decodes the unfinished part of the transcript together with a few seconds of what came before.",
+   "quote": "While you speak, each pause re-decodes the unfinished part together with a few seconds of what came before.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C52#1eebf4c918",
+   "cid": "L1-C52",
+   "claim": "dictatr's GPU benchmark ran on a Ryzen 7 8845H with a Radeon 780M integrated GPU using Mesa RADV Vulkan.",
+   "quote": "- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C53#3fafc0de6b",
+   "cid": "L1-C53",
+   "claim": "Before each decode, dictatr raises the window's level so its loudest speech sits near −3 dBFS, with at most 30 dB of gain and loud audio left alone.",
+   "quote": "Before each decode, the window's level is raised so that its loudest speech sits near −3 dBFS (at most 30 dB of gain; loud audio is left alone).",
+   "tier": "PRIMARY",
+   "contested": false
+  }
+ ]
+}

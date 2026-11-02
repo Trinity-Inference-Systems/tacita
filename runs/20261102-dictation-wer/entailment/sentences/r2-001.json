@@ -1,0 +1,962 @@
+{
+ "mode": "sentences",
+ "batch": "r2-001",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "overstated",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "SENTENCE MODE. For each item, decide whether the CITED claims, each with its quote where one exists, jointly support the report SENTENCE as worded.\n- supported: every assertion in the sentence is backed by at least one cited claim. Paraphrase is fine. A recommendation or inference is supported if it is worded as one (e.g. \"(our recommendation)\", \"(inferred)\", \"should\", a harness-implications bullet) and the cited evidence motivates it.\n- overstated: the direction is backed, but the sentence is stronger than its evidence. It drops a hedge, widens scope, adds a number or causal link, or states a contested, secondary or hearsay claim as settled fact without a marker such as \"(contested)\" or \"(secondary)\".\n- not_supported: at least one assertion has no backing in any cited claim, or a source is said to recommend something it does not.\n- contradicted: a cited claim says the opposite.\nMarkers: each contested, secondary or hearsay clause needs its own inline marker; a section heading never counts as one.\nAuthor positions: text labeled \"(our design choice)\", \"(our recommendation)\" or \"(inferred)\" is the authors' own position. Judge only whether its cited parts are supported and whether the label is present.\nGaps: \"[NFD]\" declares that the evidence pack has no finding; never penalize the gap statement itself, judge the rest of the sentence.\nTables: a table item is the header row, a newline, then one data row; judge the cells against the header. Cited ids may appear bare in a ledger column.\nJudge only from the cited claims and quotes. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the unsupported or overstated part. It is required for every label except supported.\nSource attribution: the sentence may name the source a cited claim comes from; the ledger records sources separately. A cited claim without a quote (SECONDARY or HEARSAY tier) is judged on its claim text alone, and the sentence must mark it \"(secondary)\" or \"(hearsay)\".",
+ "output": "verdicts/<JUDGE>/r2-001.jsonl",
+ "items": [
+  {
+   "id": "c70e6bd1be0e#110c033965",
+   "section": "9.1 What dictatr runs today",
+   "sentence": "In dictatr's production-stream benchmark on the 24 dictations, the recognizer used 0.519 CPU-s per audio-s and decoded 2.89 s of audio per second of input [L1-C35].",
+   "cited": [
+    {
+     "cid": "L1-C35",
+     "claim": "In dictatr's stream-mode benchmark over 24 dictations with sherpa-onnx, decoding used 0.519 CPU-seconds per audio-second and decoded 2.89 seconds of audio per second of input.",
+     "quote": "stream n=24 plainWER=6.12% (131/2140) audio=1124.0s first=0.204s latency p50=0.238s p90=0.433s max=0.721s rtf=0.1126\ncpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB\ndecoded/audio=2.89",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/results/gpu/stream0-dict-sherpa-unified-norm.txt (production-stream benchmark log)"
+    }
+   ]
+  },
+  {
+   "id": "6c9af5e54053#d8e4c1b355",
+   "section": "9.1 What dictatr runs today",
+   "sentence": "Those 24 dictations are read FLEURS sentences, so they overlap FLEURS and do not reflect the user's own vocabulary [L1-C44].",
+   "cited": [
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "16c28636ca43#ee3fc10654",
+   "section": "9.1 What dictatr runs today",
+   "sentence": "CPU fell from 0.51 to 0.09 CPU-s per audio-s [L1-C37].",
+   "cited": [
+    {
+     "cid": "L1-C37",
+     "claim": "In dictatr's GPU benchmark, transcribe.cpp on Vulkan needed 0.09 CPU-seconds per audio-second in the real-time stream against 0.51 for sherpa-onnx.",
+     "quote": "- **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "0831d3991a27#987c332542",
+   "section": "9.1 What dictatr runs today",
+   "sentence": "Total memory was 1.3–1.6 GB against 1.8–2.7 GB on sherpa-onnx [L1-C38].",
+   "cited": [
+    {
+     "cid": "L1-C38",
+     "claim": "In dictatr's GPU benchmark, total memory for Parakeet Unified on transcribe.cpp Vulkan was 1.3–1.6 GB against 1.8–2.7 GB for the sherpa-onnx int8 process.",
+     "quote": "- **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.\n  - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "0c56a2938959#c32e72c2c2",
+   "section": "9.1 What dictatr runs today",
+   "sentence": "With levelled input, WER tied: 4.37% on sherpa-onnx against 4.18% on transcribe.cpp (wer_normalized.py scoring) [L1-C39].",
+   "cited": [
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "21e12a7567c0#f0203b6a6b",
+   "section": "9.4 Overlapping windows: the re-decode cost",
+   "sentence": "For the cache-aware model, offline and streaming accuracy match because training and evaluation use the same limited contexts [W9-C19]. dictatr does not run NeMo's pipeline: it runs the offline recognizer over overlapping windows and decodes 2.89 s of audio per audio second [L1-C11, L1-C35].",
+   "cited": [
+    {
+     "cid": "W9-C19",
+     "claim": "For the cache-aware chunk-aware model, accuracy is identical in offline and streaming evaluation because training and evaluation use the same limited contexts.",
+     "quote": "The accuracy of our streaming model is exactly the same when evaluated in offline and streaming modes as training and evaluation have the same limited contexts.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Stateful Conformer with Cache-based Inference for Streaming Automatic Speech Recognition"
+    },
+    {
+     "cid": "L1-C11",
+     "claim": "dictatr's offline English Parakeet transducer recognizer decodes greedily.",
+     "quote": "offline is the english parakeet transducer recognizer. it is safe for // concurrent use; decodes are serialized. // // it decodes greedily.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/speech/engines.go at f813a3c"
+    },
+    {
+     "cid": "L1-C35",
+     "claim": "In dictatr's stream-mode benchmark over 24 dictations with sherpa-onnx, decoding used 0.519 CPU-seconds per audio-second and decoded 2.89 seconds of audio per second of input.",
+     "quote": "stream n=24 plainWER=6.12% (131/2140) audio=1124.0s first=0.204s latency p50=0.238s p90=0.433s max=0.721s rtf=0.1126\ncpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB\ndecoded/audio=2.89",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/results/gpu/stream0-dict-sherpa-unified-norm.txt (production-stream benchmark log)"
+    }
+   ]
+  },
+  {
+   "id": "766bf57fc03d#1cc0d6bf67",
+   "section": "9.7 Other hardware: claims and counter-evidence",
+   "sentence": "| Option | For | Against | cids |\n| Vulkan on the 780M (transcribe.cpp, dictatr's own benchmark) | Same Unified weights: p90 release-to-text 0.51→0.20 s; 0.51→0.09 CPU-s/audio-s; 1.3–1.6 vs 1.8–2.7 GB total memory; WER tie when levelled (4.37% vs 4.18%) | Other-OS GPUs unmeasured | L1-C36, L1-C37, L1-C38, L1-C39 |",
+   "cited": [
+    {
+     "cid": "L1-C36",
+     "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C37",
+     "claim": "In dictatr's GPU benchmark, transcribe.cpp on Vulkan needed 0.09 CPU-seconds per audio-second in the real-time stream against 0.51 for sherpa-onnx.",
+     "quote": "- **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C38",
+     "claim": "In dictatr's GPU benchmark, total memory for Parakeet Unified on transcribe.cpp Vulkan was 1.3–1.6 GB against 1.8–2.7 GB for the sherpa-onnx int8 process.",
+     "quote": "- **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.\n  - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "c7314858cf07#6f75bfa323",
+   "section": "9.8 What this means for dictatr",
+   "sentence": "Sweep dictatr's own window length and overlap (the counterpart of NeMo's left context [W9-C21]) and plot WER vs CPU-s per audio-s against today's 2.89 s decoded per audio-s and 0.519 CPU-s per audio-s (our recommendation) [L1-C35, W9-C15].",
+   "cited": [
+    {
+     "cid": "W9-C21",
+     "claim": "Parakeet-unified-en-0.6b uses 5.6 s of left context by default in streaming, the value used in training, and NVIDIA suggests tuning it for the accuracy/speed trade-off.",
+     "quote": "For the left context we use 5.6s by default (5.6s was used during the model training), but you can try to find the optimal value for better accuracy/speed trade-off.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "nvidia/parakeet-unified-en-0.6b model card"
+    },
+    {
+     "cid": "L1-C35",
+     "claim": "In dictatr's stream-mode benchmark over 24 dictations with sherpa-onnx, decoding used 0.519 CPU-seconds per audio-second and decoded 2.89 seconds of audio per second of input.",
+     "quote": "stream n=24 plainWER=6.12% (131/2140) audio=1124.0s first=0.204s latency p50=0.238s p90=0.433s max=0.721s rtf=0.1126\ncpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB\ndecoded/audio=2.89",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/results/gpu/stream0-dict-sherpa-unified-norm.txt (production-stream benchmark log)"
+    },
+    {
+     "cid": "W9-C15",
+     "claim": "Adding large overlapping left/right context buffers to each chunk narrows the streaming-offline accuracy gap but requires significant redundant computation on the overlapping segments.",
+     "quote": "The accuracy gap between streaming and offline models can be reduced by using large overlapping buffers where left and right contexts are added to each chunk of audio, however, this requires significant redundant computations for overlapping segments.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Stateful Conformer with Cache-based Inference for Streaming Automatic Speech Recognition"
+    }
+   ]
+  },
+  {
+   "id": "c774224af243#1936ed2f32",
+   "section": "9.8 What this means for dictatr",
+   "sentence": "On Linux, evaluate the already-measured Vulkan path (transcribe.cpp) as an optional decoder: it cut p90 release-to-text 0.51→0.20 s and CPU 0.51→0.09 CPU-s/audio-s with a WER tie [L1-C36, L1-C37, L1-C39] (our recommendation).",
+   "cited": [
+    {
+     "cid": "L1-C36",
+     "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C37",
+     "claim": "In dictatr's GPU benchmark, transcribe.cpp on Vulkan needed 0.09 CPU-seconds per audio-second in the real-time stream against 0.51 for sherpa-onnx.",
+     "quote": "- **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "ebbf7f6ac0b4#987c332542",
+   "section": "9.8 What this means for dictatr",
+   "sentence": "Total memory was lower, not higher [L1-C38], so it fits the 300 MB bar.",
+   "cited": [
+    {
+     "cid": "L1-C38",
+     "claim": "In dictatr's GPU benchmark, total memory for Parakeet Unified on transcribe.cpp Vulkan was 1.3–1.6 GB against 1.8–2.7 GB for the sherpa-onnx int8 process.",
+     "quote": "- **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.\n  - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "cdf8e1e09292#42dc18e163",
+   "section": "10.6 What this means for dictatr",
+   "sentence": "| Action (our recommendation) | Cost / risk | Evaluate | Claims |\n| Fine-tune the joint layers first (shape-preserving; Google's simulations tuned only the joint layers, ~3.4M params). Use encoder adapters ≤0.5% of params only if they can be merged or pass the 100 ms p90 bench. Do not do unconstrained full fine-tuning. Train on the user's own corrected dictations: the 24-dictation benchmark is read FLEURS sentences and does not reflect the user's vocabulary. | GPU training offline. Degradation was seen after ~11 min of data without acceptance gates; dialect data that overfit ranged 28 min–7.5 h. | asrlab: WER through wer_normalized.py (Whisper normalization; state which scoring) on the user set **and** on a fixed general regression set; its paired bootstrap already gives the interval. | W12-C02, W12-C03, W12-C04, W12-C08, W12-C27, W12-C32, W12-C35, L1-C43, L1-C44 |",
+   "cited": [
+    {
+     "cid": "W12-C02",
+     "claim": "Under constrained domain adaptation, keeping adapter size to roughly 0.25-0.5% of the original parameter count helped prevent too-rapid adaptation that impairs original-domain accuracy.",
+     "quote": "Under the constrained domain adaptation scenario, we find that limiting the adapter size to roughly 0*:* 25 0*:* 5% of the original parameter count helps to prevent too rapid adaptation to the new domain, which impairs the model’s accuracy on the original domain.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Damage Control During Domain Adaptation for Transducer Based Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C03",
+     "claim": "The UK and Ireland dialect groups had between 28 minutes and 7.5 hours of audio each, and the authors note that so little data lets any adaptation process rapidly overfit and damage original-domain accuracy.",
+     "quote": "The total audio duration for each group within the dataset ranges from 28 minutes to 7.5 hours. It is a partic- ularly challenging dataset for the purpose of domain adaptation, as the minute amount of data per group allows any adaptation process to rapidly overfit to the new domain, significantly damaging accuracy in the original domain.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Damage Control During Domain Adaptation for Transducer Based Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C04",
+     "claim": "Unconstrained domain adaptation showed increased degradation on the original domain, significantly increasing WER, while also attaining the best results on the new domain.",
+     "quote": "as can be seen from the result in table 1, even after we select candidates that limit degradation on the original domain by a maximum value of, unconstrained domain adaptation shows increased degradation on the original domain, significantly increasing the wer, while also attaining the best results on the new domain.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Damage Control During Domain Adaptation for Transducer Based Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C08",
+     "claim": "Residual adapters added to encoder layers achieved adaptation gains similar to full fine-tuning on atypical and accented speech while updating less than 0.5% of model parameters.",
+     "quote": "we show that by adding a relatively small number of extra parameters to the encoder layers via so-called residual adapter, we can achieve similar adaptation gains compared to model fine-tuning, while only updating a tiny fraction (less than 0.5%) of the model parameters. we demonstrate this on two speech adaptation tasks (atypical and accented speech)",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Residual Adapters for Parameter-Efficient ASR Adaptation to Atypical and Accented Speech"
+    },
+    {
+     "cid": "W12-C27",
+     "claim": "ILMA works best when only the last linear layer of the joint network is updated, and it adds no run-time computational cost.",
+     "quote": "ILMA is the most effective when we update only the last linear layer of the joint network. ILMA enables a fast text-only adaptation of the E2E model without increasing the run-time computational cost.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Internal Language Model Adaptation with Text-Only Data for End-to-End Speech Recognition"
+    },
+    {
+     "cid": "W12-C32",
+     "claim": "For the simulation experiments, only the joint layers, about 3.4 million parameters, were fine-tuned.",
+     "quote": "for the simulation experiments, we fine-tune only the joint layers, which amount to about 3.4 million parameters.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Robust Continuous On-device Personalization for Automatic Speech Recognition"
+    },
+    {
+     "cid": "W12-C35",
+     "claim": "On Librispeaker data, after about 11 minutes of training data, further personalization rounds substantially increased WER unless acceptance criteria rejected the bad models.",
+     "quote": "However, on the Librispeaker and Librispeaker TTS data sets, after about 11 minutes of training data (6 or 10 training rounds, respectively), we observe a sub- stantial WER increase with subsequent training rounds, which can be prevented by using the appropriate acceptance criteria.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Robust Continuous On-device Personalization for Automatic Speech Recognition"
+    },
+    {
+     "cid": "L1-C43",
+     "claim": "dictatr's wer_normalized.py already computes the interval on the WER difference with a paired bootstrap over items.",
+     "quote": "The interval on the difference is a paired bootstrap over items.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "2b14b4befee1#031cc6ddcc",
+   "section": "11.1 Custom words and replacements",
+   "sentence": "Its cleanup applies custom words before filler removal and before the optional LLM polish [L1-C27], in longest-key-first order [L1-C28, L1-C29], as whole-word, case-insensitive replacements [L1-C12].",
+   "cited": [
+    {
+     "cid": "L1-C27",
+     "claim": "dictatr's deterministic cleanup applies custom words before filler removal, respacing and spoken emoji, and the optional LLM polish comes after them, followed by a guard.",
+     "quote": "Order: joined turn transcripts -> custom words -> filler removal -> // joined-word respacing -> spoken emoji -> optional LLM polish -> guard.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "L1-C28",
+     "claim": "dictatr's SortedKeys orders custom-word keys longest first, then alphabetically, so longer phrases win over their prefixes.",
+     "quote": "SortedKeys returns map keys longest first, then alphabetically, so longer // phrases win over their prefixes deterministically.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "L1-C29",
+     "claim": "ApplyCustomWords loops over the custom-word keys in SortedKeys order.",
+     "quote": "func ApplyCustomWords(text string, words map[string]string) string { for _, wrong := range SortedKeys(words) {",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "L1-C12",
+     "claim": "dictatr's ApplyCustomWords replaces whole-word, case-insensitive mishearings.",
+     "quote": "ApplyCustomWords replaces whole-word, case-insensitive mishearings.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "15c25407ad00#937b852d73",
+   "section": "11.1 Custom words and replacements",
+   "sentence": "Filler removal is on by default [L1-C30], and the polish prompt already carries the user's preferred spellings [L1-C14].",
+   "cited": [
+    {
+     "cid": "L1-C30",
+     "claim": "dictatr's built-in default configuration turns on deterministic cleanup, filler removal, spoken emoji and polish.",
+     "quote": "// Default returns the built-in configuration.\nfunc Default() *Config {\n\treturn &Config{\n\t\tVAD: VAD{Model: \"models/silero_vad_v5.onnx\", Threshold: 0.5,\n\t\t\tMinSilenceDuration: 0.5, MaxSpeechDuration: 20},\n\t\tKWS: KWS{Enabled: true, ModelDir: \"models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20\",\n\t\t\tChunk: \"chunk-16\", Score: 1.0, WakePhrase: \"hey voice\", EndPhrase: \"voice send\",\n\t\t\tThreshold: 0.25},\n\t\tASR: ASR{\n\t\t\tStreaming: \"models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05\",\n\t\t\tFinalEN:   defaultFinalENModel,\n\t\t\tThreads:   4},\n\t\tPolish:    Polish{Deterministic: true, Filler: true, Emoji: true, Enabled: true},",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/config/config.go at f813a3c"
+    },
+    {
+     "cid": "L1-C14",
+     "claim": "dictatr's polish prompt contains the primary transcript, an optional independent ASR hypothesis and the user's preferred spellings.",
+     "quote": "polishprompt returns messages containing the primary transcript, an optional // independent asr hypothesis and the user's preferred spellings.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/polish.go at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "7c49acd5a318#d8e4c1b355",
+   "section": "11.5 Measuring changes",
+   "sentence": "These dictations are read FLEURS sentences [L1-C44], so they overlap FLEURS and do not reflect the user's own vocabulary.",
+   "cited": [
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "36bf04e54fee#2e3476ffcc",
+   "section": "11.6 What this means for dictatr",
+   "sentence": "Keep the existing custom-word order (before fillers and polish, longest key first) [L1-C27, L1-C28].",
+   "cited": [
+    {
+     "cid": "L1-C27",
+     "claim": "dictatr's deterministic cleanup applies custom words before filler removal, respacing and spoken emoji, and the optional LLM polish comes after them, followed by a guard.",
+     "quote": "Order: joined turn transcripts -> custom words -> filler removal -> // joined-word respacing -> spoken emoji -> optional LLM polish -> guard.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "L1-C28",
+     "claim": "dictatr's SortedKeys orders custom-word keys longest first, then alphabetically, so longer phrases win over their prefixes.",
+     "quote": "SortedKeys returns map keys longest first, then alphabetically, so longer // phrases win over their prefixes deterministically.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "6d5983b2dd38#d8e4c1b355",
+   "section": "11.6 What this means for dictatr",
+   "sentence": "Use the logged pairs as a personal test set, which the read-FLEURS dictations cannot replace [L1-C44] (our recommendation).",
+   "cited": [
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "5618a7e235a4#d8e4c1b355",
+   "section": "12.1 Basis for the ranking",
+   "sentence": "The 24 benchmark dictations are made of read FLEURS sentences [L1-C44].",
+   "cited": [
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "e4b3d2171e45#9737fc481f",
+   "section": "12.1 Basis for the ranking",
+   "sentence": "The same levelled stream scores 4.37% with wer_normalized.py [L1-C39] and 5.65% plain [L1-C09].",
+   "cited": [
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C09",
+     "claim": "In dictatr's experiments, normalization moved the 24-dictation production stream from 9.21% before to 5.65% after, a +3.55-point plain-WER difference (95% interval +1.14 to +6.88) favouring normalization.",
+     "quote": "Before and after, scored with `eval/wer_normalized.py` (`scores.txt`; a positive difference favours normalization):\n\n| Speech | Set | Before | After | Difference, plain (95% interval) |\n| --- | --- | --- | --- | --- |\n| Dictation, production stream | 24 dictations | 9.21% | 5.65% | +3.55 (+1.14, +6.88) |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "11aa68ed52ba#2bec66544e",
+   "section": "12.1 Basis for the ranking",
+   "sentence": "Already shipped, so not ranked as new work: custom words before filler removal and before the LLM polish [L1-C27], longest key first [L1-C28, L1-C29]; filler removal on by default [L1-C30]; 0.4 s of pre-trigger audio on key or click starts [L1-C45]; the paired bootstrap [L1-C43].",
+   "cited": [
+    {
+     "cid": "L1-C27",
+     "claim": "dictatr's deterministic cleanup applies custom words before filler removal, respacing and spoken emoji, and the optional LLM polish comes after them, followed by a guard.",
+     "quote": "Order: joined turn transcripts -> custom words -> filler removal -> // joined-word respacing -> spoken emoji -> optional LLM polish -> guard.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "L1-C28",
+     "claim": "dictatr's SortedKeys orders custom-word keys longest first, then alphabetically, so longer phrases win over their prefixes.",
+     "quote": "SortedKeys returns map keys longest first, then alphabetically, so longer // phrases win over their prefixes deterministically.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "L1-C29",
+     "claim": "ApplyCustomWords loops over the custom-word keys in SortedKeys order.",
+     "quote": "func ApplyCustomWords(text string, words map[string]string) string { for _, wrong := range SortedKeys(words) {",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "L1-C30",
+     "claim": "dictatr's built-in default configuration turns on deterministic cleanup, filler removal, spoken emoji and polish.",
+     "quote": "// Default returns the built-in configuration.\nfunc Default() *Config {\n\treturn &Config{\n\t\tVAD: VAD{Model: \"models/silero_vad_v5.onnx\", Threshold: 0.5,\n\t\t\tMinSilenceDuration: 0.5, MaxSpeechDuration: 20},\n\t\tKWS: KWS{Enabled: true, ModelDir: \"models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20\",\n\t\t\tChunk: \"chunk-16\", Score: 1.0, WakePhrase: \"hey voice\", EndPhrase: \"voice send\",\n\t\t\tThreshold: 0.25},\n\t\tASR: ASR{\n\t\t\tStreaming: \"models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05\",\n\t\t\tFinalEN:   defaultFinalENModel,\n\t\t\tThreads:   4},\n\t\tPolish:    Polish{Deterministic: true, Filler: true, Emoji: true, Enabled: true},",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/config/config.go at f813a3c"
+    },
+    {
+     "cid": "L1-C45",
+     "claim": "When a session starts from a key or click, dictatr keeps the last 0.4 s of pre-trigger audio so speech that began with the press is not clipped.",
+     "quote": "A key or click keeps a moment of pre-trigger audio so // speech that began with the press is not clipped. Either way the // stream opens at the first confirmed speech. d.turn.Open() if keyword == \"\" { for _, p := range d.preroll { d.turn.Add(p) } d.turn.RetainLast(0.4) }",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/session.go at f813a3c"
+    },
+    {
+     "cid": "L1-C43",
+     "claim": "dictatr's wer_normalized.py already computes the interval on the WER difference with a paired bootstrap over items.",
+     "quote": "The interval on the difference is a paired bootstrap over items.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "7f949ea2ecd9#345eb38827",
+   "section": "12.2 Do first",
+   "sentence": "| Change | Targets | Evidence | Expected effect | Cost/risk | Evaluate |\n| Personal test set (100–300 real dictations per slice); extend wer_normalized.py's existing paired item bootstrap to session-blocked resampling; list degraded utterances; add a regression gate once intervals are narrow enough | Decision noise | L1-C43, L1-C44, L1-C09, W16-C16, W16-C18, W16-C19, W16-C21, W16-C22 | Honest, wider intervals for one speaker's correlated dictations [W16-C16, W16-C19]; harness is already paired [L1-C43]. A 0.5-pt / 5% gate (vendor blog) [W16-C22] cannot be resolved on a 5.7-pt-wide interval [L1-C09] | Python and user consent; collection effort | Interval width per slice; 3 unchanged real-time runs to see timing spread (awaited replay should be identical, inferred) [W16-C23, vendor blog] |",
+   "cited": [
+    {
+     "cid": "L1-C43",
+     "claim": "dictatr's wer_normalized.py already computes the interval on the WER difference with a paired bootstrap over items.",
+     "quote": "The interval on the difference is a paired bootstrap over items.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C09",
+     "claim": "In dictatr's experiments, normalization moved the 24-dictation production stream from 9.21% before to 5.65% after, a +3.55-point plain-WER difference (95% interval +1.14 to +6.88) favouring normalization.",
+     "quote": "Before and after, scored with `eval/wer_normalized.py` (`scores.txt`; a positive difference favours normalization):\n\n| Speech | Set | Before | After | Difference, plain (95% interval) |\n| --- | --- | --- | --- | --- |\n| Dictation, production stream | 24 dictations | 9.21% | 5.65% | +3.55 (+1.14, +6.88) |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "W16-C16",
+     "claim": "Bisani and Ney found that sentence-wise bootstrap gives considerably smaller standard errors and narrower intervals than speaker-wise bootstrap and that the sentence-level intervals are too optimistic because they wrongly assume independence.",
+     "quote": "Therefore we have applied the bootstrap method on the speaker level as well as on the sentence level: the sentence-wise bootstrap produces considerably smaller standard errors and narrower confidence intervals. Due their false assumption of independence the sentence-level confidence intervals are too optimistic and should not be trusted.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Bootstrap Estimates for Confidence Intervals in ASR Performance Evaluation"
+    },
+    {
+     "cid": "W16-C18",
+     "claim": "Bisani and Ney contrast a case where errors drop on 5% of sentences with the rest unchanged against one where 50% of sentences improve and 45% degrade, noting that the latter overall improvement could very well be random.",
+     "quote": "of errors drops on 5% of the sentences while the others remain unchanged, but if 50% of the sentences improved while 45% de- graded, the overall improvement could very well be random.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Bootstrap Estimates for Confidence Intervals in ASR Performance Evaluation"
+    },
+    {
+     "cid": "W16-C19",
+     "claim": "Liu and Peng show that plain bootstrap significance analysis fails with dependent data such as correlated utterances from the same speaker, and propose blockwise bootstrap that resamples nonoverlapping blocks of utterances.",
+     "quote": "However, this method fails in dealing with dependent data, which is prevalent in speech world - for example, ASR performance on utterances from the same speaker could be correlated. In this paper we present blockwise bootstrap approach - by dividing evaluation utterances into nonoverlapping blocks, this method resamples these blocks instead of original data.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Statistical Testing on ASR Performance via Blockwise Bootstrap"
+    },
+    {
+     "cid": "W16-C21",
+     "claim": "AssemblyAI recommends a golden set of 100-300 representative files per audio slice, each with a corrected reference transcript, kept in version control or object storage.",
+     "quote": "Keep 100–300 representative files per audio slice (for example: phone calls, meetings, accented speech), each with a corrected reference transcript, in version control or object storage.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "How to measure transcription accuracy and evaluate speech recognition models"
+    },
+    {
+     "cid": "W16-C22",
+     "claim": "AssemblyAI suggests failing a WER regression run only if a slice's WER rises by more than 0.5 points and more than 5% relative to baseline, requiring both so tiny moves on low-WER slices do not fail the build.",
+     "quote": "A sensible starting point: fail the run if any slice's WER rises more than 0.5 points and more than 5% relative to baseline. Requiring both keeps tiny moves on low-WER slices from failing the build.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "How to measure transcription accuracy and evaluate speech recognition models"
+    },
+    {
+     "cid": "W16-C23",
+     "claim": "AssemblyAI advises running the suite three times with nothing changed before trusting a gate, reporting that the same audio on the same pinned model moved 1.6 WER points between runs on a small slice.",
+     "quote": "Before you trust any gate, run the suite three times with nothing changed and set it above the spread you see. In our test, the same audio on the same pinned model moved 1.6 points between runs on a small slice.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "How to measure transcription accuracy and evaluate speech recognition models"
+    }
+   ]
+  },
+  {
+   "id": "32977c6bcb86#bb801df042",
+   "section": "12.2 Do first",
+   "sentence": "| Change | Targets | Evidence | Expected effect | Cost/risk | Evaluate |\n| Capture: A/B PipeWire's processed `voiceio_source` against the raw mic | Noise-processing damage | L1-C33, L1-C34, W8-C05, W8-C08 | This machine's default source runs WebRTC gain control, noise suppression and transient suppression [L1-C33, L1-C34]; raw beat neural-enhanced audio in 40/40 medical-ASR configurations (semWER, contested) [W8-C05]; OS pipelines often process by default [W8-C08]. Evidence is on neural enhancers, not WebRTC [NFD] | Free on Linux; macOS/Windows paths [NFD] | WER on the same dictations recorded both ways |",
+   "cited": [
+    {
+     "cid": "L1-C33",
+     "claim": "On this machine, a PipeWire config applies WebRTC audio processing (noise suppression, AGC, high-pass filter, transient suppression) to the built-in mic and outputs the processed audio as the voiceio_source node, leaving the raw mic untouched.",
+     "quote": "# WebRTC audio processing (APM) for the built-in mic:\n# noise suppression + AGC + HPF + transient suppression.\n# Output node: voiceio_source (processed). Raw mic stays untouched.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "This machine's PipeWire echo-cancel/WebRTC microphone config (~/.config/pipewire/pipewire.conf.d/60-webrtc-mic.conf)"
+    },
+    {
+     "cid": "L1-C34",
+     "claim": "On this machine, WirePlumber's configured default audio source is voiceio_source.",
+     "quote": "default.configured.audio.source=voiceio_source",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "This machine's WirePlumber default nodes (~/.local/state/wireplumber/default-nodes)"
+    },
+    {
+     "cid": "W8-C05",
+     "claim": "Chondhekar et al. found unenhanced noisy audio had lower semWER than enhanced audio in all 40 tested model-by-condition configurations, with absolute semWER increases from 1.1% to 46.6%.",
+     "quote": "original noisy audio achieves lower semwer than enhanced audio in all 40 tested configurations (4 models ×times 10 conditions), with degradations ranging from 1.1% to 46.6% absolute semwer increase.",
+     "tier": "PRIMARY",
+     "contested": true,
+     "source": "When De-noising Hurts: A Systematic Study of Speech Enhancement Effects on Modern Medical ASR Systems"
+    },
+    {
+     "cid": "W8-C08",
+     "claim": "Chondhekar et al. note that their deployments, mostly on non-mobile single-microphone devices, capture audio through an OS-managed pipeline that often applies noise suppression or echo cancellation by default.",
+     "quote": "with the majority being done on non-mobile devices having typically a single microphone. the audio is captured through an operating system (os) managed audio pipeline, which often applies signal processing such as noise suppression or echo cancellation by default.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "When De-noising Hurts: A Systematic Study of Speech Enhancement Effects on Modern Medical ASR Systems"
+    }
+   ]
+  },
+  {
+   "id": "9d96f5696c23#9817625448",
+   "section": "12.2 Do first",
+   "sentence": "| Change | Targets | Evidence | Expected effect | Cost/risk | Evaluate |\n| Custom words, extensions only: validate entries at load; test that terms survive polish | Lost corrections | L1-C12, L1-C14, L1-C27, L1-C28, W14-C13, W13-C23, W13-C24 | Ordering and longest-first already ship [L1-C27, L1-C28]; polish already sees preferred spellings [L1-C14]. Deepgram silently ignores malformed terms [W14-C13], so load-time validation catches dead entries (inferred). TypeWhisper's lost corrections came from an LLM without the vocabulary (one user's report) [W13-C23, W13-C24] | Small | Unit tests; term survival through polish |",
+   "cited": [
+    {
+     "cid": "L1-C12",
+     "claim": "dictatr's ApplyCustomWords replaces whole-word, case-insensitive mishearings.",
+     "quote": "ApplyCustomWords replaces whole-word, case-insensitive mishearings.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "L1-C14",
+     "claim": "dictatr's polish prompt contains the primary transcript, an optional independent ASR hypothesis and the user's preferred spellings.",
+     "quote": "polishprompt returns messages containing the primary transcript, an optional // independent asr hypothesis and the user's preferred spellings.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/polish.go at f813a3c"
+    },
+    {
+     "cid": "L1-C27",
+     "claim": "dictatr's deterministic cleanup applies custom words before filler removal, respacing and spoken emoji, and the optional LLM polish comes after them, followed by a guard.",
+     "quote": "Order: joined turn transcripts -> custom words -> filler removal -> // joined-word respacing -> spoken emoji -> optional LLM polish -> guard.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "L1-C28",
+     "claim": "dictatr's SortedKeys orders custom-word keys longest first, then alphabetically, so longer phrases win over their prefixes.",
+     "quote": "SortedKeys returns map keys longest first, then alphabetically, so longer // phrases win over their prefixes deterministically.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/text/cleanup.go at f813a3c"
+    },
+    {
+     "cid": "W14-C13",
+     "claim": "Deepgram's malformed keyterm forms return no error; the API treats each as a single literal keyterm and silently boosts nothing.",
+     "quote": "None of the **Don't** forms return an error—the API accepts the value and treats it as a single literal keyterm, so it silently boosts nothing instead of failing.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Keyterm Prompting - Deepgram Docs"
+    },
+    {
+     "cid": "W13-C23",
+     "claim": "In the reporter's history from late August to mid-September, 3 of about 40 dictations where a correction should have applied were missed through this LLM-before-correction ordering.",
+     "quote": "In my history from late August to mid-September, 3 of about 40 dictations where a correction should have applied were missed this way.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Dictionary corrections run after LLM post-processing, so the LLM rewrites misrecognitions before corrections can match #1418"
+    },
+    {
+     "cid": "W13-C24",
+     "claim": "The same report notes that workflow prompts carried no information about the user's terms, so the LLM changed legitimate product and personal names toward more common words.",
+     "quote": "Workflow prompts carry no information about the user's terms or correction targets, so the model \"corrects\" legitimate spellings (product and personal names) toward more common words.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Dictionary corrections run after LLM post-processing, so the LLM rewrites misrecognitions before corrections can match #1418"
+    }
+   ]
+  },
+  {
+   "id": "13588f9e2ccf#1cc0d6bf67",
+   "section": "12.2 Do first",
+   "sentence": "| Change | Targets | Evidence | Expected effect | Cost/risk | Evaluate |\n| Optional Vulkan decoder (transcribe.cpp) on the 780M, same Unified weights | Latency, CPU, memory | L1-C36, L1-C37, L1-C38, L1-C39 | Measured on this 8845H/780M: release-to-text p90 0.51→0.20 s [L1-C36], 0.51→0.09 CPU-s per audio-s [L1-C37], 1.3–1.6 vs 1.8–2.7 GB total [L1-C38]; WER tied on levelled input [L1-C39] | Lowers latency and memory, not WER; long-run memory and other OSes [NFD] | evaldaemon p90, RSS, WER per release |",
+   "cited": [
+    {
+     "cid": "L1-C36",
+     "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C37",
+     "claim": "In dictatr's GPU benchmark, transcribe.cpp on Vulkan needed 0.09 CPU-seconds per audio-second in the real-time stream against 0.51 for sherpa-onnx.",
+     "quote": "- **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C38",
+     "claim": "In dictatr's GPU benchmark, total memory for Parakeet Unified on transcribe.cpp Vulkan was 1.3–1.6 GB against 1.8–2.7 GB for the sherpa-onnx int8 process.",
+     "quote": "- **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.\n  - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "eb462e5622d9#1a7c12165f",
+   "section": "12.3 Measure next",
+   "sentence": "| Change | Targets | Evidence | Expected effect | Cost/risk | Evaluate |\n| fp32 vs int8 encoder A/B as a diagnostic only; if int8 loses, per-channel MatMul-only int8 | Residual int8 loss after levelling | W11-C01, W11-C05, W11-C06, W11-C14, W11-C18, L1-C39, L1-C42 | TDT v3 only: Vesper int8 18.26% vs fp32 8.28% (one app's issue) [W11-C01]; WordFlow int8 19.3% vs fp32 10.3% [W11-C18] vs per-channel re-quant 11.1% [W11-C06]; v2 int8 scored 11.0% in the same comparison [W11-C05]. Unified int8 already ties transcribe.cpp's export on levelled input [L1-C39]; Unified 4-bit 5.75% vs int8 5.45%, within noise [W11-C14] | fp32 added 1.32 GB RSS on the v2 control [L1-C42]: never shippable. Re-quant was 881 MB / 1.45 GB on v3 [W11-C06]; check against the 300 MB bar | All sets; empty outputs |",
+   "cited": [
+    {
+     "cid": "W11-C01",
+     "claim": "Vesper reports that sherpa-onnx's dynamic INT8 Parakeet TDT v3 artifacts (QUInt8 encoder, dynamic activation quantization) scored 18.26% WER versus 8.28% for the same model in FP32 on 72 public FLEURS en-US clips.",
+     "quote": "The shipped Parakeet CPU artifacts use sherpa-onnx's dynamic INT8 quantization (QUInt8 encoder, dynamic activation quantization). On 72 public FLEURS en-US clips through the Vesper engine ([#233](https://github.com/rahulsharmavishwakarma/vesper/issues/233) comment, 21 Oct 2026), Parakeet TDT v3 INT8 scored **18.26% WER** against **8.28%** for the same model in FP32.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Replace dynamic INT8 Parakeet CPU artifacts with 4-bit weight-only quantization (Vesper issue #251)"
+    },
+    {
+     "cid": "W11-C05",
+     "claim": "WordFlow found the Parakeet v3 int8 accuracy loss comes from the int8 encoder: an fp32 encoder with the int8 decoder is fine, while an int8 encoder with the fp32 decoder is not.",
+     "quote": "v3 int8 (before) 19.3% 5 v3 fp32 (this pr) 10.3% 0 v3 fp16 10.3% 0 (but 3x slower on cpu) v2 int8 11.0% 0 - the cause is the int8 encoder. an fp32 encoder with the int8 decoder is fine; an int8 encoder with the fp32 decoder is not.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run Parakeet v3 in full precision: its int8 encoder drops sentences (WordFlow PR #88)"
+    },
+    {
+     "cid": "W11-C06",
+     "claim": "WordFlow's own per-channel dynamic int8 re-quantization of the fp32 encoder, MatMuls only, gave 11.1% WER with no truncations at 881 MB and 1.45 GB of memory, and ran faster than the existing int8.",
+     "quote": "Re-quantizing the fp32 encoder ourselves (per-channel dynamic int8 on MatMuls only) gave **11.1% WER with no truncations, at 881 MB and 1.45 GB of memory**. It also ran faster than the current int8.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run Parakeet v3 in full precision: its int8 encoder drops sentences (WordFlow PR #88)"
+    },
+    {
+     "cid": "W11-C14",
+     "claim": "For Parakeet v2 and Parakeet Unified, 4-bit weight-only showed no gain on 94 held-out clips (v2 4.95% to 5.05%, Unified 5.45% to 5.75%), both within noise and slower.",
+     "quote": "Parakeet v2 and Unified: 4-bit weight-only showed no gain on 94 held-out clips (v2 4.95% → 5.05%, Unified 5.45% → 5.75%; both within noise and slower).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Replace dynamic INT8 Parakeet CPU artifacts with 4-bit weight-only quantization (Vesper issue #251)"
+    },
+    {
+     "cid": "W11-C18",
+     "claim": "In WordFlow's Parakeet v3 comparison, fp16 matched fp32 at 10.3% WER with no cut-short outputs but was 3x slower on CPU, while the int8 export had 19.3% WER and 5 cut-short or empty outputs.",
+     "quote": "| model                 | word error rate | cut short / empty        | | --------------------- | --------------- | ------------------------ | | v3 int8 (before)      | 19.3%           | 5                        | | **v3 fp32 (this PR)** | **10.3%**       | **0**                    | | v3 fp16               | 10.3%           | 0 (but 3x slower on CPU) |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Run Parakeet v3 in full precision: its int8 encoder drops sentences (WordFlow PR #88)"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C42",
+     "claim": "In dictatr's whole-clip benchmark, the Parakeet TDT v2 fp32 sherpa-onnx control peaked at 3.39 GB RSS against 2.07 GB for v2 int8.",
+     "quote": "| Engine | Model | Path | WER | Latency p50 / p90 / max | CPU-s per audio-s | Peak memory | | --- | --- | --- | --- | --- | --- | --- | | sherpa-onnx CPU | Unified int8 | whole clip | 15.61% | 1.96 / 3.12 / 3.36 s | 0.185 | RSS 2.73 GB | | sherpa-onnx CPU | v2 int8 | whole clip | 10.36% | 1.87 / 3.01 / 3.28 s | 0.178 | RSS 2.07 GB | | sherpa-onnx CPU | v2 fp32 | whole clip | 10.13% | 2.29 / 3.64 / 3.91 s | 0.219 | RSS 3.39 GB |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "6f1495423976#66f7081beb",
+   "section": "12.3 Measure next",
+   "sentence": "| Change | Targets | Evidence | Expected effect | Cost/risk | Evaluate |\n| Fewer re-decodes inside dictatr's own windowing | CPU, release latency | L1-C35, L1-C40, L1-C41, W9-C15, W9-C18, W13-C15 | dictatr decodes 2.89 s of audio per audio-s [L1-C35]. Counter-evidence: Hex's buffered stream scored 7.16% vs 4.18%, 73 vs 14 deletions [L1-C40], and held 1.4 cores [L1-C41]; Hex's 34–40 ms finalize is Hex's engine [W13-C15] | WER can move non-monotonically with buffer settings [W9-C18] | WER vs CPU-s per audio-s, bootstrap intervals |",
+   "cited": [
+    {
+     "cid": "L1-C35",
+     "claim": "In dictatr's stream-mode benchmark over 24 dictations with sherpa-onnx, decoding used 0.519 CPU-seconds per audio-second and decoded 2.89 seconds of audio per second of input.",
+     "quote": "stream n=24 plainWER=6.12% (131/2140) audio=1124.0s first=0.204s latency p50=0.238s p90=0.433s max=0.721s rtf=0.1126\ncpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB\ndecoded/audio=2.89",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/results/gpu/stream0-dict-sherpa-unified-norm.txt (production-stream benchmark log)"
+    },
+    {
+     "cid": "L1-C40",
+     "claim": "In dictatr's GPU benchmark, Hex's buffered stream scored 7.16% against 4.18% for dictatr's levelled transcript.Stream on the same file, with 73 deletions against 14.",
+     "quote": "**Hex's buffered stream is less accurate than dictatr's windowing:** 7.16% against 4.18% for the levelled `transcript.Stream` on the same file (interval +1.08, +5.41), with 73 deletions against 14.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C41",
+     "claim": "In dictatr's GPU benchmark, Hex's buffered stream kept up on the CPU but occupied 1.4 cores for the whole dictation.",
+     "quote": "On the CPU it keeps up (blocks at most 0.30 s late), but it occupies 1.4 cores for as long as the dictation lasts.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "W9-C15",
+     "claim": "Adding large overlapping left/right context buffers to each chunk narrows the streaming-offline accuracy gap but requires significant redundant computation on the overlapping segments.",
+     "quote": "The accuracy gap between streaming and offline models can be reduced by using large overlapping buffers where left and right contexts are added to each chunk of audio, however, this requires significant redundant computations for overlapping segments.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Stateful Conformer with Cache-based Inference for Streaming Automatic Speech Recognition"
+    },
+    {
+     "cid": "W9-C18",
+     "claim": "In NVIDIA's experiments, buffered RNNT streaming was not robust to buffer and chunk size settings, while cache-aware models were more robust and more accurate at lower latency.",
+     "quote": "Additionally, in our experiments the performance of the buffered RNNT was not robust to the buffer and chunk size parameters, while cache-aware models were more robust and showed better accuracy with lower latency.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Stateful Conformer with Cache-based Inference for Streaming Automatic Speech Recognition"
+    },
+    {
+     "cid": "W13-C15",
+     "claim": "In a Hex replay of FLEURS clips at 1x into its production engine, every clip finished from the live stream 34-40 ms after the release tail (163 ms for the first, cold clip), against 168-889 ms for whole-clip transcription of 10.6-54.6 s clips.",
+     "quote": "FLEURS clips replayed at 1× into the production engine with live text:** the stream qualified and every clip finished from it in 34–40 ms after the release tail (163 ms for the first, cold), against 168–889 ms whole-clip for 10.6–54.6 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Hex (Rust) docs/features/dictation.md"
+    }
+   ]
+  },
+  {
+   "id": "deea07ebbee1#732f2ae692",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Build the personal test set first (our recommendation) [W16-C21, L1-C44].",
+   "cited": [
+    {
+     "cid": "W16-C21",
+     "claim": "AssemblyAI recommends a golden set of 100-300 representative files per audio slice, each with a corrected reference transcript, kept in version control or object storage.",
+     "quote": "Keep 100–300 representative files per audio slice (for example: phone calls, meetings, accented speech), each with a corrected reference transcript, in version control or object storage.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "How to measure transcription accuracy and evaluate speech recognition models"
+    },
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "50379f4da4c9#516474e332",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Run the PipeWire raw-vs-processed A/B [L1-C33] and the key-offset replay [L1-C45, W13-C11].",
+   "cited": [
+    {
+     "cid": "L1-C33",
+     "claim": "On this machine, a PipeWire config applies WebRTC audio processing (noise suppression, AGC, high-pass filter, transient suppression) to the built-in mic and outputs the processed audio as the voiceio_source node, leaving the raw mic untouched.",
+     "quote": "# WebRTC audio processing (APM) for the built-in mic:\n# noise suppression + AGC + HPF + transient suppression.\n# Output node: voiceio_source (processed). Raw mic stays untouched.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "This machine's PipeWire echo-cancel/WebRTC microphone config (~/.config/pipewire/pipewire.conf.d/60-webrtc-mic.conf)"
+    },
+    {
+     "cid": "L1-C45",
+     "claim": "When a session starts from a key or click, dictatr keeps the last 0.4 s of pre-trigger audio so speech that began with the press is not clipped.",
+     "quote": "A key or click keeps a moment of pre-trigger audio so // speech that began with the press is not clipped. Either way the // stream opens at the first confirmed speech. d.turn.Open() if keyword == \"\" { for _, p := range d.preroll { d.turn.Add(p) } d.turn.RetainLast(0.4) }",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/daemon/session.go at f813a3c"
+    },
+    {
+     "cid": "W13-C11",
+     "claim": "Before Hex added a release tail, its replay of 102 clips with Unified English kept the final word on 10/10 real clips when the release came at 0 to +200 ms, but only 9/10 at -50 ms, 7/10 at -100 ms, 4/10 at -150 ms and 2/10 at -200 ms.",
+     "quote": "On 2026-10-15, before the tail, across 102 clips (70 real voice recordings, 20 macOS `say` clips, and 12 ElevenLabs `eleven_v4` clips) with Unified English, clips matched the release to the sample; releasing at `0 ms`..`+200 ms` kept the final word on 10/10 real clips (`-50 ms`: 9/10; `-100 ms`: 7/10; `-150 ms`: 4/10; `-200 ms`: 2/10).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Hex (Rust) docs/features/dictation.md"
+    }
+   ]
+  },
+  {
+   "id": "7536fc75dcd2#8e8357ad4f",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Offer the Vulkan decoder as an opt-in where the 780M is present [L1-C36, L1-C39].",
+   "cited": [
+    {
+     "cid": "L1-C36",
+     "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  },
+  {
+   "id": "6c29b32fa75f#1cc3ee1dcb",
+   "section": "12.6 What this means for dictatr: sequencing",
+   "sentence": "Next, rare words, the largest error class on read FLEURS dictations [L1-C02, L1-C44].",
+   "cited": [
+    {
+     "cid": "L1-C02",
+     "claim": "On the dictation set, rare/OOV reference words cause 34.9% of errors, near-homophone substitutions 17.0%, and homophones 1.9%.",
+     "quote": "On the dictation set, of 106 errors: rare/OOV 37 (34.9%), function/filler 19 (17.9%), near-homophone 18 (17.0%), other substitution 14 (13.2%), other insertion 10 (9.4%), other deletion 6 (5.7%), homophone 2 (1.9%).",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "L1 error census of the shipped recognizer (_local/census.md, generated by _local/census.py)"
+    },
+    {
+     "cid": "L1-C44",
+     "claim": "dictatr's benchmark dictations are made of read FLEURS sentences.",
+     "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ]
+  }
+ ]
+}

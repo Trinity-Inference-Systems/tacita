@@ -1,0 +1,42 @@
+{"id": "L1-C01#520fa659f1", "verdict": "partial", "reason": "The conditions 'Whisper normalization', 'without compound merging', 'shipped production stream' and 'read dictations' are not stated in the quote, which gives only the counts."}
+{"id": "L1-C02#8a3b2d8bfc", "verdict": "partial", "reason": "The quote says 'rare/OOV' and 'near-homophone' without specifying 'out-of-CMUdict' or 'one phoneme apart'."}
+{"id": "L1-C09#27c06bcedf", "verdict": "not_supported", "reason": "The table row gives 9.21% and 5.65% without column labels, so 'level-normalizing each decode window' and 'plain WER' are not established."}
+{"id": "L1-C10#8ee5c55bd5", "verdict": "partial", "reason": "The quote has no subject, so 'Qwen3-ASR through sherpa-onnx' as the thing that returns no token times is not stated."}
+{"id": "L1-C11#476150251c", "verdict": "partial", "reason": "The quote shows nemo_transducer and greedy_search but does not say this is the 'final Parakeet recognizer'."}
+{"id": "W1-C04#dee381610b", "verdict": "partial", "reason": "The scope 'on the LibriSpeech biasing benchmark' is not in the quote."}
+{"id": "W1-C19#5a8402bd14", "verdict": "partial", "reason": "'in one Aho-Corasick graph' is not stated in the quote."}
+{"id": "W1-C20#db3edfe245", "verdict": "partial", "reason": "The scope 'On LibriSpeech' is not stated in the quote."}
+{"id": "W1-C29#b1f566a905", "verdict": "partial", "reason": "The claim drops the quote's 'On Mac and Windows' platform scope."}
+{"id": "W2-C09#6c23f48066", "verdict": "partial", "reason": "'NGPU-LM' and 'only' are not in the quote, which just says the LM was built on the 200-keyword list."}
+{"id": "W2-C17#0338bafd68", "verdict": "partial", "reason": "The quote 'Path to RNN LM model' does not name the '--lm' option."}
+{"id": "W2-C25#b69f542d22", "verdict": "partial", "reason": "The quote speaks of 'trials' generally and does not say they are 'LM-weight optimization' trials."}
+{"id": "W3-C07#957a67c056", "verdict": "partial", "reason": "The quote's 'e.g., an artist's right to fail' does not say that phrase is the one corrupted, and false positives are only said to affect a ratio."}
+{"id": "W3-C09#a41c522baf", "verdict": "partial", "reason": "The method 'phonetic search plus rescoring' is not described in the quote, which says only 'our approach'."}
+{"id": "W3-C10#a8c70ee5e8", "verdict": "partial", "reason": "The quote's subject is missing, so 'phone confusion probabilities' is not stated."}
+{"id": "W3-C21#df6e5631a2", "verdict": "partial", "reason": "The claim's 'so that' adds purpose where the quote states only a consequence ('This means you can use...')."}
+{"id": "W4-C13#6867e56c0a", "verdict": "partial", "reason": "'highest masked-LM-probability candidate' is not in the quote, which says only 'MLM-based selection'."}
+{"id": "W4-C30#3f67d3b378", "verdict": "partial", "reason": "The quote's hypothetical 'we could almost entirely eliminate' and unnamed 'value of 100' become an actual result for a 'magnitude threshold'."}
+{"id": "W4-C32#deeab35ac3", "verdict": "partial", "reason": "The comparison baseline 'than on the news data' and 'naturally occurring ... mined' are not in the quote."}
+{"id": "W5-C01#64574f4f29", "verdict": "partial", "reason": "The condition 'fine-tuning setting' is not stated in the quote."}
+{"id": "W5-C05#4c78b3eaa7", "verdict": "partial", "reason": "The quote says 'Transducer ASR' and does not specify 'Conformer'."}
+{"id": "W5-C08#23aaa9d00a", "verdict": "partial", "reason": "'GPT-4' and 'models below large-v2' are not stated; the quote only excludes large-v2."}
+{"id": "W5-C20#41f1b4d4ee", "verdict": "partial", "reason": "The quote does not say the 3.2% and 2.6% reductions are 'relative'."}
+{"id": "W5-C24#7fc510605d", "verdict": "partial", "reason": "The quote does not attribute the 96ms LTL increase to 'adding the StreamCorrect corrector'."}
+{"id": "W5-C27#835cfe5090", "verdict": "partial", "reason": "'in English only' strengthens the quote's 'Available in English'."}
+{"id": "W6-C02#2ff60467bc", "verdict": "partial", "reason": "The quote does not identify Nist1 as 'frequency-of-occurrence voting'."}
+{"id": "W6-C13#b2bfb62f6e", "verdict": "partial", "reason": "The quote says 'get log probability' but not that the log-probability 'of the selected token' is kept."}
+{"id": "W6-C26#f9e947a0c1", "verdict": "partial", "reason": "The claim drops 'always' from 'may not always reduce the WER'."}
+{"id": "W6-C27#c4d30b78f9", "verdict": "partial", "reason": "The table columns are unlabeled, so it is not stated that 18.1 and 16.4 are 'teacher WER'."}
+{"id": "W6-C28#11a012d927", "verdict": "partial", "reason": "The table columns are unlabeled, so it is not stated that 20.2 and 18.8 are teacher WER."}
+{"id": "W6-C29#7258ec9946", "verdict": "partial", "reason": "The row lacks column labels, so 'WER', 'before' and 'after correction' for 3.11 and 3.34 are not stated."}
+{"id": "W7-C05#9609e23814", "verdict": "partial", "reason": "'which NeMo ITN uses' is not stated in the quote."}
+{"id": "W7-C10#c95f46a492", "verdict": "partial", "reason": "The quote's subject is 'this', so 'a punctuation and case restoration model' is not stated."}
+{"id": "W7-C25#b48f2cfb7f", "verdict": "partial", "reason": "The quote does not expand FER as 'error rate on fluent words'."}
+{"id": "W7-C27#1705215303", "verdict": "partial", "reason": "The quote says 'some errors', not 'ITN errors'."}
+{"id": "W7-C30#ca09f6df77", "verdict": "supported"}
+{"id": "W8-C05#41503c9fda", "verdict": "partial", "reason": "The quote says '40 tested configurations' and does not say they are 'model-by-condition'."}
+{"id": "W8-C06#8b3d1efeb4", "verdict": "partial", "reason": "The condition 'when the noisy audio was enhanced' is not stated in the quote."}
+{"id": "W8-C08#55bba78455", "verdict": "partial", "reason": "The quote says 'The audio', not 'desktop audio'."}
+{"id": "W8-C09#db670ed3da", "verdict": "partial", "reason": "The quote does not say the distortion comes from 'deep-learning noise suppression'."}
+{"id": "W8-C14#8748d5f41e", "verdict": "supported"}
+{"id": "W8-C23#d83c7d4b8b", "verdict": "partial", "reason": "The quote does not say the default being set is the 'merge algorithm'."}

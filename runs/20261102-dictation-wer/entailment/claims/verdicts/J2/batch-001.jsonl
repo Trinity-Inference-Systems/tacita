@@ -1,0 +1,50 @@
+{"id": "W2-C03#1ab731a75a", "verdict": "supported"}
+{"id": "W2-C04#58468f9385", "verdict": "supported"}
+{"id": "W2-C05#5f665da1dd", "verdict": "partial", "reason": "Quote says the algorithm was introduced 'to address' the issue, not that it 'avoids' the blank problem."}
+{"id": "W2-C06#4e4748c1b9", "verdict": "supported"}
+{"id": "W2-C07#e90d064c74", "verdict": "supported"}
+{"id": "W2-C08#80c111e8c6", "verdict": "partial", "reason": "Quote refers only to 'such approach'; 'full-vocabulary LM scoring at every greedy step' and 'n-gram' are not stated."}
+{"id": "W2-C09#6c23f48066", "verdict": "partial", "reason": "Quote says the LM was 'built on' the keyword list, not built 'only' from it."}
+{"id": "W2-C10#16622b1d3f", "verdict": "partial", "reason": "The parenthetical 'with ILM subtraction available' is not in the quote."}
+{"id": "W2-C11#17d486a2fe", "verdict": "partial", "reason": "Claim drops the hedge 'generally' in 'performing generally close to ILME'."}
+{"id": "W2-C12#edc825e061", "verdict": "supported"}
+{"id": "W2-C13#430f7a2ff3", "verdict": "partial", "reason": "Quote fragment does not identify 2.77/7.08 as the best 'shallow-fusion' WER."}
+{"id": "W2-C14#049be04f57", "verdict": "supported"}
+{"id": "W2-C15#d660b21856", "verdict": "partial", "reason": "Quote is a bare comment; it does not show this belongs to the offline LM config's 'model' field."}
+{"id": "W2-C16#631bb951d2", "verdict": "partial", "reason": "Quote shows a lodr_fst field but not that it is in OfflineLMConfig."}
+{"id": "W2-C17#0338bafd68", "verdict": "supported"}
+{"id": "W2-C18#97f7a753db", "verdict": "partial", "reason": "Quote says 'when --lm is given' but does not say --lm is an 'RNN LM'."}
+{"id": "W2-C19#bc66eff94b", "verdict": "partial", "reason": "The condition 'applying the LM only to non-blank tokens' is not in the quote."}
+{"id": "W2-C20#e95171121f", "verdict": "supported"}
+{"id": "W2-C21#9d40c0d00f", "verdict": "partial", "reason": "Quote does not mention personalized LMs 'trained on each user's text-only data' or 'UserLibri'."}
+{"id": "W2-C22#37c3e99689", "verdict": "partial", "reason": "Quote says 'statistical language models'; the '(n-gram)' specification is added."}
+{"id": "W2-C23#ab5459090a", "verdict": "supported"}
+{"id": "W2-C24#f230437e18", "verdict": "partial", "reason": "Quote's hedge 'could be indicative' is strengthened to an attribution of cause ('attributes ... partly')."}
+{"id": "W2-C25#b69f542d22", "verdict": "partial", "reason": "Quote says too many trials 'may' lead to overfitting; claim states it as a finding."}
+{"id": "W2-C26#4cf9cbdf56", "verdict": "partial", "reason": "Quote does not state the method 'rescores and expands n-best lists with LLMs'."}
+{"id": "W3-C01#cd2c990d65", "verdict": "supported"}
+{"id": "W3-C02#6c4f7c8a79", "verdict": "supported"}
+{"id": "W3-C03#c86bfb6048", "verdict": "supported"}
+{"id": "W3-C04#0410d301cc", "verdict": "supported"}
+{"id": "W3-C05#b13d03f413", "verdict": "supported"}
+{"id": "W3-C06#6b037f788a", "verdict": "supported"}
+{"id": "W3-C07#957a67c056", "verdict": "supported"}
+{"id": "W3-C08#9a662294b7", "verdict": "supported"}
+{"id": "W3-C09#a41c522baf", "verdict": "supported"}
+{"id": "W3-C10#a8c70ee5e8", "verdict": "supported"}
+{"id": "W3-C11#7bf43860fa", "verdict": "supported"}
+{"id": "W3-C12#de3b7cc37f", "verdict": "supported"}
+{"id": "W3-C13#e801f34b75", "verdict": "supported"}
+{"id": "W3-C14#29561d7d80", "verdict": "supported"}
+{"id": "W3-C15#8ea6c7a205", "verdict": "supported"}
+{"id": "W3-C16#c89bea125f", "verdict": "supported"}
+{"id": "W3-C17#0960d2cba9", "verdict": "supported"}
+{"id": "W3-C18#5b17a7e7dc", "verdict": "supported"}
+{"id": "W3-C19#1c62c171b7", "verdict": "supported"}
+{"id": "W3-C21#df6e5631a2", "verdict": "partial", "reason": "Quote's second sentence says 'DeepPhonemizer' can be used in non-GPL software, not that OpenPhonemizer was designed so it can be."}
+{"id": "W3-C22#d7b605070a", "verdict": "supported"}
+{"id": "W3-C23#3511365dc0", "verdict": "partial", "reason": "Quote does not identify the subject as Dragon's 'spelling mode'."}
+{"id": "W3-C24#a316615b60", "verdict": "supported"}
+{"id": "W3-C25#eaefaf3031", "verdict": "supported"}
+{"id": "W3-C26#cfafb78e46", "verdict": "partial", "reason": "The scope 'for spoken name capture' is not stated in the quote."}
+{"id": "W4-C01#0076b762bb", "verdict": "partial", "reason": "Quote gives µ = 10 but does not define it as a 'magnitude threshold' or the system as a confusion-set 'detector'."}

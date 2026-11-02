@@ -1,0 +1,50 @@
+{"id": "L1-C01#520fa659f1", "verdict": "partial", "reason": "The quote does not state the Whisper normalization, no-compound-merging condition, production stream or 'read' dictations."}
+{"id": "L1-C02#8a3b2d8bfc", "verdict": "supported"}
+{"id": "L1-C03#7c6de565bf", "verdict": "supported"}
+{"id": "L1-C04#deecd76721", "verdict": "supported"}
+{"id": "L1-C05#e2503a398f", "verdict": "partial", "reason": "The most frequent substitution is 'the → a', so 'most frequent are proper nouns and rare words' overstates the quote."}
+{"id": "L1-C06#0d8922cb25", "verdict": "partial", "reason": "The quote lists counts but not that acronym spelling conventions cause them (causality added)."}
+{"id": "L1-C07#b41150c75b", "verdict": "supported"}
+{"id": "L1-C08#06f1a35920", "verdict": "supported"}
+{"id": "L1-C09#27c06bcedf", "verdict": "partial", "reason": "The quote row gives 9.21% and 5.65% but does not name level-normalizing each decode window as the change."}
+{"id": "L1-C10#8ee5c55bd5", "verdict": "supported"}
+{"id": "L1-C11#476150251c", "verdict": "supported"}
+{"id": "L1-C12#8960c02a3d", "verdict": "partial", "reason": "'no phonetic or fuzzy matching' is not stated in the quote."}
+{"id": "L1-C13#56f5af31a6", "verdict": "supported"}
+{"id": "L1-C14#46abff68a1", "verdict": "partial", "reason": "The quote is truncated after 'an optional', so 'alternate hypothesis' is not stated."}
+{"id": "L1-C15#2c56a64848", "verdict": "supported"}
+{"id": "L1-C16#a554528f37", "verdict": "supported"}
+{"id": "L1-C17#62e1039b5e", "verdict": "supported"}
+{"id": "L1-C18#50f5100f95", "verdict": "partial", "reason": "'so it ships no CTC head' is an inference not stated in the quote."}
+{"id": "L1-C19#d7f6af62b2", "verdict": "supported"}
+{"id": "L1-C20#b6a3e8931a", "verdict": "supported"}
+{"id": "W1-C01#eb3dd8c930", "verdict": "supported"}
+{"id": "W1-C02#42e80a5d6c", "verdict": "supported"}
+{"id": "W1-C03#5fa2783d14", "verdict": "supported"}
+{"id": "W1-C04#dee381610b", "verdict": "partial", "reason": "'on the LibriSpeech biasing benchmark' is not stated in the quote."}
+{"id": "W1-C05#4131dedeeb", "verdict": "supported"}
+{"id": "W1-C06#b406d33982", "verdict": "supported"}
+{"id": "W1-C07#a95a2cb7f4", "verdict": "partial", "reason": "The quote says a hybrid model 'enables' CTC-WS, not that it is 'required'."}
+{"id": "W1-C08#ca8e94f48d", "verdict": "supported"}
+{"id": "W1-C09#ec0cac6a6b", "verdict": "partial", "reason": "The condition 'when the unboosted greedy choice is not blank' is only implied by 'Otherwise' without stating it."}
+{"id": "W1-C11#fba6aa4377", "verdict": "supported"}
+{"id": "W1-C12#97847494c0", "verdict": "supported"}
+{"id": "W1-C13#3c3922e01e", "verdict": "partial", "reason": "'which enables hotwords for them' is not stated in the quote."}
+{"id": "W1-C15#26e5eca286", "verdict": "supported"}
+{"id": "W1-C16#f325ceadbd", "verdict": "partial", "reason": "The quote does not say the tuning was on the NeMo TDT beam search."}
+{"id": "W1-C17#e0a9dffeaf", "verdict": "supported"}
+{"id": "W1-C18#3fb66ffcc6", "verdict": "partial", "reason": "'improved named entities' and 'Aho-Corasick keyword biasing alone' are not stated in the quote."}
+{"id": "W1-C19#5a8402bd14", "verdict": "supported"}
+{"id": "W1-C20#db3edfe245", "verdict": "partial", "reason": "'On LibriSpeech' is not stated in the quote."}
+{"id": "W1-C21#a1c2b9b839", "verdict": "partial", "reason": "The quote does not identify the method as prefix-gated shallow-fusion biasing using context prefixes."}
+{"id": "W1-C22#5ba414d2e0", "verdict": "supported"}
+{"id": "W1-C23#67ade800fb", "verdict": "supported"}
+{"id": "W1-C24#6e343dda54", "verdict": "partial", "reason": "The purpose 'to limit degradation of non-list words' and 'greedy GPU-PB' context are not in the quote."}
+{"id": "W1-C25#36afbaefdd", "verdict": "partial", "reason": "'per-utterance' lists are not stated in the quote."}
+{"id": "W1-C26#d3ad5690cf", "verdict": "supported"}
+{"id": "W1-C27#f23a8794dd", "verdict": "supported"}
+{"id": "W1-C28#1f25edeb02", "verdict": "supported"}
+{"id": "W1-C29#b1f566a905", "verdict": "supported"}
+{"id": "W1-C30#dd445eb7d8", "verdict": "partial", "reason": "The quote lists the categories but does not state that auto-learning 'skips' them."}
+{"id": "W2-C01#d2e9262128", "verdict": "partial", "reason": "The quote does not mention 'n-gram LM fusion'."}
+{"id": "W2-C02#ac20fc8619", "verdict": "partial", "reason": "The quote says avoiding 'significant' slowdown, not the beam-search slowdown entirely."}

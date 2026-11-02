@@ -1,0 +1,149 @@
+{
+ "section_file": "runs/20261102-dictation-wer/sections/09-speed.md",
+ "claim_pack": "runs/20261102-dictation-wer/sections/09-speed.claims.jsonl",
+ "items": [
+  {
+   "id": "2e5f40e56d8b#e189f6aa9a",
+   "section": "9.1 What dictatr runs today",
+   "sentence": "dictatr has already measured a GGUF Q8_0 export of Parakeet Unified run by transcribe.cpp on this machine's Radeon 780M (Ryzen 7 8845H, Mesa RADV Vulkan) [L1-C39, L1-C52].",
+   "cited": [
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C52",
+     "claim": "dictatr's GPU benchmark ran on a Ryzen 7 8845H with a Radeon 780M integrated GPU using Mesa RADV Vulkan.",
+     "quote": "- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ],
+   "verdict": "not_supported",
+   "reasons": {
+    "J1": "The cited claims say only 'transcribe.cpp Q8_0'; neither one says the export is GGUF or that the model is Parakeet Unified.",
+    "J2": "No cited claim says the measured model is a GGUF export of Parakeet Unified; L1-C39 only names transcribe.cpp Q8_0 on Vulkan."
+   }
+  },
+  {
+   "id": "cdc4091022af#0ee71f4f9a",
+   "section": "9.2 ONNX Runtime threads, spinning and memory",
+   "sentence": "That project later picked official sherpa-onnx 1.13.8 with seven threads and spinning off, on an Intel i9-13900KF host [W9-C28]; whether that is the same host as the 662→107 ms test is not stated [NFD].",
+   "cited": [
+    {
+     "cid": "W9-C28",
+     "claim": "The repo's 2026-09-18 comparison chose official sherpa-onnx 1.13.8 with seven threads and spinning disabled, which outperformed its earlier custom wheel on an Intel i9-13900KF host.",
+     "quote": "The 2026-09-18 comparison selected **official sherpa-ONNX 1.13.8 with seven threads and spinning disabled**. It outperformed our earlier custom wheel on the tested Ubuntu 24.04 x86-64 / CPython 3.12 / Intel i9-13900KF host.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "KoljaB/sherpa-onnx-cpu-tuning: Experimental sherpa-ONNX CPU session tuning"
+    }
+   ],
+   "verdict": "unresolved",
+   "reasons": {
+    "J1": "'Later' sets a time order against the 662->107 ms test that W9-C28 does not establish.",
+    "J2": "That the project picked this setup 'later' than the 662→107 ms test is not backed by W9-C28, which gives no ordering relative to that test."
+   }
+  },
+  {
+   "id": "bb43b93e52ff#c86d028545",
+   "section": "9.4 Overlapping windows: the re-decode cost",
+   "sentence": "For the cache-aware model, offline and streaming accuracy match because training and evaluation use the same limited contexts [W9-C19]. dictatr does not run NeMo's pipeline: its offline recognizer re-decodes the unfinished part with a few seconds of what came before at each pause, and logs 2.89 s decoded per audio second [L1-C11, L1-C51, L1-C35].",
+   "cited": [
+    {
+     "cid": "W9-C19",
+     "claim": "For the cache-aware chunk-aware model, accuracy is identical in offline and streaming evaluation because training and evaluation use the same limited contexts.",
+     "quote": "The accuracy of our streaming model is exactly the same when evaluated in offline and streaming modes as training and evaluation have the same limited contexts.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Stateful Conformer with Cache-based Inference for Streaming Automatic Speech Recognition"
+    },
+    {
+     "cid": "L1-C11",
+     "claim": "dictatr's offline English Parakeet transducer recognizer decodes greedily.",
+     "quote": "offline is the english parakeet transducer recognizer. it is safe for // concurrent use; decodes are serialized. // // it decodes greedily.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr internal/speech/engines.go at f813a3c"
+    },
+    {
+     "cid": "L1-C51",
+     "claim": "dictatr's README says that while the user speaks, each pause re-decodes the unfinished part of the transcript together with a few seconds of what came before.",
+     "quote": "While you speak, each pause re-decodes the unfinished part together with a few seconds of what came before.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C35",
+     "claim": "In dictatr's stream-mode benchmark over 24 dictations, decoding used 0.519 CPU-seconds per audio-second and the run logged decoded/audio=2.89.",
+     "quote": "stream n=24 plainWER=6.12% (131/2140) audio=1124.0s first=0.204s latency p50=0.238s p90=0.433s max=0.721s rtf=0.1126\ncpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB\ndecoded/audio=2.89",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/results/gpu/stream0-dict-sherpa-unified-norm.txt (production-stream benchmark log)"
+    }
+   ],
+   "verdict": "unresolved",
+   "reasons": {
+    "J2": "No cited claim states that dictatr does not run NeMo's pipeline."
+   }
+  },
+  {
+   "id": "d5343a5db5b2#56a57fd42c",
+   "section": "9.7 Other hardware: claims and counter-evidence",
+   "sentence": "| Option | For | Against | cids |\n| Vulkan on the 780M (transcribe.cpp, dictatr's own benchmark) | GGUF Q8_0 export of Parakeet Unified: p90 release-to-text 0.51→0.20 s; 0.51→0.09 CPU-s/audio-s; 1.3–1.6 vs 1.8–2.7 GB total memory; WER tie when levelled (4.37% vs 4.18%) | Other-OS GPUs unmeasured [NFD] | L1-C36, L1-C37, L1-C38, L1-C39, L1-C52 |",
+   "cited": [
+    {
+     "cid": "L1-C36",
+     "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C37",
+     "claim": "In dictatr's GPU benchmark, transcribe.cpp on Vulkan needed 0.09 CPU-seconds per audio-second in the real-time stream against 0.51 for sherpa-onnx.",
+     "quote": "- **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C38",
+     "claim": "In dictatr's GPU benchmark, total memory for Parakeet Unified on transcribe.cpp Vulkan was 1.3–1.6 GB against 1.8–2.7 GB for the sherpa-onnx int8 process.",
+     "quote": "- **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.\n  - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C39",
+     "claim": "In dictatr's GPU benchmark with level normalization, the 24 dictations through transcript.Stream scored 4.37% with sherpa-onnx int8 and 4.18% with transcribe.cpp Q8_0 on Vulkan, a difference of −0.19 points (95% interval −0.54 to +0.19).",
+     "quote": "| Set | sherpa-onnx int8 | transcribe.cpp Q8_0 (Vulkan) | transcribe.cpp − sherpa-onnx (95% interval) | Without normalization, sherpa-onnx / transcribe.cpp |\n| --- | --- | --- | --- | --- |\n| 24 dictations, `transcript.Stream` | 4.37% | 4.18% | −0.19 (−0.54, +0.19) | 8.09% / 4.18% |",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C52",
+     "claim": "dictatr's GPU benchmark ran on a Ryzen 7 8845H with a Radeon 780M integrated GPU using Mesa RADV Vulkan.",
+     "quote": "- **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    }
+   ],
+   "verdict": "not_supported",
+   "reasons": {
+    "J1": "None of the cited claims says the export is GGUF.",
+    "J2": "No cited claim says the measured model is a GGUF export; the cited claims give only Q8_0 on transcribe.cpp and Parakeet Unified."
+   }
+  }
+ ]
+}

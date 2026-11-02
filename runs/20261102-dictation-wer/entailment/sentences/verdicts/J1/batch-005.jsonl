@@ -1,0 +1,50 @@
+{"id": "4456638d43fd#edf3c8de65", "verdict": "supported", "reason": ""}
+{"id": "8c76a66a9a06#a5bb338674", "verdict": "supported", "reason": ""}
+{"id": "164b7e88c7f0#1c6b3fbd86", "verdict": "supported", "reason": ""}
+{"id": "554479775683#4865551c5b", "verdict": "supported", "reason": ""}
+{"id": "691fec106c5b#99239b3ea0", "verdict": "supported", "reason": ""}
+{"id": "06e94e4a4d9a#f1fa78071e", "verdict": "supported", "reason": ""}
+{"id": "e1f52efd40ec#d5939098f8", "verdict": "supported", "reason": ""}
+{"id": "6e6f26f95d12#b017dbc068", "verdict": "supported", "reason": ""}
+{"id": "6ccc0c10ecf2#9cb37fb043", "verdict": "supported", "reason": ""}
+{"id": "9aecc467b800#f259c6b047", "verdict": "supported", "reason": ""}
+{"id": "1b63244ae011#f1d4e7d251", "verdict": "supported", "reason": ""}
+{"id": "fe52ead7597b#ac3e79c82e", "verdict": "overstated", "reason": "The claim says the Go LM config takes a model path and a scale; 'only' (exhaustiveness) is not stated."}
+{"id": "a048aba66ce1#6243c8b234", "verdict": "supported", "reason": ""}
+{"id": "aab5764e0daf#c67b9aecca", "verdict": "supported", "reason": ""}
+{"id": "03b4d9d90fc3#ac3e79c82e", "verdict": "supported", "reason": ""}
+{"id": "0c8805e83fec#f1d4e7d251", "verdict": "overstated", "reason": "The absence of a greedy-path LM option is an inference from a listed field set and is stated as fact without an (inferred) marker."}
+{"id": "5b0c27f346d6#4f9fa1fabc", "verdict": "supported", "reason": ""}
+{"id": "352d88bb14de#be7e59cc18", "verdict": "supported", "reason": ""}
+{"id": "5ae705f83b74#44f6bd00bb", "verdict": "supported", "reason": ""}
+{"id": "a07623267548#8370cc74e0", "verdict": "supported", "reason": ""}
+{"id": "7e2648a234ac#8bd4047a7d", "verdict": "supported", "reason": ""}
+{"id": "949c37cb92e2#e8228374df", "verdict": "supported", "reason": ""}
+{"id": "bb1cb10bcd67#c40a97a1d4", "verdict": "supported", "reason": ""}
+{"id": "4b949cfdf256#1ddd41f0e9", "verdict": "supported", "reason": ""}
+{"id": "63925707d0bf#b50ebb43a2", "verdict": "supported", "reason": ""}
+{"id": "aa8e11db31cd#1c5c8b7f85", "verdict": "supported", "reason": ""}
+{"id": "8582f0178a29#5014de89c9", "verdict": "supported", "reason": ""}
+{"id": "7eeb99f62978#99239b3ea0", "verdict": "overstated", "reason": "NeMo says higher weights 'can lead to' excess blanks; the cell drops the hedge and says they 'cause' them."}
+{"id": "f2d47c7edde7#df1a5ea6f4", "verdict": "supported", "reason": ""}
+{"id": "3119e822512d#874209f3a0", "verdict": "supported", "reason": ""}
+{"id": "6b6a454f8b54#8837a527bf", "verdict": "overstated", "reason": "Runaway was observed only at scores 5 and 8; 'score >= 5' widens it to all higher scores."}
+{"id": "86c51cfb143c#8231f2961c", "verdict": "not_supported", "reason": "No cited claim says LmConfig fusion requires modified beam search; the cited claims cover only beam WER and the ONNX/RNN LM format."}
+{"id": "59489bbeed68#7ece1cd63d", "verdict": "supported", "reason": ""}
+{"id": "8c73aad9bc99#54f6cc3396", "verdict": "overstated", "reason": "The source reports no significant improvement without an LM; 'no beam gain' drops the 'significant' qualifier."}
+{"id": "a9427167247a#ecd2262a43", "verdict": "supported", "reason": ""}
+{"id": "0d5ebe4e5047#280ca67e42", "verdict": "supported", "reason": ""}
+{"id": "8fc81ba20b26#b017dbc068", "verdict": "overstated", "reason": "The authors call it impractical with conventional CPU-bound sequential LM implementations, not CPU full-vocabulary scoring in general, and 'risk is high' is an unlabeled inference."}
+{"id": "7b97c8e36d4f#f259c6b047", "verdict": "supported", "reason": ""}
+{"id": "efc6e2156667#3b3754cb36", "verdict": "supported", "reason": ""}
+{"id": "da5003e28d98#274b953516", "verdict": "supported", "reason": ""}
+{"id": "75275755a258#678c559722", "verdict": "supported", "reason": ""}
+{"id": "7308196d9363#33d3b865fd", "verdict": "supported", "reason": ""}
+{"id": "9a5f3bc58cb9#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "e02ffcbaa397#e388676333", "verdict": "supported", "reason": ""}
+{"id": "effcc9dd3931#c3a3171f58", "verdict": "supported", "reason": ""}
+{"id": "e5508e1896d4#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "11c2515e7791#678c559722", "verdict": "supported", "reason": ""}
+{"id": "16807c582fe0#7c06488239", "verdict": "supported", "reason": ""}
+{"id": "b293033b8e5f#40e3f0a701", "verdict": "supported", "reason": ""}
+{"id": "131d00d49609#ebf2c762dd", "verdict": "supported", "reason": ""}

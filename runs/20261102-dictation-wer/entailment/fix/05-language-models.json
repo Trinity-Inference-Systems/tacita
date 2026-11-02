@@ -1,0 +1,33 @@
+{
+ "section_file": "runs/20261102-dictation-wer/sections/05-language-models.md",
+ "claim_pack": "runs/20261102-dictation-wer/sections/05-language-models.claims.jsonl",
+ "items": [
+  {
+   "id": "b1957eb924cb#d3c9876d87",
+   "section": "5.7 What this means for dictatr",
+   "sentence": "If deletions dominate, sweep blank penalty [L1-C15]; in NGPU-LM's tests, blank dominance raised deletions when LM scores were added [W2-C04], and whether it also drives dictatr's LM-free beam regression is untested [NFD].",
+   "cited": [
+    {
+     "cid": "L1-C15",
+     "claim": "sherpa-onnx 1.13.8's Go offline recognizer config offers greedy_search or modified_beam_search decoding plus hotwords file and score, blank penalty, rule FSTs/FARs and a homophone replacer.",
+     "quote": "// Valid decoding method: greedy_search, modified_beam_search DecodingMethod string // Used only when DecodingMethod is modified_beam_search. MaxActivePaths int HotwordsFile string HotwordsScore float32 BlankPenalty float32 RuleFsts string RuleFars string Hr HomophoneReplacerConfig",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "sherpa-onnx Go bindings v1.13.8 (sherpa_onnx.go, Linux module)"
+    },
+    {
+     "cid": "W2-C04",
+     "claim": "Directly adding LM scores to transducer scores increased the deletion rate because the blank symbol, which the LM does not score, dominates.",
+     "quote": "In initial experiments, we found that directly combining transducer and language model scores led to an increased deletion rate. This issue arises due to the dominance of the blank symbol (which is not scored by LM), negatively impacting performance.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "NGPU-LM: GPU-Accelerated N-Gram Language Model for Context-Biasing in Greedy ASR Decoding"
+    }
+   ],
+   "verdict": "unresolved",
+   "reasons": {
+    "J1": "No cited claim establishes that dictatr has an LM-free beam regression, and the 'sweep blank penalty' advice is unlabeled."
+   }
+  }
+ ]
+}

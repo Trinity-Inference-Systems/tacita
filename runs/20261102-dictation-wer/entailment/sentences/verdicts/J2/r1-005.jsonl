@@ -1,0 +1,50 @@
+{"id": "0a62a12fc67f#bfeec2a3ee", "verdict": "not_supported", "reason": "No cited claim backs the 'privacy and indicator implications' risk."}
+{"id": "99acdad7cf7e#d443ac2819", "verdict": "not_supported", "reason": "No cited claim establishes a 100 ms p90 bar, so 'breaks the 100 ms p90 bar' is unbacked."}
+{"id": "fd4fc4ef5fc7#65e8f6e91f", "verdict": "supported", "reason": ""}
+{"id": "4cb19689f981#28068e0429", "verdict": "not_supported", "reason": "The '100 ms p90 bar' has no backing in any cited claim."}
+{"id": "ff19b1c6cda4#80cdc63cd9", "verdict": "supported", "reason": ""}
+{"id": "c792f3de3194#aa69a4d0eb", "verdict": "supported", "reason": ""}
+{"id": "d914f4edc5e6#78069f796b", "verdict": "not_supported", "reason": "No cited claim says the decode windows overlap; L1-C07 mentions only windows and L1-C09 is about normalization."}
+{"id": "c70e6bd1be0e#e55807570b", "verdict": "supported", "reason": ""}
+{"id": "6c9af5e54053#aa69a4d0eb", "verdict": "overstated", "reason": "The claim that the dictations do not reflect the user's own vocabulary is an inference stated without an (inferred) marker."}
+{"id": "b2330e271d43#be7e59cc18", "verdict": "supported", "reason": ""}
+{"id": "4173f252d408#649962f7f2", "verdict": "supported", "reason": ""}
+{"id": "16c28636ca43#8c1bec8464", "verdict": "supported", "reason": ""}
+{"id": "0831d3991a27#d7b99ceee7", "verdict": "supported", "reason": ""}
+{"id": "0c56a2938959#97e0ef8f45", "verdict": "supported", "reason": ""}
+{"id": "0b4ab5ecf32f#102b9addd7", "verdict": "supported", "reason": ""}
+{"id": "8c3b342972f0#3b45deb453", "verdict": "supported", "reason": ""}
+{"id": "c06cdf7b7efb#0ee71f4f9a", "verdict": "not_supported", "reason": "No cited claim says the i9-13900KF is a hybrid CPU."}
+{"id": "6b797ebdb7bf#7ca519f0db", "verdict": "supported", "reason": ""}
+{"id": "46a4eafcf9b7#0166985d69", "verdict": "supported", "reason": ""}
+{"id": "552d606b9ae4#f85ea3f7e2", "verdict": "supported", "reason": ""}
+{"id": "b7c8bb41f877#262dbc266e", "verdict": "supported", "reason": ""}
+{"id": "cd62e5287aab#7b6d8dc22a", "verdict": "supported", "reason": ""}
+{"id": "7ef7866a6751#d31192cd7f", "verdict": "supported", "reason": ""}
+{"id": "ed7263dc38b4#deae0d77c8", "verdict": "supported", "reason": ""}
+{"id": "21e12a7567c0#fb9ee3f735", "verdict": "not_supported", "reason": "No cited claim says dictatr runs the recognizer over overlapping windows or that it does not run NeMo's pipeline."}
+{"id": "e5216086d3ea#741da5123a", "verdict": "supported", "reason": ""}
+{"id": "6746e0fe4a64#beb1585cf0", "verdict": "supported", "reason": ""}
+{"id": "82b04d3e3db5#7f8f3a81ba", "verdict": "overstated", "reason": "W11-C03 says only that quantizing Conv was slower in onnxruntime-web, not that the table's speed figures were measured in that runtime."}
+{"id": "6128c5b06ac9#8d1b2a7f37", "verdict": "supported", "reason": ""}
+{"id": "f7d301c32e48#73572dd844", "verdict": "supported", "reason": ""}
+{"id": "a869cf761fe7#889de1abce", "verdict": "supported", "reason": ""}
+{"id": "43f1e96a8fd5#22b4cd371b", "verdict": "supported", "reason": ""}
+{"id": "b372ea88c9e0#c623bdc39c", "verdict": "supported", "reason": ""}
+{"id": "cf821eaed77a#9e588fb3bb", "verdict": "supported", "reason": ""}
+{"id": "a69c534d4323#8d7e8e41a3", "verdict": "supported", "reason": ""}
+{"id": "9ff5ea96be5b#074c802710", "verdict": "supported", "reason": ""}
+{"id": "766bf57fc03d#e46d4ed343", "verdict": "not_supported", "reason": "The cited claims name the Ryzen 7 8845H but never the 780M iGPU."}
+{"id": "b2ba1e466e15#12887fc8fb", "verdict": "supported", "reason": ""}
+{"id": "333fa1f1b9ce#0f743a8e80", "verdict": "supported", "reason": ""}
+{"id": "538bff223eac#e0fb33bdc6", "verdict": "supported", "reason": ""}
+{"id": "8e77e6877291#b9a5ad9602", "verdict": "supported", "reason": ""}
+{"id": "b17121688458#d4ee098ed3", "verdict": "supported", "reason": ""}
+{"id": "02c982016b50#9b5cd337f9", "verdict": "supported", "reason": ""}
+{"id": "142282e97b8e#f85ea3f7e2", "verdict": "supported", "reason": ""}
+{"id": "389e483a0012#f16957ce0c", "verdict": "not_supported", "reason": "No cited claim says the test host was a hybrid CPU or that the change is cheap and low-risk."}
+{"id": "391a6ef3f1d1#262dbc266e", "verdict": "not_supported", "reason": "W9-C36 says the effect scales with the encoder's working set, not with decode length."}
+{"id": "c7314858cf07#fe382ff8fc", "verdict": "supported", "reason": ""}
+{"id": "a990421585b9#3bce660107", "verdict": "overstated", "reason": "W9-C18 says only 'not robust'; 'non-monotonically' adds a specific behaviour that it does not report."}
+{"id": "4dd02029282b#9398afab10", "verdict": "supported", "reason": ""}
+{"id": "6978278809ec#8d1b2a7f37", "verdict": "not_supported", "reason": "No cited claim establishes a ≤300 MB bar."}

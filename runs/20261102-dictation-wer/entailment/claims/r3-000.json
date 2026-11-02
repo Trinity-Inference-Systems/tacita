@@ -1,0 +1,175 @@
+{
+ "mode": "claims",
+ "batch": "r3-000",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "partial",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "CLAIM MODE. For each item, decide whether the QUOTE, read on its own, supports the CLAIM exactly as worded.\n- supported: everything the claim asserts (subject, direction, numbers, scope, conditions, hedges) is stated in or directly entailed by the quote.\n- partial: the quote supports the core, but the claim adds or strengthens something the quote does not state. Examples: a number; wider scope (all models vs the one studied); causality; certainty (a dropped \"may\" or \"suggests\"); a condition.\n- not_supported: the quote does not establish the claim (different topic, or the claim's key point is absent).\n- contradicted: the quote says the opposite of the claim.\nJudge only from the quote; never use outside knowledge. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the exact word, number or scope at issue. It is required for every label except supported.\nSource attribution: the claim may name the source it comes from (paper, authors, organization, system, benchmark, dataset, version label) even if the quote does not; the ledger records the source separately. Everything else the claim asserts must be in the quote.",
+ "output": "verdicts/<JUDGE>/r3-000.jsonl",
+ "items": [
+  {
+   "id": "L1-C27#5c6452f979",
+   "cid": "L1-C27",
+   "claim": "dictatr's deterministic cleanup applies custom words before filler removal, respacing and spoken emoji, and the optional LLM polish comes after them, followed by a guard.",
+   "quote": "Order: joined turn transcripts -> custom words -> filler removal -> // joined-word respacing -> spoken emoji -> optional LLM polish -> guard.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C28#d326a46811",
+   "cid": "L1-C28",
+   "claim": "dictatr applies custom words in key order from SortedKeys, which sorts keys longest first so longer phrases win over their prefixes.",
+   "quote": "SortedKeys returns map keys longest first, then alphabetically, so longer // phrases win over their prefixes deterministically.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C29#c8fd3cbe10",
+   "cid": "L1-C29",
+   "claim": "ApplyCustomWords loops over the custom-word keys in SortedKeys order.",
+   "quote": "func ApplyCustomWords(text string, words map[string]string) string { for _, wrong := range SortedKeys(words) {",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C30#ee6d3d719f",
+   "cid": "L1-C30",
+   "claim": "dictatr's default configuration turns on deterministic cleanup, filler removal, spoken emoji and polish.",
+   "quote": "Polish: Polish{Deterministic: true, Filler: true, Emoji: true, Enabled: true},",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C31#123d62a427",
+   "cid": "L1-C31",
+   "claim": "dictatr runs the LLM polish only when polish is enabled, an LLM endpoint is configured and the text is between 8 and 6,000 characters.",
+   "quote": "if !cfg.Polish.Enabled || cfg.LLM.Endpoint == \"\" || len(primary) < 8 || len(primary) > 6000 {",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C32#36e10dd399",
+   "cid": "L1-C32",
+   "claim": "dictatr's polish request allows up to 600 completion tokens with a 12-second timeout.",
+   "quote": "MaxTokens: 600, Temperature: 0.2, Timeout: 12 * time.Second})",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C33#57d8747583",
+   "cid": "L1-C33",
+   "claim": "On this machine, PipeWire's echo-cancel module runs WebRTC gain control, noise suppression, transient suppression and a high-pass filter on the built-in mic and exposes the result as voiceio_source.",
+   "quote": "node.name = \"voiceio_source\" node.description = \"Voice-io processed mic\" media.name = \"Voice-io processed mic\" } aec.args = { webrtc.gain_control = true webrtc.noise_suppression = true webrtc.transient_suppression = true webrtc.high_pass_filter = true",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C34#89dc2c0824",
+   "cid": "L1-C34",
+   "claim": "On this machine, WirePlumber's configured default audio source is voiceio_source.",
+   "quote": "default.configured.audio.source=voiceio_source",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C35#976f312a8a",
+   "cid": "L1-C35",
+   "claim": "In dictatr's production-stream benchmark on the 24 dictations, the recognizer used 0.519 CPU-seconds per audio-second while decoding and decoded 2.89 seconds of audio per second of input.",
+   "quote": "cpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB decoded/audio=2.89",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C36#e19ad56bb5",
+   "cid": "L1-C36",
+   "claim": "In dictatr's GPU benchmark on the Ryzen 7 8845H, transcribe.cpp on Vulkan cut production-stream release-to-text from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+   "quote": "In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C37#b7869d9cc8",
+   "cid": "L1-C37",
+   "claim": "In dictatr's GPU benchmark, transcribe.cpp on Vulkan needed 0.09 CPU-seconds per audio-second in the real-time stream against 0.51 for sherpa-onnx.",
+   "quote": "In the real-time stream it needs 0.09 against 0.51.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C38#a3b646f7c3",
+   "cid": "L1-C38",
+   "claim": "In dictatr's GPU benchmark, the total memory for Parakeet Unified on transcribe.cpp Vulkan was 1.3–1.6 GB against 1.8–2.7 GB on sherpa-onnx.",
+   "quote": "For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C39#073634ee73",
+   "cid": "L1-C39",
+   "claim": "In dictatr's GPU benchmark, with level-normalized input the production stream scored 4.37% on sherpa-onnx and 4.18% on transcribe.cpp, a tie.",
+   "quote": "**Levelled:** with both levelled, the stream ties at 4.37% against 4.18% (−0.54, +0.19) and FLEURS ties at 3.53% against 3.57%.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C40#30d7ea8e38",
+   "cid": "L1-C40",
+   "claim": "In dictatr's GPU benchmark, Hex's buffered stream scored 7.16% against 4.18% for dictatr's levelled transcript.Stream on the same file, with 73 deletions against 14.",
+   "quote": "**Hex's buffered stream is less accurate than dictatr's windowing:** 7.16% against 4.18% for the levelled `transcript.Stream` on the same file (interval +1.08, +5.41), with 73 deletions against 14.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C41#a0dcbd73d1",
+   "cid": "L1-C41",
+   "claim": "In dictatr's GPU benchmark, Hex's buffered stream kept up on the CPU but occupied 1.4 cores for the whole dictation.",
+   "quote": "On the CPU it keeps up (blocks at most 0.30 s late), but it occupies 1.4 cores for as long as the dictation lasts.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C42#f8b716044c",
+   "cid": "L1-C42",
+   "claim": "In dictatr's whole-clip benchmark, the Parakeet TDT v2 fp32 sherpa-onnx control peaked at 3.39 GB RSS against 2.07 GB for v2 int8.",
+   "quote": "| Engine | Model | Path | WER | Latency p50 / p90 / max | CPU-s per audio-s | Peak memory | | --- | --- | --- | --- | --- | --- | --- | | sherpa-onnx CPU | Unified int8 | whole clip | 15.61% | 1.96 / 3.12 / 3.36 s | 0.185 | RSS 2.73 GB | | sherpa-onnx CPU | v2 int8 | whole clip | 10.36% | 1.87 / 3.01 / 3.28 s | 0.178 | RSS 2.07 GB | | sherpa-onnx CPU | v2 fp32 | whole clip | 10.13% | 2.29 / 3.64 / 3.91 s | 0.219 | RSS 3.39 GB |",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C43#0876e0bb7d",
+   "cid": "L1-C43",
+   "claim": "dictatr's wer_normalized.py already computes the interval on the WER difference with a paired bootstrap over items.",
+   "quote": "The interval on the difference is a paired bootstrap over items.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C44#8227decc3c",
+   "cid": "L1-C44",
+   "claim": "dictatr's 24 benchmark dictations are made of read FLEURS sentences.",
+   "quote": "These dictations are read FLEURS sentences, where v2 is stronger; see the recognizer comparison below.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C45#d572d35fdb",
+   "cid": "L1-C45",
+   "claim": "When a session starts from a key or click, dictatr keeps the last 0.4 s of pre-trigger audio so speech that began with the press is not clipped.",
+   "quote": "A key or click keeps a moment of pre-trigger audio so // speech that began with the press is not clipped. Either way the // stream opens at the first confirmed speech. d.turn.Open() if keyword == \"\" { for _, p := range d.preroll { d.turn.Add(p) } d.turn.RetainLast(0.4) }",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "L1-C46#6de77da706",
+   "cid": "L1-C46",
+   "claim": "In the probe, the greedy output that wrote 'Shenzhen visa' for fleurs-0104.wav had a minimum token probability of 0.634.",
+   "quote": "greedy_search hotwords=false fleurs-0104.wav: tokens=66 ys_log_probs=66 min_token_prob=0.634 text=\"Similarly, by having a Shenzhen visa",
+   "tier": "PRIMARY",
+   "contested": false
+  }
+ ]
+}

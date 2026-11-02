@@ -1,0 +1,50 @@
+{"id": "L1-C01#520fa659f1", "verdict": "supported", "reason": ""}
+{"id": "L1-C02#8a3b2d8bfc", "verdict": "partial", "reason": "The definition 'one phoneme apart' for near-homophones is not in the quote."}
+{"id": "L1-C03#7c6de565bf", "verdict": "supported", "reason": ""}
+{"id": "L1-C04#deecd76721", "verdict": "supported", "reason": ""}
+{"id": "L1-C05#e2503a398f", "verdict": "partial", "reason": "The most frequent substitution is 'the → a', so 'most frequent are proper nouns and rare words' overstates the list."}
+{"id": "L1-C06#0d8922cb25", "verdict": "partial", "reason": "The quote lists counts but not that 'acronym spelling conventions produce' them, and 'a → the' (31) outranks x → xml."}
+{"id": "L1-C07#b41150c75b", "verdict": "supported", "reason": ""}
+{"id": "L1-C08#06f1a35920", "verdict": "supported", "reason": ""}
+{"id": "L1-C09#27c06bcedf", "verdict": "not_supported", "reason": "The table row gives 9.21% and 5.65% but never says the change is from 'level-normalizing each decode window'."}
+{"id": "L1-C10#8ee5c55bd5", "verdict": "partial", "reason": "The quote does not name the subject 'Qwen3-ASR through sherpa-onnx' that returns no token times."}
+{"id": "L1-C11#476150251c", "verdict": "partial", "reason": "The quote shows the config values but not that this is the 'final Parakeet recognizer'."}
+{"id": "L1-C12#8960c02a3d", "verdict": "partial", "reason": "'with no phonetic or fuzzy matching' is not stated in the quote."}
+{"id": "L1-C13#56f5af31a6", "verdict": "supported", "reason": ""}
+{"id": "L1-C14#46abff68a1", "verdict": "partial", "reason": "The quote is cut off at 'an optional' and never mentions an 'alternate hypothesis'."}
+{"id": "L1-C15#2c56a64848", "verdict": "supported", "reason": ""}
+{"id": "L1-C16#a554528f37", "verdict": "supported", "reason": ""}
+{"id": "L1-C17#62e1039b5e", "verdict": "supported", "reason": ""}
+{"id": "L1-C18#50f5100f95", "verdict": "partial", "reason": "'so it ships no CTC head' is an inference the quote does not state."}
+{"id": "L1-C19#d7f6af62b2", "verdict": "supported", "reason": ""}
+{"id": "L1-C20#b6a3e8931a", "verdict": "supported", "reason": ""}
+{"id": "W1-C01#eb3dd8c930", "verdict": "supported", "reason": ""}
+{"id": "W1-C02#42e80a5d6c", "verdict": "supported", "reason": ""}
+{"id": "W1-C03#5fa2783d14", "verdict": "supported", "reason": ""}
+{"id": "W1-C04#dee381610b", "verdict": "supported", "reason": ""}
+{"id": "W1-C05#4131dedeeb", "verdict": "supported", "reason": ""}
+{"id": "W1-C06#b406d33982", "verdict": "supported", "reason": ""}
+{"id": "W1-C07#a95a2cb7f4", "verdict": "partial", "reason": "The quote says a hybrid model 'enables' CTC-WS, not that it is 'required'."}
+{"id": "W1-C08#ca8e94f48d", "verdict": "supported", "reason": ""}
+{"id": "W1-C09#ec0cac6a6b", "verdict": "partial", "reason": "The quote begins with 'Otherwise' and does not state the condition 'when the unboosted greedy choice is not blank'."}
+{"id": "W1-C11#fba6aa4377", "verdict": "supported", "reason": ""}
+{"id": "W1-C12#97847494c0", "verdict": "supported", "reason": ""}
+{"id": "W1-C13#3c3922e01e", "verdict": "partial", "reason": "'which enables hotwords for them' is not in the quote."}
+{"id": "W1-C15#26e5eca286", "verdict": "supported", "reason": ""}
+{"id": "W1-C16#f325ceadbd", "verdict": "partial", "reason": "The quote does not say the tuning was 'on the NeMo TDT beam search'."}
+{"id": "W1-C17#e0a9dffeaf", "verdict": "supported", "reason": ""}
+{"id": "W1-C18#3fb66ffcc6", "verdict": "partial", "reason": "The quote does not say keyword biasing 'improved named entities' or that it was used 'alone'."}
+{"id": "W1-C19#5a8402bd14", "verdict": "partial", "reason": "'in one Aho-Corasick graph' is not stated in the quote."}
+{"id": "W1-C20#db3edfe245", "verdict": "supported", "reason": ""}
+{"id": "W1-C21#a1c2b9b839", "verdict": "partial", "reason": "The quote does not name 'prefix-gated shallow-fusion biasing' as the method being described."}
+{"id": "W1-C22#5ba414d2e0", "verdict": "supported", "reason": ""}
+{"id": "W1-C23#67ade800fb", "verdict": "supported", "reason": ""}
+{"id": "W1-C24#6e343dda54", "verdict": "partial", "reason": "The quote does not state 'greedy GPU-PB' or the purpose 'to limit degradation of non-list words'."}
+{"id": "W1-C25#36afbaefdd", "verdict": "partial", "reason": "'per-utterance' biasing lists is not in the quote."}
+{"id": "W1-C26#d3ad5690cf", "verdict": "supported", "reason": ""}
+{"id": "W1-C27#f23a8794dd", "verdict": "supported", "reason": ""}
+{"id": "W1-C28#1f25edeb02", "verdict": "supported", "reason": ""}
+{"id": "W1-C29#b1f566a905", "verdict": "partial", "reason": "The claim drops the scope 'On Mac and Windows'."}
+{"id": "W1-C30#dd445eb7d8", "verdict": "partial", "reason": "The quote is a bare list and never says auto-learning 'skips' these words."}
+{"id": "W2-C01#d2e9262128", "verdict": "partial", "reason": "The quote says 'customizable greedy decoding', not 'n-gram LM fusion'."}
+{"id": "W2-C02#ac20fc8619", "verdict": "partial", "reason": "The quote says 'avoiding significant slowdown', not avoiding the beam-search slowdown altogether."}

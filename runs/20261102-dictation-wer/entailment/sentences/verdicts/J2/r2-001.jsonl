@@ -1,0 +1,29 @@
+{"id": "c70e6bd1be0e#110c033965", "verdict": "supported", "reason": ""}
+{"id": "6c9af5e54053#d8e4c1b355", "verdict": "not_supported", "reason": "L1-C44 only says the dictations are read FLEURS sentences; nothing cited says they do not reflect the user's own vocabulary."}
+{"id": "16c28636ca43#ee3fc10654", "verdict": "supported", "reason": ""}
+{"id": "0831d3991a27#987c332542", "verdict": "supported", "reason": ""}
+{"id": "0c56a2938959#c32e72c2c2", "verdict": "supported", "reason": ""}
+{"id": "21e12a7567c0#f0203b6a6b", "verdict": "not_supported", "reason": "No cited claim says dictatr runs the offline recognizer over overlapping windows or that it does not run NeMo's pipeline; L1-C11 only says it decodes greedily."}
+{"id": "766bf57fc03d#1cc0d6bf67", "verdict": "not_supported", "reason": "The 'Other-OS GPUs unmeasured' cell has no cited backing and is not marked [NFD]."}
+{"id": "c7314858cf07#6f75bfa323", "verdict": "supported", "reason": ""}
+{"id": "c774224af243#1936ed2f32", "verdict": "supported", "reason": ""}
+{"id": "ebbf7f6ac0b4#987c332542", "verdict": "contradicted", "reason": "L1-C38 gives a Vulkan total of 1.3–1.6 GB, far above a 300 MB bar, so it does not fit it."}
+{"id": "cdf8e1e09292#42dc18e163", "verdict": "not_supported", "reason": "No cited claim says wer_normalized.py uses Whisper normalization, and none says the FLEURS dictations do not reflect the user's vocabulary."}
+{"id": "2b14b4befee1#031cc6ddcc", "verdict": "supported", "reason": ""}
+{"id": "15c25407ad00#937b852d73", "verdict": "supported", "reason": ""}
+{"id": "7c49acd5a318#d8e4c1b355", "verdict": "not_supported", "reason": "L1-C44 only says the dictations are read FLEURS sentences; the claim that they do not reflect the user's vocabulary is unbacked."}
+{"id": "36bf04e54fee#2e3476ffcc", "verdict": "supported", "reason": ""}
+{"id": "6d5983b2dd38#d8e4c1b355", "verdict": "supported", "reason": ""}
+{"id": "5618a7e235a4#d8e4c1b355", "verdict": "supported", "reason": ""}
+{"id": "e4b3d2171e45#9737fc481f", "verdict": "supported", "reason": ""}
+{"id": "11aa68ed52ba#2bec66544e", "verdict": "supported", "reason": ""}
+{"id": "7f949ea2ecd9#345eb38827", "verdict": "supported", "reason": ""}
+{"id": "32977c6bcb86#bb801df042", "verdict": "supported", "reason": ""}
+{"id": "9d96f5696c23#9817625448", "verdict": "supported", "reason": ""}
+{"id": "13588f9e2ccf#1cc0d6bf67", "verdict": "supported", "reason": ""}
+{"id": "eb462e5622d9#1a7c12165f", "verdict": "supported", "reason": ""}
+{"id": "6f1495423976#66f7081beb", "verdict": "overstated", "reason": "W9-C18 says buffered RNNT was not robust to buffer and chunk settings; 'non-monotonically' is a stronger, specific claim."}
+{"id": "deea07ebbee1#732f2ae692", "verdict": "supported", "reason": ""}
+{"id": "50379f4da4c9#516474e332", "verdict": "supported", "reason": ""}
+{"id": "7536fc75dcd2#8e8357ad4f", "verdict": "supported", "reason": ""}
+{"id": "6c29b32fa75f#1cc3ee1dcb", "verdict": "supported", "reason": ""}

@@ -1,0 +1,50 @@
+{"id": "bb7a803aafa2#aa69a4d0eb", "verdict": "supported", "reason": ""}
+{"id": "996988a28ae6#aa69a4d0eb", "verdict": "overstated", "reason": "That the dictations do not reflect the user's own vocabulary is an unmarked inference beyond L1-C44."}
+{"id": "a072aa04e9a7#96469ba537", "verdict": "not_supported", "reason": "The scoring details (Whisper normalization, no compound merging) are not in L1-C01."}
+{"id": "02e3974ebc9f#d9c65c28ac", "verdict": "supported", "reason": ""}
+{"id": "ad9ba26f1720#a534f07594", "verdict": "supported", "reason": ""}
+{"id": "422d1352cc19#4bad72dde1", "verdict": "not_supported", "reason": "That Whisper normalization expands contractions so contraction homophones are excluded is not backed by any cited claim."}
+{"id": "7a0f3d6a8a77#f63ada6066", "verdict": "supported", "reason": ""}
+{"id": "ccbea4f9c4e4#4aaa722713", "verdict": "supported", "reason": ""}
+{"id": "63e8a8f6b5c4#94491c6cfe", "verdict": "supported", "reason": ""}
+{"id": "5c2a97f0e4f5#be7e59cc18", "verdict": "supported", "reason": ""}
+{"id": "4b895cca8623#48028337de", "verdict": "supported", "reason": ""}
+{"id": "0c77eb19c8b2#597a8589ca", "verdict": "supported", "reason": ""}
+{"id": "ee07e32f333b#ec62334512", "verdict": "supported", "reason": ""}
+{"id": "797909fce02a#fcee46552e", "verdict": "supported", "reason": ""}
+{"id": "6959eb8ce883#958116f44b", "verdict": "supported", "reason": ""}
+{"id": "41a3ea094b8b#7a7da692f1", "verdict": "supported", "reason": ""}
+{"id": "7e355fe4d97f#b9fd0a5296", "verdict": "overstated", "reason": "A single min-token probability of 0.634 with no threshold or reference shown does not establish that confidence fails to flag the error."}
+{"id": "6cbd07cd956b#c537b3e79d", "verdict": "supported", "reason": ""}
+{"id": "ce264f35fd06#76a49f36b7", "verdict": "supported", "reason": ""}
+{"id": "1273c0340ceb#172fe6f021", "verdict": "supported", "reason": ""}
+{"id": "ef91d25f31b2#d0b364ac7e", "verdict": "overstated", "reason": "W4-C30 says the chosen threshold of 10 balanced misses and false alarms, not that a high threshold was used, and does not name Zesch et al."}
+{"id": "fc59f2c5a9af#bea3627bd1", "verdict": "supported", "reason": ""}
+{"id": "71df4629d3d3#055f05d5ea", "verdict": "supported", "reason": ""}
+{"id": "07cb72849a23#696d03efed", "verdict": "overstated", "reason": "That the Shenzhen output was a confident wrong name a gate would miss is an unmarked inference; no reference or threshold is cited."}
+{"id": "d6be9556a00f#ab65db769d", "verdict": "supported", "reason": ""}
+{"id": "235affd568dc#dbcf9e9be9", "verdict": "supported", "reason": ""}
+{"id": "9cb98351add0#d0b364ac7e", "verdict": "supported", "reason": ""}
+{"id": "3cad3742cea0#aa69a4d0eb", "verdict": "supported", "reason": ""}
+{"id": "1340b55aeab5#409ffd1b07", "verdict": "overstated", "reason": "No cited claim gives a 100 ms local budget or the polish's actual latency; a 12 s timeout is only a ceiling."}
+{"id": "8223e350c514#96469ba537", "verdict": "not_supported", "reason": "The scoring details (Whisper normalization, no compound merging) are not in L1-C01."}
+{"id": "8c72affd3b8c#b83cd09331", "verdict": "supported", "reason": ""}
+{"id": "c93ff5dc06a7#aa69a4d0eb", "verdict": "overstated", "reason": "That the dictations do not reflect the user's own vocabulary is an unmarked inference beyond L1-C44."}
+{"id": "efa4183585ff#060618d853", "verdict": "supported", "reason": ""}
+{"id": "35e0b03ec19a#b88dcb50cd", "verdict": "supported", "reason": ""}
+{"id": "daa83be6a5e3#1c6b3fbd86", "verdict": "supported", "reason": ""}
+{"id": "6607b8a23e0f#b017dbc068", "verdict": "supported", "reason": ""}
+{"id": "6245a7522909#9cb37fb043", "verdict": "supported", "reason": ""}
+{"id": "93dbb6af37ab#f4a47d03b5", "verdict": "supported", "reason": ""}
+{"id": "1870173e5fab#fb32271e2b", "verdict": "supported", "reason": ""}
+{"id": "65d9ae819e87#e8228374df", "verdict": "overstated", "reason": "'Far outside dictatr's local budget' is an unmarked inference with no cited budget."}
+{"id": "59c517a26d48#b9fd0a5296", "verdict": "overstated", "reason": "One min-token probability of 0.634 does not show that confidence will not catch such substitutions in general."}
+{"id": "6d42cecb6347#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "21e946257cce#294630d760", "verdict": "supported", "reason": ""}
+{"id": "e86d12638422#409ffd1b07", "verdict": "overstated", "reason": "No cited claim gives a 100 ms local budget or the polish's actual latency; a 12 s timeout is only a ceiling."}
+{"id": "dd93a3c7a650#99239b3ea0", "verdict": "supported", "reason": ""}
+{"id": "c3cfa442a184#df1a5ea6f4", "verdict": "supported", "reason": ""}
+{"id": "bf2307fc9d8f#874209f3a0", "verdict": "supported", "reason": ""}
+{"id": "4a1154a0dae4#8837a527bf", "verdict": "supported", "reason": ""}
+{"id": "951493a1116f#b9fd0a5296", "verdict": "overstated", "reason": "The cited claim gives only the min token probability; it does not show that Shenzhen was a substitution error or that 0.634 counts as confident."}
+{"id": "1f8a8e023fad#1539393eb7", "verdict": "supported", "reason": ""}

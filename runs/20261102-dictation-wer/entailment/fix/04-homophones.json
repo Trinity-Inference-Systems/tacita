@@ -1,0 +1,25 @@
+{
+ "section_file": "runs/20261102-dictation-wer/sections/04-homophones.md",
+ "claim_pack": "runs/20261102-dictation-wer/sections/04-homophones.claims.jsonl",
+ "items": [
+  {
+   "id": "c3b33cbacf18#d0b364ac7e",
+   "section": "4.7 What this means for dictatr",
+   "sentence": "(d) Replace only when the score ratio clears a threshold, and sweep it: in the masked-LM study a value of 100 almost eliminated false alarms at about 8% missed errors, while the chosen 10 balanced the two [W4-C30].",
+   "cited": [
+    {
+     "cid": "W4-C30",
+     "claim": "On the threshold trade-off chart (Figure 3), a value of 100 could almost entirely eliminate false alarms while missing only about 8% of RWSEs, whereas the chosen value of 10 balances the two.",
+     "quote": "figure 3 shows the resulting trade-off. interestingly, our intuitive choice of 10 is already a sensible one striking a good balance between missing out on detection and producing too many false alarms. the chart also shows that e.g. with a value of 100, we could almost entirely eliminate false alarms and only miss about 8% of rwses.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "Transformer-Based Real-Word Spelling Error Feedback with Configurable Confusion Sets"
+    }
+   ],
+   "verdict": "unresolved",
+   "reasons": {
+    "J1": "W4-C30 does not say the study is masked-LM based or that the threshold is a score ratio."
+   }
+  }
+ ]
+}

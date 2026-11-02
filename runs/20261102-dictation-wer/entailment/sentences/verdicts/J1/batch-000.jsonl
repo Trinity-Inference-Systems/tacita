@@ -1,0 +1,50 @@
+{"id": "d6e556d398b1#805b751cf3", "verdict": "supported", "reason": ""}
+{"id": "55e27a464f26#ea9c4d5259", "verdict": "supported", "reason": ""}
+{"id": "0da7982d148f#df55840cb0", "verdict": "not_supported", "reason": "No cited claim backs that few techniques are measured on dictatr's own dictations."}
+{"id": "f4803dd23904#678c559722", "verdict": "supported", "reason": ""}
+{"id": "8b77637b4543#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "a56aa66965df#1fe1e0e4d0", "verdict": "supported", "reason": ""}
+{"id": "28b2fe757cf8#3a2c7131fc", "verdict": "supported", "reason": ""}
+{"id": "90171669f562#3b45deb453", "verdict": "supported", "reason": ""}
+{"id": "0d6ad453b9ac#71b63b295e", "verdict": "supported", "reason": ""}
+{"id": "08e2b71ba85f#c06186cadf", "verdict": "supported", "reason": ""}
+{"id": "107204c5faf3#106889b3d9", "verdict": "supported", "reason": ""}
+{"id": "7a4066d7706d#90098b5f12", "verdict": "supported", "reason": ""}
+{"id": "7ebcb2f70fc0#3565d09827", "verdict": "supported", "reason": ""}
+{"id": "5530e2c6d828#5219d10533", "verdict": "supported", "reason": ""}
+{"id": "4eaad06163ef#2edb11e8fd", "verdict": "not_supported", "reason": "The cited claim does not say the LLMs were given only the 1-best hypothesis."}
+{"id": "c109f81ddf3a#8ad7ea67f6", "verdict": "not_supported", "reason": "Nothing backs 'unweighted', and the cited table shows the Portuguese ensemble (21.9) beating the best single teacher (22.8), so the general claim only holds for Spanish and French."}
+{"id": "2d3a2820341d#beb1585cf0", "verdict": "supported", "reason": ""}
+{"id": "6418c1389be2#22b4cd371b", "verdict": "supported", "reason": ""}
+{"id": "9185e9394f74#de4e6d3203", "verdict": "supported", "reason": ""}
+{"id": "768bbe30b6c9#29743513eb", "verdict": "supported", "reason": ""}
+{"id": "7c1df8b00300#687c4f0a7f", "verdict": "supported", "reason": ""}
+{"id": "fd782c6705d8#cac6b73e73", "verdict": "supported", "reason": ""}
+{"id": "5bb6699d8b83#c6740ce3dd", "verdict": "supported", "reason": ""}
+{"id": "3f7bdc6c5edf#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "27c775790dbe#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "c15597019172#c899a86b94", "verdict": "supported", "reason": ""}
+{"id": "edd3e021d8ee#c899a86b94", "verdict": "supported", "reason": ""}
+{"id": "7d6ece3f2699#c899a86b94", "verdict": "supported", "reason": ""}
+{"id": "3c982dc9ce37#c899a86b94", "verdict": "supported", "reason": ""}
+{"id": "af4de29ce850#c899a86b94", "verdict": "supported", "reason": ""}
+{"id": "682854b8bcde#c899a86b94", "verdict": "supported", "reason": ""}
+{"id": "e4aed2b6071e#c899a86b94", "verdict": "supported", "reason": ""}
+{"id": "434fc56bcc71#4bad72dde1", "verdict": "supported", "reason": ""}
+{"id": "c99805881197#c899a86b94", "verdict": "supported", "reason": ""}
+{"id": "3ba98452fcd4#f63ada6066", "verdict": "supported", "reason": ""}
+{"id": "797c386dfcbd#f63ada6066", "verdict": "not_supported", "reason": "The cited claim only lists substitutions; calling them phonetically close and often another real word is unmarked interpretation."}
+{"id": "94dbf8dbd1d8#3f7463fb2c", "verdict": "supported", "reason": ""}
+{"id": "cca6d8c36ab5#3f7463fb2c", "verdict": "supported", "reason": ""}
+{"id": "34730de8d36d#7b74f828d1", "verdict": "supported", "reason": ""}
+{"id": "5f53fc2a1b2e#4d2f657abd", "verdict": "supported", "reason": ""}
+{"id": "4ff7c1d32c09#5c363f78ab", "verdict": "supported", "reason": ""}
+{"id": "ac73be0be825#7b74f828d1", "verdict": "supported", "reason": ""}
+{"id": "269dc428fa40#55a51f0dda", "verdict": "supported", "reason": ""}
+{"id": "f5158e83e98b#177e7a5fab", "verdict": "supported", "reason": ""}
+{"id": "2910e49bf5b1#177e7a5fab", "verdict": "overstated", "reason": "No cited claim classifies rip → rib and pa → pay as near-homophone substitutions."}
+{"id": "7071dd058a9b#4bad72dde1", "verdict": "supported", "reason": ""}
+{"id": "86b2d4c848e8#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "f9993b3a4341#20e36dfe35", "verdict": "not_supported", "reason": "No cited claim establishes that normalization is the largest measured non-model gain so far."}
+{"id": "f2374f8c3a44#18b8179145", "verdict": "overstated", "reason": "The cited claim says an English Parakeet transducer decodes greedily but does not name it Parakeet Unified or the final recognizer."}
+{"id": "56559c963215#f259c6b047", "verdict": "supported", "reason": ""}

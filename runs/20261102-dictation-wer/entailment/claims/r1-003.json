@@ -1,0 +1,415 @@
+{
+ "mode": "claims",
+ "batch": "r1-003",
+ "rubric_version": "4",
+ "labels": [
+  "supported",
+  "partial",
+  "not_supported",
+  "contradicted"
+ ],
+ "rubric": "CLAIM MODE. For each item, decide whether the QUOTE, read on its own, supports the CLAIM exactly as worded.\n- supported: everything the claim asserts (subject, direction, numbers, scope, conditions, hedges) is stated in or directly entailed by the quote.\n- partial: the quote supports the core, but the claim adds or strengthens something the quote does not state. Examples: a number; wider scope (all models vs the one studied); causality; certainty (a dropped \"may\" or \"suggests\"); a condition.\n- not_supported: the quote does not establish the claim (different topic, or the claim's key point is absent).\n- contradicted: the quote says the opposite of the claim.\nJudge only from the quote; never use outside knowledge. If unsure between two labels, choose the stricter one (later in the list).\nreason: one sentence naming the exact word, number or scope at issue. It is required for every label except supported.\nSource attribution: the claim may name the source it comes from (paper, authors, organization, system, benchmark, dataset, version label) even if the quote does not; the ledger records the source separately. Everything else the claim asserts must be in the quote.",
+ "output": "verdicts/<JUDGE>/r1-003.jsonl",
+ "items": [
+  {
+   "id": "W13-C25#225d9bd841",
+   "cid": "W13-C25",
+   "claim": "TypeWhisper applied corrections in alphabetical order of the original text, so a shorter entry that is a prefix of a longer one won and blocked the longer correction.",
+   "quote": "Corrections are applied in alphabetical order of the original text, so a shorter entry that is a prefix of a longer one wins: with `clawed` → `Claude` and `clawed code` → `Claude Code`, \"clawed code\" becomes \"Claude code\" because `clawed` is applied first and the longer entry can no longer match.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W13-C26#bb4dbbde4e",
+   "cid": "W13-C26",
+   "claim": "On Mac and Windows, Wispr Flow adds corrected words to the personal dictionary automatically only when auto-learn is on and the user changes the dictated text, and not every correction becomes an entry.",
+   "quote": "On Mac and Windows, Flow adds corrected words to your personal dictionary automatically only when “auto-learn words” is on and you change the dictated text; with the setting off, nothing is learned. Not every correction becomes an entry, and Flow announces batches of learned words in a notification.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W13-C27#801ad235bc",
+   "cid": "W13-C27",
+   "claim": "Wispr Flow prefers the longer phrase when correction rules overlap, and its replacements are literal and not language-aware.",
+   "quote": "Flow prefers the longer phrase when rules overlap, and replacements are literal and not language-aware, so avoid mapping phrases you want left alone.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W13-C28#04654757b4",
+   "cid": "W13-C28",
+   "claim": "Wispr Flow's Context Awareness uses names and context visible on screen, such as email recipients, to recognize proper nouns and preserve capitalization.",
+   "quote": "Flow uses names and context visible on screen, such as email recipients, to recognize proper nouns and preserve capitalization.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W13-C29#bcea218aeb",
+   "cid": "W13-C29",
+   "claim": "Wispr Flow skips context reading for any dictation where it cannot complete quickly, so dictation is not slowed down.",
+   "quote": "Context reading is skipped for any dictation where it cannot complete quickly, so dictation is never slowed down.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W13-C30#f03131c5fb",
+   "cid": "W13-C30",
+   "claim": "Wispr Flow skips formatting for command-mode dictations and for apps it recognizes as AI apps, and returns the raw transcript when formatting fails.",
+   "quote": "Command-mode dictations and dictations into apps Flow recognizes as AI apps skip formatting by design, and Flow returns the raw transcript when formatting fails.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W13-C31#9431fa6b5e",
+   "cid": "W13-C31",
+   "claim": "Dragon's Learn from sent e-mails option adapts its language model from the user's Sent email to recognize their typical phrasing and word order, and Dragon advises not to use it if Sent email is in more than one language.",
+   "quote": "If selected, Dragon adapts the Language Model from your Sent email to better recognize the phrasing and word order you typically use. If deselected, Dragon only adds contact names to your vocabulary. Do not select this option if you have Sent email in more than one language.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W13-C32#ed30efc686",
+   "cid": "W13-C32",
+   "claim": "Apple states that its on-device personalized speech recognition models and on-device Siri and Dictation interactions may use on-device information to improve accuracy and model performance.",
+   "quote": "The personalized speech recognition models and your interactions with Siri and Dictation that are performed on device may leverage your on-device information to improve accuracy and model performance.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C01#d796c5bee5",
+   "cid": "W14-C01",
+   "claim": "Amazon Transcribe custom vocabulary tables have four columns: Phrase, SoundsLike, IPA and DisplayAs.",
+   "quote": "Vocabulary tables must consist of four columns (Phrase, SoundsLike, IPA, and DisplayAs), which can be included in any order:",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C02#f639af9a50",
+   "cid": "W14-C02",
+   "claim": "Amazon Transcribe has dropped support for its IPA and SoundsLike pronunciation columns; values in them are ignored.",
+   "quote": "`IPA` and `SoundsLike` are no longer supported for Custom Vocabulary. Please leave the column empty. Any values in these column will be ignored.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C03#4c7c0ffa56",
+   "cid": "W14-C03",
+   "claim": "Amazon Transcribe requires acronyms whose letters are spoken individually to be entered as period-separated single letters, and the plural of an acronym to be entered with the 's' split off by a hyphen (A.B.C.-s).",
+   "quote": "Enter acronyms, or other words whose letters should be pronounced individually, as single letters separated by periods (**A.B.C.**). To enter the plural form of an acronym, such as 'ABCs', separate the 's' from the acronym with a hyphen (**A.B.C.-s**).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C04#23488627c1",
+   "cid": "W14-C04",
+   "claim": "In Amazon Transcribe custom vocabularies, numbers in the Phrase column must be spelled out and digits are only allowed in DisplayAs.",
+   "quote": "If you want to include numbers in the `Phrase` column, you must spell them out. Digits (`0-9`) are only supported in the `DisplayAs` column.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C05#e9425c8116",
+   "cid": "W14-C05",
+   "claim": "Amazon Transcribe limits each custom vocabulary file to 50 Kb.",
+   "quote": "The size limit for each custom vocabulary file is 50 Kb",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C06#b7915b43d0",
+   "cid": "W14-C06",
+   "claim": "Azure's phrase-list weight raises the likelihood that listed phrases are recognized over the default dictionary, and the setting applies to the complete list.",
+   "quote": "A higher weight increases the likelihood that phrases from your list are recognized over alternatives in the default dictionary. This setting applies to the complete list.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C07#4c27711864",
+   "cid": "W14-C07",
+   "claim": "Microsoft says a phrase list should not exceed 2,000 phrases and that a longer phrase list impacts quality and latency.",
+   "quote": "If you need to use a large list of phrases, a phrase list shouldn't have more than 2,000 phrases. Note that a longer phrase list will impact quality and latency.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C08#241d91da23",
+   "cid": "W14-C08",
+   "claim": "Azure Speech first transcribes audio to lexical text and then transforms the lexical text into display text in a separate stage.",
+   "quote": "Speech recognition transcribes audio to lexical text, and then the lexical text is transformed to display text.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C09#3d0a9521af",
+   "cid": "W14-C09",
+   "claim": "Azure custom rewrite rules match the original phrase case-insensitively, output the new phrase case-sensitively, and ignore grammar punctuation in the original phrase during matching.",
+   "quote": "The original phrase is matched (case-insensitive) and replaced with the new phrase (case-sensitive). Grammar punctuation characters in the original phrase are ignored during match.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C10#624eb1a77f",
+   "cid": "W14-C10",
+   "claim": "Azure custom ITN derives spoken variants from a written pattern automatically, e.g. mapping \"J O\"/\"joe\" plus \"five hundred\"/\"five zero zero\"/\"five oh oh\"/\"five double zero\" back to JO:500.",
+   "quote": "The Speech service figures out that users might say the letter part as `J O`, or they might say `joe`, and the number part as `five hundred` or `five zero zero` or `five oh oh` or `five double zero`, and then build a model that maps all of these possibilities back to `JO:500` (including inserting the colon).",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C11#8e28b2f9db",
+   "cid": "W14-C11",
+   "claim": "Microsoft's docs state that a written-form pattern such as ZPI-\\d\\d is unlikely to work when users pronounce the acronym colloquially, e.g. saying \"zippy twenty two\".",
+   "quote": "For example, there can be colloquial pronunciations for initials and acronyms - `ZPI` might be spoken as `zippy`. In this case, a pattern like `ZPI-\\d\\d` is unlikely to work if a user says `zippy twenty two`.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C12#46931224de",
+   "cid": "W14-C12",
+   "claim": "Deepgram's keyterm parameter accepts plain terms only and supports no weights or intensifiers.",
+   "quote": "`keyterm` accepts plain terms only—it does not support weights or intensifiers.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C13#a4db681800",
+   "cid": "W14-C13",
+   "claim": "Deepgram's malformed keyterm forms return no error; the API treats each as a single literal keyterm and silently boosts nothing.",
+   "quote": "None of the **Don't** forms return an error—the API accepts the value and treats it as a single literal keyterm, so it silently boosts nothing instead of failing.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C14#22656117df",
+   "cid": "W14-C14",
+   "claim": "Deepgram advises staying well under its 500-token keyterm limit and focusing on the 20-50 most important terms.",
+   "quote": "Stay well under the 500 token limit; focus on the most important 20-50 terms",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C15#35ded90674",
+   "cid": "W14-C15",
+   "claim": "Deepgram says the final transcript may not exactly match a keyterm's formatting even though the model was trained with formatted keyterms.",
+   "quote": "Note that while the model was trained with formatted keyterms, the final transcription may not always exactly match the keyterm's formatting.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C16#af51145c3b",
+   "cid": "W14-C16",
+   "claim": "Deepgram find-and-replace operates on recognized words: replacing one word with three divides the original word's time span roughly evenly among the new words.",
+   "quote": "the replacement words have different `end` values than the original word `kpis`. This is because we replaced one word with three words, so the total time was divided roughly evenly between the words.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C17#a5461aaeb2",
+   "cid": "W14-C17",
+   "claim": "Deepgram warns that the higher a keyword intensifier is set, the more likely the model predicts the keyword when it was not said.",
+   "quote": "There is no upper limit on intensifiers. However, the higher the intensifier is set, the more likely it is that the model will inaccurately predict the keyword when it has not been said.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C18#09d0ee1bf9",
+   "cid": "W14-C18",
+   "claim": "Google Cloud Speech-to-Text lets users create a CustomClass, a class made of their own list of related items or values.",
+   "quote": "You can also create your own `CustomClass`, a class composed of your own custom list of related items or values.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C19#8fb6c5d291",
+   "cid": "W14-C19",
+   "claim": "Google Speech-to-Text boost values must be floats greater than 0, with a practical maximum of 20.",
+   "quote": "Boost values must be a float value greater than 0. The practical maximum limit for boost values is 20.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C20#40b6e100e7",
+   "cid": "W14-C20",
+   "claim": "Google states that boost can increase false positives, where the boosted word or phrase appears in the transcript although it was not in the audio.",
+   "quote": "However, boost can also increase the likelihood of false positives; that is, cases where the word or phrase appears in the transcription even though it didn't occur in the audio.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C21#dad12396de",
+   "cid": "W14-C21",
+   "claim": "In Google Speech-to-Text, a boost on a multi-word phrase applies to the entire phrase and only the entire phrase.",
+   "quote": "If you assign a boost value to a multi-word phrase, boost is applied to the entire phrase and only the entire phrase.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C22#0bd11f54b4",
+   "cid": "W14-C22",
+   "claim": "AssemblyAI Custom Spelling matches its from value case-insensitively and outputs its to value case-sensitively; to must be one word while from may contain multiple words.",
+   "quote": "The value in the `to` key is case-sensitive, but the value in the `from` key isn't. Additionally, the `to` key must only contain one word, while the `from` key can contain multiple words.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C23#bc038d9135",
+   "cid": "W14-C23",
+   "claim": "AssemblyAI keyterms prompting accepts up to 1,000 words or phrases with at most 6 words per phrase, aimed at those terms and related variations or contextually similar phrases.",
+   "quote": "Keyterms prompting allows you to provide up to 1,000 words or phrases (maximum 6 words per phrase) using the `keyterms_prompt` parameter to improve transcription accuracy for those terms and related variations or contextually similar phrases.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C24#0b6df2b612",
+   "cid": "W14-C24",
+   "claim": "Dragon's spoken form is the pronunciation it uses to recognize a word, phrase or command, and users set it for words Dragon might not understand easily, e.g. spoken form \"shoo tsee\" for the name Hsueh-tze.",
+   "quote": "Pronunciation of the word, phrase, or command. Dragon uses this to recognize your spoken words and phrases. You specify the spoken form to: Provide pronunciations for words that Dragon might not understand easily. For example, for the name Hsueh-tze, you could specify spoken form \"shoo tsee\".",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C25#3534a3769f",
+   "cid": "W14-C25",
+   "claim": "Dragon adds new words found in an original email as temporary vocabulary words and promotes them to regular words if the user sends an email using them.",
+   "quote": "Dragon finds new words from the original email and adds them as temporary words to the Active Vocabulary. Then, if you send an email using any temporary words, they are added as regular words.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W14-C26#9f2d524d11",
+   "cid": "W14-C26",
+   "claim": "Contextual Earnings-22 benchmarks keyword prompting and keyword boosting with six baselines and finds both reach comparable, significantly improved accuracy when scaled to large-scale systems.",
+   "quote": "We set six strong baselines for two dominant approaches: keyword prompting and keyword boosting. Experiments show both reach comparable and significantly improved accuracy when scaled from proof-of-concept to large-scale systems.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C01#af3f057eb4",
+   "cid": "W15-C01",
+   "claim": "Apple's Mac Dictation keeps its punctuation, capitalization and symbol commands active at all times during ordinary dictation, with no separate command mode.",
+   "quote": "When you dictate text, you can use commands to format text and enter punctuation, capital letters, and symbols (including symbols for math, currency, and more). The commands listed below are always available while you’re dictating text.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C02#0b024f9f9e",
+   "cid": "W15-C02",
+   "claim": "Apple's Mac Dictation adds certain punctuation automatically as the user dictates, in addition to the spoken punctuation commands.",
+   "quote": "Dictation also adds certain punctuation automatically as you dictate.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C03#aed5ef7227",
+   "cid": "W15-C03",
+   "claim": "Apple's Mac Dictation has a 'new line' command and a 'numeral' command that formats the next phrase as a number.",
+   "quote": "| **Command** | **Result** | | ------------- | ------------------------------------------- | | new line | Starts a new line. | | numeral | Formats the next phrase as a number. |",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C04#6c1b699f9d",
+   "cid": "W15-C04",
+   "claim": "On macOS, when Voice Control (full voice command-and-control) is on, the user dictates through Voice Control and standard macOS Dictation is unavailable.",
+   "quote": "When Voice Control is on, you use Voice Control to dictate text; standard macOS Dictation isn’t available.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C05#7c7e6fbcf4",
+   "cid": "W15-C05",
+   "claim": "Windows voice typing has a user setting for how long it waits before carrying out a voice command.",
+   "quote": "Wait time before acting setting allows users to choose how long Voice typing waits before carrying out a voice command.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C06#75bbe9572d",
+   "cid": "W15-C06",
+   "claim": "In Windows dictation, letters and symbols are entered through an explicit spelling mode started with 'start spelling', where the user can say the symbol, the letter, or an ICAO phonetic-alphabet word.",
+   "quote": "You can dictate most numbers and punctuation by saying the number or punctuation character. To dictate letters and symbols, say \"start spelling.\" Then say the symbol or letter, or use the ICAO phonetic alphabet.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C07#974fea5127",
+   "cid": "W15-C07",
+   "claim": "Windows 'Fluid dictation' on Copilot+ PCs uses on-device small language models to correct grammar, punctuation and filler words during voice typing.",
+   "quote": "It automatically corrects grammar, punctuation, and filler words as you speak, reducing the need for manual editing. This experience is powered by on-device small language models (SLMs) to ensure fast and private processing.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C08#84ed04ac75",
+   "cid": "W15-C08",
+   "claim": "Gboard voice typing turns spoken phrases into punctuation, and this is not available in every language.",
+   "quote": "You can use different phrases to add punctuation to your text. Punctuation might not be available in all languages.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C09#9d70c63c5b",
+   "cid": "W15-C09",
+   "claim": "In the Talon community command set, saying 'snake hello world' inserts 'hello_world'.",
+   "quote": "Try using a formatter by saying `snake hello world`. This inserts \"hello_world\".",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C10#77ad4e2511",
+   "cid": "W15-C10",
+   "claim": "Talon community's prose formatters keep hyphens and apostrophes, while its code formatters strip punctuation so the result is a valid identifier.",
+   "quote": "Prose formatters (marked with * in the help window) preserve hyphens and apostrophes. Non-prose (code) formatters strip punctuation instead, for example to generate a valid variable name.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C11#95795075ca",
+   "cid": "W15-C11",
+   "claim": "In Talon, the set of available voice commands can change with the active application or even the window title.",
+   "quote": "Available commands can change by application, or even the window title.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C12#e7621c0c26",
+   "cid": "W15-C12",
+   "claim": "In Talon's dictation mode, commands still take precedence: only speech that is not a command is typed as text.",
+   "quote": "Enables dictation mode. In dictation mode, anything you say that is not a command is interpreted as text to type.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C13#0619873836",
+   "cid": "W15-C13",
+   "claim": "Talon handles the clash between commands and literal words with an 'escape' prefix: words after 'escape' are typed as text even if they would otherwise be a dictation-mode command.",
+   "quote": "To dictate words that would otherwise get interpreted as dictation mode commands, you can say `escape` followed by the words you want transcribed, such as saying `escape press air` to dictate the text \"press air\".",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C14#90601f0c78",
+   "cid": "W15-C14",
+   "claim": "Talon's context-sensitive dictation, which reads the text around the cursor to fix spacing and capitalization, can be slow and may fail in some applications because it selects and copies nearby text.",
+   "quote": "Context sensitive dictation may be slow and may not work in some applications because it relies on selecting and copying the text near the cursor, so you may want to enable this on a per-application basis.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C15#197e7c646b",
+   "cid": "W15-C15",
+   "claim": "Talon's dictation mode tracks whether the last spoken mark ended a sentence (period, exclamation point, question mark) and then automatically spaces and capitalizes the next phrase.",
+   "quote": "When in dictation mode, it keeps track of when you have said a sentence-terminating character like a period, an exclamation point, or a question mark. When it hears those characters, it will automatically space and capitalize the next phrase.",
+   "tier": "PRIMARY",
+   "contested": false
+  },
+  {
+   "id": "W15-C16#51c4a0f688",
+   "cid": "W15-C16",
+   "claim": "Talon's dictation auto-capitalization decides from the commands the user last spoke, so after the cursor is moved elsewhere it keeps capitalizing (or not) based on stale state.",
+   "quote": "Whether the dictation.py file thinks a word should be auto-capitalized depends entirely on the last commands you said- so if you say a command, then move the cursor to a different place in the document, the dictation.py command will have no idea that you moved elsewhere in the document",
+   "tier": "PRIMARY",
+   "contested": false
+  }
+ ]
+}

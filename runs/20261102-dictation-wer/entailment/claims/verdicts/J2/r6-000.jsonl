@@ -1,0 +1,2 @@
+{"id": "L1-C48#473bfe7053", "verdict": "partial", "reason": "The claim drops the quote's condition \"on that CPU\", so it applies the memory bar more broadly than the quote does."}
+{"id": "L1-C54#8e546db19f", "verdict": "partial", "reason": "The quote identifies the GGUF Q8_0 model and Hex's pin but never says it was used in a \"GPU benchmark\"."}

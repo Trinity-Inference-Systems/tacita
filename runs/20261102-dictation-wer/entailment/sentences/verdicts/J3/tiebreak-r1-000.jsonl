@@ -1,0 +1,29 @@
+{"id": "adeba725041d#0ee71f4f9a", "verdict": "supported", "reason": ""}
+{"id": "187a248497e0#87cebc763d", "verdict": "overstated", "reason": "The cited work shows item-level intervals are too optimistic and proposes speaker/blockwise resampling, but does not show it 'fixes' the problem nor mention session-level resampling."}
+{"id": "68863efd3c43#f1cf317e3c", "verdict": "not_supported", "reason": "The claim that confidence is 'not shown to find errors' has no backing in the cited claim and carries no [NFD] marker."}
+{"id": "40c93b6b689b#b9fd0a5296", "verdict": "overstated", "reason": "The conclusion that this substitution would pass a low-confidence gate is an unlabeled inference depending on an unstated threshold."}
+{"id": "180028f11097#8bd4047a7d", "verdict": "not_supported", "reason": "The cited claim shows hotwords caused hundreds of repeated tokens (harm), not that they 'helped little'."}
+{"id": "2982308ad5eb#bee01d0532", "verdict": "supported", "reason": ""}
+{"id": "171a097e8a4b#1d969c8e48", "verdict": "not_supported", "reason": "The '(C++)' implementation language is not backed by either cited claim."}
+{"id": "f2865f303eac#44f6bd00bb", "verdict": "not_supported", "reason": "The quote names two plain-word hotwords (Schengen, Shenzhen), so 'one hotword' is not backed."}
+{"id": "7a0f3d6a8a77#f63ada6066", "verdict": "not_supported", "reason": "The cited census does not classify which substitutions are near-homophones, and rip → rib is not a function-word or inflection swap."}
+{"id": "63e961680608#b9fd0a5296", "verdict": "overstated", "reason": "A general expectation of misses is drawn from a single probe example without an inference or recommendation label."}
+{"id": "0ee4c221f87f#b95b48daf3", "verdict": "supported", "reason": ""}
+{"id": "76671fd15b05#b9fd0a5296", "verdict": "overstated", "reason": "A general expectation of misses is drawn from a single probe example without an inference or recommendation label."}
+{"id": "adc923cdc7fe#6f539403da", "verdict": "overstated", "reason": "'1-best correction gave nothing' generalizes a single T5-on-Transducer result to correction in general."}
+{"id": "e19ce372aa56#3c0f5d49dd", "verdict": "supported", "reason": ""}
+{"id": "eb8464442cc8#757e2d01c7", "verdict": "not_supported", "reason": "The '2022' date of the blog is not backed by any cited claim."}
+{"id": "fc72848cdacf#28e8193c81", "verdict": "not_supported", "reason": "The cited claim is about Whisper's EnglishTextNormalizer, not dictatr's wer_normalized.py."}
+{"id": "ffab0acef930#fc1a96eee4", "verdict": "overstated", "reason": "The unlabeled recommendation to avoid any learned disfluency detector widens a result about one off-the-shelf detector in a pipeline."}
+{"id": "e2833abde0a9#90e816ee80", "verdict": "not_supported", "reason": "The '2022' date of the community blog is not backed by the cited claims."}
+{"id": "2390cad82e27#81bc2ddd95", "verdict": "not_supported", "reason": "No cited claim establishes which enhancers were tested or that none of them is WebRTC processing."}
+{"id": "99acdad7cf7e#d443ac2819", "verdict": "supported", "reason": ""}
+{"id": "82b04d3e3db5#7f8f3a81ba", "verdict": "overstated", "reason": "That the table's speed figures come from onnxruntime-web is inferred; the quote only says Conv quantization was slower in onnxruntime-web."}
+{"id": "6978278809ec#8d1b2a7f37", "verdict": "supported", "reason": ""}
+{"id": "53d5c6e5b35c#a7916ce80e", "verdict": "supported", "reason": ""}
+{"id": "00acf1892bd9#5214a71d59", "verdict": "not_supported", "reason": "'The export path is shown only for the TDT sibling' has no backing in the cited claim."}
+{"id": "e6861455b10c#cdc04f96c2", "verdict": "overstated", "reason": "The conclusion that fp32 is diagnostic only is an unlabeled inference beyond the measured RSS numbers."}
+{"id": "489fb78e49e1#102b9addd7", "verdict": "not_supported", "reason": "The cited claims describe a GPU benchmark and do not say it ran on the 8845H or used the same Unified weights."}
+{"id": "cbf9694e82e3#409ffd1b07", "verdict": "supported", "reason": ""}
+{"id": "bda13a7c1596#48960ee9eb", "verdict": "supported", "reason": ""}
+{"id": "2743237291c1#a360cdc9ac", "verdict": "not_supported", "reason": "The cited claims say 'Parakeet', not a 'Parakeet TDT sibling'."}

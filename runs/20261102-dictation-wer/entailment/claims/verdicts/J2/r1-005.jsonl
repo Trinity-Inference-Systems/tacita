@@ -1,0 +1,50 @@
+{"id": "W17-C11#4e13479938", "verdict": "partial", "reason": "The quote does not specify 'fixed-length' segmentation; it only says a segment boundary may cut a word."}
+{"id": "W17-C12#1f2293feb5", "verdict": "supported", "reason": ""}
+{"id": "W17-C13#70dceb3eab", "verdict": "supported", "reason": ""}
+{"id": "W17-C14#328071e920", "verdict": "supported", "reason": ""}
+{"id": "W17-C15#ebc4a9a328", "verdict": "supported", "reason": ""}
+{"id": "W17-C16#f53f726ab2", "verdict": "partial", "reason": "The quote does not state the timestamps are per-token values 'in seconds'."}
+{"id": "W17-C17#c6b0192b13", "verdict": "supported", "reason": ""}
+{"id": "W17-C18#824794c165", "verdict": "supported", "reason": ""}
+{"id": "W17-C19#237b62f16b", "verdict": "supported", "reason": ""}
+{"id": "W17-C20#65a79f2755", "verdict": "supported", "reason": ""}
+{"id": "W17-C22#0b96bfd9b8", "verdict": "supported", "reason": ""}
+{"id": "W17-C23#47971fca0c", "verdict": "partial", "reason": "The quote says 'this fixed' cases but does not name a 'leftmost-LCS search' as the fix."}
+{"id": "W17-C24#4daa654e7a", "verdict": "supported", "reason": ""}
+{"id": "W17-C25#28c4f266f9", "verdict": "partial", "reason": "The quote calls 'this restriction' beneficial without stating it is decoding each segment independently."}
+{"id": "W17-C26#272e51627f", "verdict": "supported", "reason": ""}
+{"id": "W17-C27#04cf0f9a17", "verdict": "supported", "reason": ""}
+{"id": "W17-C30#a33e374964", "verdict": "supported", "reason": ""}
+{"id": "W2-C01#e459290179", "verdict": "partial", "reason": "The quote describes customizable greedy decoding but does not explicitly say it adds 'n-gram LM fusion' to greedy decoding."}
+{"id": "W2-C02#b1cdb3cb14", "verdict": "supported", "reason": ""}
+{"id": "W2-C05#a945d3f3b6", "verdict": "supported", "reason": ""}
+{"id": "W2-C08#98e2dd0623", "verdict": "supported", "reason": ""}
+{"id": "W2-C09#2e1eb617aa", "verdict": "supported", "reason": ""}
+{"id": "W2-C10#756bcd526a", "verdict": "supported", "reason": ""}
+{"id": "W2-C11#c0c22f9653", "verdict": "supported", "reason": ""}
+{"id": "W2-C13#4261a9d5ab", "verdict": "supported", "reason": ""}
+{"id": "W2-C15#05832b1a59", "verdict": "supported", "reason": ""}
+{"id": "W2-C16#81bfcde33e", "verdict": "supported", "reason": ""}
+{"id": "W2-C17#5c21eae462", "verdict": "supported", "reason": ""}
+{"id": "W2-C18#269e418ab6", "verdict": "supported", "reason": ""}
+{"id": "W2-C19#97c7fc1981", "verdict": "supported", "reason": ""}
+{"id": "W2-C21#8f2c7a23fc", "verdict": "supported", "reason": ""}
+{"id": "W2-C22#86d6b56d44", "verdict": "supported", "reason": ""}
+{"id": "W2-C24#acda1a1822", "verdict": "supported", "reason": ""}
+{"id": "W2-C25#7c2dddcdaa", "verdict": "supported", "reason": ""}
+{"id": "W2-C26#b38068458d", "verdict": "supported", "reason": ""}
+{"id": "W3-C07#d323ebd820", "verdict": "supported", "reason": ""}
+{"id": "W3-C09#c2caaedc5c", "verdict": "supported", "reason": ""}
+{"id": "W3-C10#0511c87490", "verdict": "supported", "reason": ""}
+{"id": "W3-C21#09330a4676", "verdict": "supported", "reason": ""}
+{"id": "W3-C23#9bffbfebc6", "verdict": "supported", "reason": ""}
+{"id": "W3-C26#5c50af92d7", "verdict": "supported", "reason": ""}
+{"id": "W4-C01#5a11cef4bb", "verdict": "partial", "reason": "The quote does not mention 'RWSE detection' or explain μ as a 'magnitude parameter', and it does not say the comparison is to 'prior results'."}
+{"id": "W4-C03#eecd45b3d4", "verdict": "partial", "reason": "The quote does not say the authors 'therefore combine the approach with confusion sets'."}
+{"id": "W4-C07#4a704964d0", "verdict": "partial", "reason": "The quote does not mention a 'Conformer-Transducer baseline'."}
+{"id": "W4-C08#5ab722632d", "verdict": "supported", "reason": ""}
+{"id": "W4-C10#5d4579b28d", "verdict": "partial", "reason": "The quote does not mention 'context-augmented BERT/RoBERTa rescoring'."}
+{"id": "W4-C13#b2a0e72893", "verdict": "supported", "reason": ""}
+{"id": "W4-C14#540c82ddf0", "verdict": "supported", "reason": ""}
+{"id": "W4-C15#05df9e1a11", "verdict": "partial", "reason": "The quote does not mention a 'voice-search' setting or call the system a 'correction system'."}
+{"id": "W4-C16#b681a8120e", "verdict": "partial", "reason": "The quote calls it 'the app' and 'the algorithm' but does not call it a 'transcript-correction' algorithm."}

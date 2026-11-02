@@ -1,0 +1,33 @@
+{"id": "W1-C21#4503c1f0d2", "verdict": "supported", "reason": ""}
+{"id": "W10-C04#ab09ea1095", "verdict": "supported", "reason": ""}
+{"id": "W10-C05#b99f631037", "verdict": "partial", "reason": "The quote does not mention parakeet.cpp or Vulkan, so the condition 'on Vulkan' is added."}
+{"id": "W10-C26#1ce51cad0c", "verdict": "partial", "reason": "'left the CoreML provider at' implies it was unchanged, but the quote gives no RTF values before the thread change."}
+{"id": "W10-C32#24b46b2b8c", "verdict": "partial", "reason": "The quote places the shared-LPDDR5x remark next to the 1.4% result but never states it with 'because'."}
+{"id": "W11-C05#dcc7aeef4f", "verdict": "partial", "reason": "The quote names 'the cause' without saying it causes a Parakeet v3 int8 accuracy loss."}
+{"id": "W11-C19#26f80ccbc6", "verdict": "partial", "reason": "The quote is a variable initialized to 5; nothing says it is hard-coded or that it sits in the TDT greedy decoder."}
+{"id": "W11-C20#8cbee2eb6b", "verdict": "supported", "reason": ""}
+{"id": "W11-C24#6a3bc12f51", "verdict": "supported", "reason": ""}
+{"id": "W11-C28#be5b4e2717", "verdict": "supported", "reason": ""}
+{"id": "W11-C30#fd3ee9f19f", "verdict": "supported", "reason": ""}
+{"id": "W12-C09#30b44a55de", "verdict": "partial", "reason": "The quote says only 'these two groups' and does not call them non-standard speech groups."}
+{"id": "W12-C10#c29eb3aa01", "verdict": "partial", "reason": "The quote never says the 'better results' are personalization results."}
+{"id": "W12-C16#4e5a37a05a", "verdict": "partial", "reason": "The quote does not mention a 'large-pretrained-model experiment'."}
+{"id": "W12-C24#4c0cebd3e7", "verdict": "partial", "reason": "The quote does not state the condition 'when quantizing' or name the other components as 'decoder and joiner'."}
+{"id": "W12-C26#6215acd39d", "verdict": "partial", "reason": "The quote does not say the adaptation used 'text-only data'."}
+{"id": "W12-C34#811621994d", "verdict": "partial", "reason": "The quote says 'with quantization' but not 'quantizing and dequantizing between personalization rounds'."}
+{"id": "W12-C36#11912017ff", "verdict": "partial", "reason": "The quote says 'accepting', not 'always accepting'."}
+{"id": "W13-C12#3ef24aa33d", "verdict": "supported", "reason": ""}
+{"id": "W13-C22#0c1fa60706", "verdict": "partial", "reason": "The claim drops the quote's condition 'when a workflow is active'."}
+{"id": "W14-C16#af51145c3b", "verdict": "partial", "reason": "The quote does not say find-and-replace 'operates on recognized words'; it describes only one example."}
+{"id": "W15-C07#974fea5127", "verdict": "supported", "reason": ""}
+{"id": "W17-C11#4e13479938", "verdict": "partial", "reason": "The quote does not mention 'fixed-length segmentation', and its 'may' becomes 'can'."}
+{"id": "W17-C12#1f2293feb5", "verdict": "partial", "reason": "The quote's 'This is achieved' refers to an unstated goal, so 'caps segment length' is not in the quote."}
+{"id": "W17-C24#4daa654e7a", "verdict": "supported", "reason": ""}
+{"id": "W17-C27#04cf0f9a17", "verdict": "supported", "reason": ""}
+{"id": "W4-C15#05df9e1a11", "verdict": "partial", "reason": "The quote does not describe the system as a 'voice-search correction' system."}
+{"id": "W4-C16#b681a8120e", "verdict": "supported", "reason": ""}
+{"id": "W4-C23#48bf3f4d46", "verdict": "supported", "reason": ""}
+{"id": "W5-C06#ccb089da42", "verdict": "supported", "reason": ""}
+{"id": "W9-C11#a52be27567", "verdict": "partial", "reason": "The quote does not mention an 'int8 kernel' or 'AVX-512'; it says only 'tier v4 (VNNI)'."}
+{"id": "W9-C17#f325a4f818", "verdict": "partial", "reason": "The quote's hedge 'can be significantly higher' becomes the definite 'the gap grows'."}
+{"id": "W9-C26#e060781266", "verdict": "supported", "reason": ""}

@@ -1,0 +1,50 @@
+{"id": "W15-C17#631de5f9a9", "verdict": "supported", "reason": ""}
+{"id": "W15-C18#6293b58f53", "verdict": "supported", "reason": ""}
+{"id": "W15-C19#f84585eecb", "verdict": "supported", "reason": ""}
+{"id": "W15-C20#bdaf91b106", "verdict": "supported", "reason": ""}
+{"id": "W15-C21#1e5de55c1d", "verdict": "supported", "reason": ""}
+{"id": "W15-C22#1238cf2565", "verdict": "supported", "reason": ""}
+{"id": "W15-C23#ab65d95525", "verdict": "supported", "reason": ""}
+{"id": "W15-C24#30774a4bde", "verdict": "partial", "reason": "Quote says you 'can' escape by saying escape; 'requires' strengthens it."}
+{"id": "W15-C25#6f8c006ae8", "verdict": "supported", "reason": ""}
+{"id": "W15-C26#02428da151", "verdict": "partial", "reason": "Quote does not mention a separate Dictate Mode that types everything said."}
+{"id": "W15-C27#47425b2563", "verdict": "partial", "reason": "Quote does not state the 'new line' command failed nor that Vocalinux is an open-source Linux app."}
+{"id": "W15-C28#1598a706f3", "verdict": "partial", "reason": "Quote lacks the Linefeed keysym cause and that 'new line' produced nothing in GTK targets."}
+{"id": "W16-C01#47988b773e", "verdict": "supported", "reason": ""}
+{"id": "W16-C02#eac2d1f214", "verdict": "supported", "reason": ""}
+{"id": "W16-C03#6b676c25af", "verdict": "supported", "reason": ""}
+{"id": "W16-C04#f68683d0a7", "verdict": "supported", "reason": ""}
+{"id": "W16-C05#8c5384f6cc", "verdict": "supported", "reason": ""}
+{"id": "W16-C06#c000d570a5", "verdict": "partial", "reason": "The 'rather than silent edit tracking' interpretation is not in the quote."}
+{"id": "W16-C07#d6aaffdaa2", "verdict": "supported", "reason": ""}
+{"id": "W16-C10#506926c443", "verdict": "partial", "reason": "Quote does not mention on-device user corrections or federated learning."}
+{"id": "W16-C11#9d3b524e9e", "verdict": "partial", "reason": "Quote does not say the dataset is of hard-to-recognize person names or that the synthesis is 'text-only'."}
+{"id": "W16-C12#009dce3635", "verdict": "supported", "reason": ""}
+{"id": "W16-C13#686752431d", "verdict": "supported", "reason": ""}
+{"id": "W16-C14#69889dd9e8", "verdict": "partial", "reason": "Quote does not say the system is feedback-based or mines user reformulations."}
+{"id": "W16-C15#4361dd4e21", "verdict": "supported", "reason": ""}
+{"id": "W16-C16#79ba5e70ca", "verdict": "supported", "reason": ""}
+{"id": "W16-C17#f0afdbd651", "verdict": "supported", "reason": ""}
+{"id": "W16-C18#5315598bd4", "verdict": "partial", "reason": "The truncated quote does not state the 5% case is 'convincing'."}
+{"id": "W16-C19#025b8e96a6", "verdict": "supported", "reason": ""}
+{"id": "W16-C20#3de478f3d0", "verdict": "supported", "reason": ""}
+{"id": "W16-C21#c0a84828a9", "verdict": "supported", "reason": ""}
+{"id": "W16-C22#a669c8ac27", "verdict": "supported", "reason": ""}
+{"id": "W16-C23#b1bef6b293", "verdict": "supported", "reason": ""}
+{"id": "W16-C24#7f7bed16d9", "verdict": "partial", "reason": "Quote does not say customer benchmarks showed the newer model as worse."}
+{"id": "W16-C25#aef18ed9fb", "verdict": "supported", "reason": ""}
+{"id": "W16-C26#1155ccb2d7", "verdict": "partial", "reason": "Quote's 'they' is unspecified; 'several recognizers trained on different dialects' is not stated."}
+{"id": "W16-C27#ba6f310258", "verdict": "partial", "reason": "Characterizing agreement as 'uncommon' and 'full-utterance' is not stated in the quote."}
+{"id": "W16-C28#a0d54ee442", "verdict": "supported", "reason": ""}
+{"id": "W16-C29#e8cb61f9b8", "verdict": "supported", "reason": ""}
+{"id": "W16-C30#46a1651dcb", "verdict": "partial", "reason": "The '36-participant study' and 'ASR' scope are not in the quote."}
+{"id": "W17-C01#186c79c12a", "verdict": "partial", "reason": "Quote shows only the error string, not that it is the buffered transducer script or names 'middle'/'lcs'."}
+{"id": "W17-C02#046b649326", "verdict": "supported", "reason": ""}
+{"id": "W17-C03#9c1f74dde4", "verdict": "supported", "reason": ""}
+{"id": "W17-C04#501e0b58d0", "verdict": "partial", "reason": "Quote says mistakes are 'often' fewer and latency 'may' increase; claim drops these hedges."}
+{"id": "W17-C05#308d629a1c", "verdict": "partial", "reason": "Quote disallows words 'more than one window away', not 'only words whose windows overlap'."}
+{"id": "W17-C06#7dd641eeb8", "verdict": "partial", "reason": "Quote says 'utterance boundary', not window boundary."}
+{"id": "W17-C07#2fd8438962", "verdict": "supported", "reason": ""}
+{"id": "W17-C08#94d4e94e0a", "verdict": "supported", "reason": ""}
+{"id": "W17-C09#2e67e0dff0", "verdict": "partial", "reason": "Quote does not mention CTC models, overlapping chunks, or logits."}
+{"id": "W17-C10#9d930457d0", "verdict": "supported", "reason": ""}

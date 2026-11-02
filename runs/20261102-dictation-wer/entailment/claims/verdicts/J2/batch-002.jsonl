@@ -1,0 +1,50 @@
+{"id": "W4-C03#aae1068976", "verdict": "partial", "reason": "Quote says only that blindly following 'this approach' could introduce new errors; 'every token', 'masked-LM fill-in' and the motivation for confusion sets are absent."}
+{"id": "W4-C04#a3e0b8bd25", "verdict": "supported"}
+{"id": "W4-C05#5666951fd4", "verdict": "supported"}
+{"id": "W4-C06#801bcbe4a4", "verdict": "supported"}
+{"id": "W4-C07#8f9cc7aca8", "verdict": "partial", "reason": "The 'strong Conformer-Transducer' setting is not stated in the quote."}
+{"id": "W4-C08#3d580d23af", "verdict": "partial", "reason": "The 'competitive Conformer-Transducer baseline' scope is not in the quote."}
+{"id": "W4-C09#2db64fdf54", "verdict": "supported"}
+{"id": "W4-C10#7ff74a0d8a", "verdict": "partial", "reason": "Quote says the authors 'expect' it; the claim strengthens this to 'conclude'."}
+{"id": "W4-C11#0187235005", "verdict": "supported"}
+{"id": "W4-C12#334dab3c64", "verdict": "supported"}
+{"id": "W4-C13#6867e56c0a", "verdict": "supported"}
+{"id": "W4-C14#690d2b0c47", "verdict": "partial", "reason": "Quote says the noise was injected to create parallel noisy-clean pairs, not that these were the 'evaluation data'."}
+{"id": "W4-C15#f8f32cf799", "verdict": "partial", "reason": "The method ('phonetic search plus discriminative rescoring') and 'voice search' are not named in the quote."}
+{"id": "W4-C16#d44e44a565", "verdict": "partial", "reason": "The quote does not mention 'English call-survey', the trigram/embedding/phonetic resolver, or 'substitution' errors."}
+{"id": "W4-C17#0120aab9f3", "verdict": "partial", "reason": "The quote shows the user inputs words, but not that the resolver 'did not detect errors itself'."}
+{"id": "W4-C18#f7c1f2d8fa", "verdict": "supported"}
+{"id": "W4-C19#e61afdaf43", "verdict": "supported"}
+{"id": "W4-C20#806becee29", "verdict": "partial", "reason": "'Dynamic' quantization is not stated in the quote."}
+{"id": "W4-C21#891f892bd5", "verdict": "partial", "reason": "'Dynamic' quantization is not stated in the quote."}
+{"id": "W4-C22#4b17827927", "verdict": "partial", "reason": "The quote says latency was measured on both a T4 GPU and a Colab CPU; 'not on dedicated hardware' is not stated."}
+{"id": "W4-C23#83de801fd3", "verdict": "partial", "reason": "'plausible' generator samples and 'for every input token' pretraining framing are added."}
+{"id": "W4-C25#e4516c480a", "verdict": "partial", "reason": "The quote fragment does not name 'phone confusion probabilities' or 'counting' confusions."}
+{"id": "W4-C26#0b9d1fadb8", "verdict": "partial", "reason": "The quote states only the Townsend basis; 'General American English homophones' is absent."}
+{"id": "W4-C27#d6f6aa2e21", "verdict": "supported"}
+{"id": "W4-C28#71ade58d23", "verdict": "supported"}
+{"id": "W4-C29#0020945193", "verdict": "supported"}
+{"id": "W4-C30#3f67d3b378", "verdict": "partial", "reason": "The quote gives 'a value of 100' but never calls it a 'magnitude threshold' or says it was raised."}
+{"id": "W4-C31#afd840d56e", "verdict": "supported"}
+{"id": "W4-C32#deeab35ac3", "verdict": "supported"}
+{"id": "W5-C01#64574f4f29", "verdict": "partial", "reason": "The 'fine-tuning setting' scope is not stated in the quote."}
+{"id": "W5-C02#2d1986a8ab", "verdict": "partial", "reason": "The quote says 'one best setup', not that it was the single best corrector."}
+{"id": "W5-C03#3e070ee5cf", "verdict": "supported"}
+{"id": "W5-C04#bf1a55542c", "verdict": "supported"}
+{"id": "W5-C05#4c78b3eaa7", "verdict": "partial", "reason": "The quote says 'Transducer ASR' but does not say 'Conformer'."}
+{"id": "W5-C06#236a0a06f5", "verdict": "partial", "reason": "'Zero-shot' correction is not stated in the quote."}
+{"id": "W5-C07#5a4d27559f", "verdict": "partial", "reason": "The quote does not name Whisper as the source of the N-best lists."}
+{"id": "W5-C08#23aaa9d00a", "verdict": "supported"}
+{"id": "W5-C09#8af7483115", "verdict": "supported"}
+{"id": "W5-C10#3f164fd54f", "verdict": "supported"}
+{"id": "W5-C11#bdcdf49c89", "verdict": "supported"}
+{"id": "W5-C12#3d3c1789d3", "verdict": "supported"}
+{"id": "W5-C13#8b97b7fdb4", "verdict": "supported"}
+{"id": "W5-C14#107b875048", "verdict": "supported"}
+{"id": "W5-C15#508a407c09", "verdict": "partial", "reason": "'without degradation' does not mean WER was 'unchanged'."}
+{"id": "W5-C16#346ba89c9e", "verdict": "supported"}
+{"id": "W5-C17#e03a8d7726", "verdict": "supported"}
+{"id": "W5-C18#2fa5971baa", "verdict": "supported"}
+{"id": "W5-C19#a64f4fba23", "verdict": "supported"}
+{"id": "W5-C20#41f1b4d4ee", "verdict": "partial", "reason": "The quote does not say the 3.2%/2.6% reductions are 'relative'."}
+{"id": "W5-C21#23df064e3c", "verdict": "supported"}

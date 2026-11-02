@@ -1,0 +1,117 @@
+{
+ "section_file": "runs/20261102-dictation-wer/sections/08-capture.md",
+ "claim_pack": "runs/20261102-dictation-wer/sections/08-capture.claims.jsonl",
+ "items": [
+  {
+   "id": "52eb855a8f43#16e1e7a4be",
+   "section": "8.5 What this means for dictatr",
+   "sentence": "| Action | Cost / risk | Evaluation | Claims |\n| Do not add a neural denoiser; if one is tried, mix back raw signal (our recommendation) | Adds CPU and memory; artifact risk. The ~20% gain is on CHiME-3 real recordings; for Whisper only weak correction helped (contested) | Sweep the mix ratio in asrlab on noisy clips | W8-C02, W8-C04, W8-C14 (contested), W8-C12 |",
+   "cited": [
+    {
+     "cid": "W8-C02",
+     "claim": "Iwamoto et al. experimentally identify the artifact component of speech-enhancement error as the main cause of ASR performance degradation, and find that mitigating the artifact can greatly improve ASR performance.",
+     "quote": "we experimentally identify the artifact component as the main cause of performance degradation, and we find that mitigating the artifact can greatly improve asr performance.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "How bad are artifacts?: Analyzing the impact of speech enhancement errors on ASR"
+    },
+    {
+     "cid": "W8-C04",
+     "claim": "The OA method gave about 20% relative WER improvement on the CHiME-3 real-recording test set for scaling ω_obs in the range [0.3, 0.8].",
+     "quote": "the oa method was not overly sensitive to the value of ωobsomega{text{obs}}, since it could provide about 20 % relative wer improvement for scaling ωobsomega{text{obs}} in the range of [0.3, 0.8] on the popular chime-3 real-recording test set.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "How bad are artifacts?: Analyzing the impact of speech enhancement errors on ASR"
+    },
+    {
+     "cid": "W8-C14",
+     "claim": "With FRCRN on VoiceBank+DEMAND, Whisper's WER was best under weak mask-magnitude correction (6.44 to 5.57 at alpha .25) and returned to 6.46 at full correction, while wav2vec2 improved from 17.13 to 10.20 near full correction.",
+     "quote": "On VoiceBank+DEMAND with FRCRN, wav2vec2.0 improves from 17.13 to 10.20 WER near full magnitude correction ($\\alpha=.85$), while Whisper reaches its best WER under much weaker correction, improving from 6.44 to 5.57 at $\\alpha=.25$ and returning to 6.46 at full magnitude.",
+     "tier": "PRIMARY",
+     "contested": true,
+     "source": "Where Speech Enhancement Hurts Recognition: An Inference Time Polar Projection Diagnosis"
+    },
+    {
+     "cid": "W8-C12",
+     "claim": "Sapeha et al. conclude that for faster-whisper DeepFilterNet and VAD do not yield consistent WER gains and may increase runtime, so unnecessary preprocessing should be avoided.",
+     "quote": "As a practical guideline, the best accuracy-first configuration is obtained by selecting faster-whisper and avoiding unnecessary preprocessing stages: DeepFilterNet and VAD do not yield consistent WER gains for faster-whisper and may increase runtime.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "A Comparative Study of Noise Effects, VAD, and ASR Methods in Speech Recognition"
+    }
+   ],
+   "verdict": "unresolved",
+   "reasons": {
+    "J1": "The cost cell says a denoiser 'adds CPU and memory', but the cited claims only say preprocessing may increase runtime; nothing backs added memory and the clause is not marked inferred."
+   }
+  },
+  {
+   "id": "4cb19689f981#40fb4bef70",
+   "section": "8.5 What this means for dictatr",
+   "sentence": "| Action | Cost / risk | Evaluation | Claims |\n| Compare dictatr's current window merge against a token-time merge that prefers words away from boundaries (our recommendation) | dictatr already decodes 2.89 s per audio-s; extra overlap could add up to 2× compute and must stay within the 100 ms p90 bar | asrlab on long clips; count boundary insertions and deletions; check p90 | L1-C07, L1-C35, W17-C05, W17-C06, W17-C07, W17-C15, L1-C20 |",
+   "cited": [
+    {
+     "cid": "L1-C07",
+     "claim": "In dictatr's experiments, modified beam search on decode windows scored 12.06% WER against 10.28% for greedy decoding with the same window options.",
+     "quote": "`pv-beam`: modified beam search on windows, 12.06% against 10.28% greedy in `pc-3,20,0.6,1.0`.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/README.md at f813a3c"
+    },
+    {
+     "cid": "L1-C35",
+     "claim": "In dictatr's stream-mode benchmark over 24 dictations, decoding used 0.519 CPU-seconds per audio-second and the run logged decoded/audio=2.89.",
+     "quote": "stream n=24 plainWER=6.12% (131/2140) audio=1124.0s first=0.204s latency p50=0.238s p90=0.433s max=0.721s rtf=0.1126\ncpu: 586.8s total, 0.519 CPU-s per audio-s while decoding; rss peak 1762MB now 1762MB (anon 1739MB, file 22MB); gpu peak vram 0MB gtt 0MB\ndecoded/audio=2.89",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "dictatr experiments/results/gpu/stream0-dict-sherpa-unified-norm.txt (production-stream benchmark log)"
+    },
+    {
+     "cid": "W17-C05",
+     "claim": "Chiu et al.'s overlapping inference matches hypotheses from overlapping windows with an edit-distance-style dynamic program that only allows matching words whose windows overlap.",
+     "quote": "the problem closely resembles the editing distance minimization that is commonly used in wer calculation, with only a minor difference in that it constrains to disallow words that are more than one window away from being matched. in other words, the process only matches words where their windows overlap. the solution can be found efficiently using a dynamic programming algorithm.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "A Comparison of End-to-End Models for Long-Form Speech Recognition"
+    },
+    {
+     "cid": "W17-C06",
+     "claim": "When overlapping segments give conflicting predictions, Chiu et al.'s overlapping inference prefers the predictions further from the utterance boundary.",
+     "quote": "In case there are conflicts in predictions, it prefers the predictions further from the utterance boundary.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "A Comparison of End-to-End Models for Long-Form Speech Recognition"
+    },
+    {
+     "cid": "W17-C07",
+     "claim": "Chiu et al.'s overlapping inference doubles inference computation cost.",
+     "quote": "overlapping inference increases inference computation cost to 2x.",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "A Comparison of End-to-End Models for Long-Form Speech Recognition"
+    },
+    {
+     "cid": "W17-C15",
+     "claim": "For RNN-T, Chiu et al. take a word's position for boundary tie-breaking to be the time step at which the model emits the word.",
+     "quote": "For the RNN-T model we define sjis^{i}_{j} as the time step that the model decides to emit the word",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "A Comparison of End-to-End Models for Long-Form Speech Recognition"
+    },
+    {
+     "cid": "L1-C20",
+     "claim": "sherpa-onnx 1.13.8's Go offline result carries per-token log-probabilities alongside tokens, timestamps and durations.",
+     "quote": "Text string Tokens []string Timestamps []float32 Durations []float32 YsLogProbs []float32",
+     "tier": "PRIMARY",
+     "contested": false,
+     "source": "sherpa-onnx Go bindings v1.13.8 (sherpa_onnx.go, Linux module)"
+    }
+   ],
+   "verdict": "not_supported",
+   "reasons": {
+    "J1": "The '100 ms p90 bar' in the cost cell has no backing among the cited claims (L1-C48 is not cited).",
+    "J2": "The 100 ms p90 bar is asserted but L1-C48 (the run brief) is not among the cited claims."
+   }
+  }
+ ]
+}

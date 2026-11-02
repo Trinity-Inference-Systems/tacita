@@ -1,0 +1,50 @@
+{"id": "W4-C03#aae1068976", "verdict": "partial", "reason": "Quote says 'could' introduce errors and never states this motivates restricting to confusion sets."}
+{"id": "W4-C04#a3e0b8bd25", "verdict": "supported", "reason": ""}
+{"id": "W4-C05#5666951fd4", "verdict": "supported", "reason": ""}
+{"id": "W4-C06#801bcbe4a4", "verdict": "supported", "reason": ""}
+{"id": "W4-C07#8f9cc7aca8", "verdict": "partial", "reason": "Quote does not mention a strong Conformer-Transducer baseline."}
+{"id": "W4-C08#3d580d23af", "verdict": "partial", "reason": "Quote does not mention the competitive Conformer-Transducer baseline."}
+{"id": "W4-C09#2db64fdf54", "verdict": "supported", "reason": ""}
+{"id": "W4-C10#7ff74a0d8a", "verdict": "partial", "reason": "Quote says 'we expect', not that the authors conclude."}
+{"id": "W4-C11#0187235005", "verdict": "supported", "reason": ""}
+{"id": "W4-C12#334dab3c64", "verdict": "supported", "reason": ""}
+{"id": "W4-C13#6867e56c0a", "verdict": "partial", "reason": "Quote does not state MLM selection picks the highest masked-LM-probability candidate."}
+{"id": "W4-C14#690d2b0c47", "verdict": "partial", "reason": "Quote describes creating noisy-clean pairs, not that these were the evaluation data."}
+{"id": "W4-C15#f8f32cf799", "verdict": "partial", "reason": "Quote does not name phonetic search plus discriminative rescoring or voice search."}
+{"id": "W4-C16#d44e44a565", "verdict": "partial", "reason": "Quote does not state English call surveys, the trigram/embedding/phonetic method, or substitution errors."}
+{"id": "W4-C17#0120aab9f3", "verdict": "partial", "reason": "Quote does not state the resolver did not detect errors itself."}
+{"id": "W4-C18#f7c1f2d8fa", "verdict": "supported", "reason": ""}
+{"id": "W4-C19#e61afdaf43", "verdict": "supported", "reason": ""}
+{"id": "W4-C20#806becee29", "verdict": "partial", "reason": "Quote does not say the INT8 quantization was 'dynamic'."}
+{"id": "W4-C21#891f892bd5", "verdict": "partial", "reason": "Quote does not say the INT8 quantization was 'dynamic'."}
+{"id": "W4-C22#4b17827927", "verdict": "partial", "reason": "Quote says measured on T4 GPU and Colab CPU; 'not on dedicated hardware' is not stated."}
+{"id": "W4-C23#83de801fd3", "verdict": "partial", "reason": "Quote does not say generator samples are 'plausible'."}
+{"id": "W4-C25#e4516c480a", "verdict": "partial", "reason": "Quote does not specify ASR hypotheses or 'counting' confusions."}
+{"id": "W4-C26#0b9d1fadb8", "verdict": "partial", "reason": "Quote does not mention the CMU AI Repository or General American English."}
+{"id": "W4-C27#d6f6aa2e21", "verdict": "supported", "reason": ""}
+{"id": "W4-C28#71ade58d23", "verdict": "supported", "reason": ""}
+{"id": "W4-C29#0020945193", "verdict": "supported", "reason": ""}
+{"id": "W4-C30#3f67d3b378", "verdict": "supported", "reason": ""}
+{"id": "W4-C31#afd840d56e", "verdict": "supported", "reason": ""}
+{"id": "W4-C32#deeab35ac3", "verdict": "partial", "reason": "Quote does not name the comparison baseline as news data nor describe errors as naturally occurring/mined."}
+{"id": "W5-C01#64574f4f29", "verdict": "supported", "reason": ""}
+{"id": "W5-C02#2d1986a8ab", "verdict": "partial", "reason": "Quote says 'one best setup', not the single best corrector."}
+{"id": "W5-C03#3e070ee5cf", "verdict": "supported", "reason": ""}
+{"id": "W5-C04#bf1a55542c", "verdict": "supported", "reason": ""}
+{"id": "W5-C05#4c78b3eaa7", "verdict": "supported", "reason": ""}
+{"id": "W5-C06#236a0a06f5", "verdict": "partial", "reason": "Quote does not state the GPT-4 correction was zero-shot or N-best."}
+{"id": "W5-C07#5a4d27559f", "verdict": "partial", "reason": "Quote does not identify the N-best lists as Whisper's."}
+{"id": "W5-C08#23aaa9d00a", "verdict": "partial", "reason": "Quote does not restrict the 7.5-17.6% range to models below large-v2; it only excludes large-v2."}
+{"id": "W5-C09#8af7483115", "verdict": "supported", "reason": ""}
+{"id": "W5-C10#3f164fd54f", "verdict": "supported", "reason": ""}
+{"id": "W5-C11#bdcdf49c89", "verdict": "supported", "reason": ""}
+{"id": "W5-C12#3d3c1789d3", "verdict": "supported", "reason": ""}
+{"id": "W5-C13#8b97b7fdb4", "verdict": "supported", "reason": ""}
+{"id": "W5-C14#107b875048", "verdict": "supported", "reason": ""}
+{"id": "W5-C15#508a407c09", "verdict": "partial", "reason": "Quote says 'without degradation', not that WER was unchanged."}
+{"id": "W5-C16#346ba89c9e", "verdict": "supported", "reason": ""}
+{"id": "W5-C17#e03a8d7726", "verdict": "supported", "reason": ""}
+{"id": "W5-C18#2fa5971baa", "verdict": "supported", "reason": ""}
+{"id": "W5-C19#a64f4fba23", "verdict": "supported", "reason": ""}
+{"id": "W5-C20#41f1b4d4ee", "verdict": "supported", "reason": ""}
+{"id": "W5-C21#23df064e3c", "verdict": "supported", "reason": ""}

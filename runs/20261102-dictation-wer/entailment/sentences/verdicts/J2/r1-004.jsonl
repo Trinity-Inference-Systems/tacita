@@ -1,0 +1,50 @@
+{"id": "eb8464442cc8#757e2d01c7", "verdict": "not_supported", "reason": "The 2022 date of the blog is not backed by either cited claim."}
+{"id": "3502bde862ef#fb1eb08a4a", "verdict": "supported", "reason": ""}
+{"id": "a3b3c894e0b9#6ad806b8e0", "verdict": "supported", "reason": ""}
+{"id": "16811b37c5be#0370589082", "verdict": "supported", "reason": ""}
+{"id": "bd037eeab7f3#c87b18c102", "verdict": "supported", "reason": ""}
+{"id": "69ed3d972f44#d832f466dc", "verdict": "supported", "reason": ""}
+{"id": "833df8c63c7b#7733b96036", "verdict": "not_supported", "reason": "Neither the census using Whisper normalization without merging compounds nor the 4.37% coming from wer_normalized.py with Whisper normalization is shown in the cited claims."}
+{"id": "a5c09e417583#dbcf9e9be9", "verdict": "supported", "reason": ""}
+{"id": "b7c134133d7c#aa69a4d0eb", "verdict": "supported", "reason": ""}
+{"id": "aa8372eb94d9#49c45a253b", "verdict": "supported", "reason": ""}
+{"id": "807468c25e65#cd11a6e78a", "verdict": "not_supported", "reason": "The cited claims do not attribute 4.37% to wer_normalized.py, and L1-C09 shows that 5.65% was itself scored with wer_normalized.py, so the scorer contrast is unbacked."}
+{"id": "e44f19db205a#aa69a4d0eb", "verdict": "not_supported", "reason": "L1-C44 says only that the dictations are read FLEURS sentences; 'little to format' is not backed and is not marked as inferred."}
+{"id": "f3a5ae5b9a0d#f3159ce19e", "verdict": "supported", "reason": ""}
+{"id": "a6c7b2350fae#68dadaf1f8", "verdict": "supported", "reason": ""}
+{"id": "bc045913c66b#fc82612622", "verdict": "supported", "reason": ""}
+{"id": "54deaa2e476f#f484d9150a", "verdict": "supported", "reason": ""}
+{"id": "c8d3b9a5d3bd#136afe521d", "verdict": "supported", "reason": ""}
+{"id": "492331a3cf32#6ad806b8e0", "verdict": "supported", "reason": ""}
+{"id": "69255d30f6ba#db15bbb6b2", "verdict": "supported", "reason": ""}
+{"id": "fc72848cdacf#28e8193c81", "verdict": "not_supported", "reason": "W7-C17 describes Whisper's normalizer; nothing cited shows that wer_normalized.py uses it."}
+{"id": "a40349a0f7c9#d0090507f0", "verdict": "supported", "reason": ""}
+{"id": "ffab0acef930#fc1a96eee4", "verdict": "supported", "reason": ""}
+{"id": "d260dc33f703#409ffd1b07", "verdict": "not_supported", "reason": "No cited claim backs the 100 ms local budget."}
+{"id": "e2833abde0a9#90e816ee80", "verdict": "not_supported", "reason": "The 2022 date of the blog is not backed by W15-C16."}
+{"id": "2504c440b779#a360cdc9ac", "verdict": "supported", "reason": ""}
+{"id": "0971eeec40b8#5219d10533", "verdict": "supported", "reason": ""}
+{"id": "c797e55e8877#a3b5a08b61", "verdict": "supported", "reason": ""}
+{"id": "1b2714c81c23#5b5161858f", "verdict": "supported", "reason": ""}
+{"id": "2390cad82e27#81bc2ddd95", "verdict": "overstated", "reason": "W8-C05 does not name its enhancers, so the claim that all the evidence tests other enhancers goes beyond what is cited."}
+{"id": "e6a8bf925097#840e6cf448", "verdict": "not_supported", "reason": "'Not the user's own vocabulary' is not backed by L1-C44 and is not marked as inferred."}
+{"id": "5db771aea50e#98608f8094", "verdict": "supported", "reason": ""}
+{"id": "902b78cc9e88#acbce42af3", "verdict": "supported", "reason": ""}
+{"id": "f65990548503#aa9bd9155b", "verdict": "supported", "reason": ""}
+{"id": "9a338d00c764#55267448a1", "verdict": "not_supported", "reason": "L1-C45 does not back 'Start-of-dictation loss is measured'."}
+{"id": "d4fde7d86bfc#352db29730", "verdict": "supported", "reason": ""}
+{"id": "bd831255fe55#5fd07234f6", "verdict": "not_supported", "reason": "No cited claim says TypeWhisper is a macOS product, and W13-C10 does not state a platform."}
+{"id": "14db6c347100#106889b3d9", "verdict": "supported", "reason": ""}
+{"id": "9f3a5e28543b#106889b3d9", "verdict": "supported", "reason": ""}
+{"id": "f60d313cb3b8#b3c209336c", "verdict": "supported", "reason": ""}
+{"id": "b4daecd6c5e1#ae3f84ab53", "verdict": "supported", "reason": ""}
+{"id": "d9d9b52c4a15#be7e59cc18", "verdict": "not_supported", "reason": "L1-C07 mentions decode windows but not that they overlap."}
+{"id": "6ca123e13640#e55807570b", "verdict": "not_supported", "reason": "'So it already stitches' is an unmarked inference that the 2.89 decoded/audio ratio does not establish."}
+{"id": "8c64386d857c#67129a0e6d", "verdict": "supported", "reason": ""}
+{"id": "e2184e7eb648#91bfdc41c8", "verdict": "supported", "reason": ""}
+{"id": "3fde94f1607b#ffc9c21ac3", "verdict": "supported", "reason": ""}
+{"id": "0e68072db925#c5478cb8cc", "verdict": "supported", "reason": ""}
+{"id": "69310a88f12d#2bf74f49dc", "verdict": "supported", "reason": ""}
+{"id": "12faba514b25#c48d531d99", "verdict": "supported", "reason": ""}
+{"id": "13f8a75dc128#16e1e7a4be", "verdict": "overstated", "reason": "'Older back-end' is not backed, and the contested W8-C14 Whisper result is stated in the cell without an inline contested marker."}
+{"id": "4676a1b40e3b#b01b4ebf50", "verdict": "supported", "reason": ""}

@@ -1,0 +1,50 @@
+{"id": "a77f2f9775fb#6617b76feb", "verdict": "supported", "reason": ""}
+{"id": "a699fc20ca3d#669d8f0945", "verdict": "supported", "reason": ""}
+{"id": "afadebe6d425#2a7c702c4e", "verdict": "supported", "reason": ""}
+{"id": "bab260b6f1c2#4a27686232", "verdict": "supported", "reason": ""}
+{"id": "ea1c2b743226#c8c0e26809", "verdict": "supported", "reason": ""}
+{"id": "1421f85c24ca#6e1f098cea", "verdict": "supported", "reason": ""}
+{"id": "506bfd36b9b9#2624266699", "verdict": "supported", "reason": ""}
+{"id": "39a76414ed92#c3ec228a4e", "verdict": "supported", "reason": ""}
+{"id": "4813487dedc4#1abf691b4d", "verdict": "overstated", "reason": "C27 only says ILMA adds no run-time cost; the generalization to partial fine-tuning and the 'graph keeps its shape' inference is unmarked."}
+{"id": "bd367ebd8357#b590e135a3", "verdict": "supported", "reason": ""}
+{"id": "174da8ca2347#5214a71d59", "verdict": "supported", "reason": ""}
+{"id": "ae0202c92fcc#f2ff031f3a", "verdict": "supported", "reason": ""}
+{"id": "1797e7ee7fb7#66f2adc1e6", "verdict": "supported", "reason": ""}
+{"id": "0e8f14e65416#9cd9086a8b", "verdict": "overstated", "reason": "The '~1 h of data' overfitting threshold is not stated; C03 only says groups of 28 min to 7.5 h can rapidly overfit."}
+{"id": "dc325a1dd84c#a7c357ff6b", "verdict": "overstated", "reason": "Relies on SECONDARY claim W12-C40 without a (secondary) marker."}
+{"id": "66d40a15336b#be2d2c1535", "verdict": "supported", "reason": ""}
+{"id": "0f48e507879e#a5e21e641b", "verdict": "supported", "reason": ""}
+{"id": "8765c39cdb36#030ad84d27", "verdict": "supported", "reason": ""}
+{"id": "2fc585738df9#d9caf4707f", "verdict": "supported", "reason": ""}
+{"id": "66e12dc4aee0#0989abc0de", "verdict": "supported", "reason": ""}
+{"id": "9973ea92c121#e0d75fd729", "verdict": "supported", "reason": ""}
+{"id": "f8904c186e3e#36f023f947", "verdict": "supported", "reason": ""}
+{"id": "27c1dc415c37#c1221676b0", "verdict": "supported", "reason": ""}
+{"id": "07a7ddb58e9f#d1c32fdfc9", "verdict": "supported", "reason": ""}
+{"id": "28556cb81f03#4a2cf1ee37", "verdict": "supported", "reason": ""}
+{"id": "c1e40422995f#07eda05dba", "verdict": "supported", "reason": ""}
+{"id": "9c19f2917ee5#6788430335", "verdict": "supported", "reason": ""}
+{"id": "6d438b1d2680#e3c52f8cfa", "verdict": "supported", "reason": ""}
+{"id": "c0885b3886b9#6fae3c5a08", "verdict": "supported", "reason": ""}
+{"id": "2335ebbb004a#7d3df2b60b", "verdict": "supported", "reason": ""}
+{"id": "bcdb2f11a6f5#cab7dbfeda", "verdict": "supported", "reason": ""}
+{"id": "136872a3963e#75b569ef37", "verdict": "supported", "reason": ""}
+{"id": "1efa9a052a80#832b23bd72", "verdict": "supported", "reason": ""}
+{"id": "49367aeb80c5#4a9d1f66b2", "verdict": "supported", "reason": ""}
+{"id": "8c9ab40a2ff0#764f04f053", "verdict": "supported", "reason": ""}
+{"id": "d9ad5fd8466f#4ded1f8900", "verdict": "supported", "reason": ""}
+{"id": "78b847a1daa8#3ecb545a0a", "verdict": "supported", "reason": ""}
+{"id": "12c3a4f2809a#dde9374a00", "verdict": "supported", "reason": ""}
+{"id": "748486ba0dfb#edcd7ca8f6", "verdict": "supported", "reason": ""}
+{"id": "a959d2132db6#4e5663854e", "verdict": "supported", "reason": ""}
+{"id": "d989b7c867c6#106889b3d9", "verdict": "supported", "reason": ""}
+{"id": "17d118b2fb74#6b6db0d008", "verdict": "overstated", "reason": "C13 limits the 400 ms silence feed to macOS Unified English streams, and C12 says the tail is up to 200 ms; the sentence states both unconditionally."}
+{"id": "a4a91a22e6e5#c6a31e3244", "verdict": "supported", "reason": ""}
+{"id": "9f8b29257ad8#ae3f84ab53", "verdict": "supported", "reason": ""}
+{"id": "681e8887afcb#a5eb29bb8d", "verdict": "supported", "reason": ""}
+{"id": "d528fbee55b1#aa9bd9155b", "verdict": "supported", "reason": ""}
+{"id": "e7b903bfb279#3f47802983", "verdict": "supported", "reason": ""}
+{"id": "6d270417f193#baa26771c1", "verdict": "supported", "reason": ""}
+{"id": "7f6df9083a0a#d2232dbda6", "verdict": "supported", "reason": ""}
+{"id": "45efdb9594e1#c31fa44152", "verdict": "supported", "reason": ""}

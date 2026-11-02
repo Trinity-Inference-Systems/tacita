@@ -1,0 +1,50 @@
+{"id": "db6140b2b37d#840e6cf448", "verdict": "overstated", "reason": "The claim that the FLEURS dictations do not reflect the user's own vocabulary is an inference stated as fact, without an (inferred) label on that sentence."}
+{"id": "b735a04dcf34#85b3ff43a1", "verdict": "supported", "reason": ""}
+{"id": "8f632ae72254#91292f8b5c", "verdict": "supported", "reason": ""}
+{"id": "36acbe397585#ea9c4d5259", "verdict": "supported", "reason": ""}
+{"id": "6544bd1fa546#f72120f853", "verdict": "supported", "reason": ""}
+{"id": "5290760ebb07#909b982ee6", "verdict": "supported", "reason": ""}
+{"id": "d7355ba53846#7733b96036", "verdict": "not_supported", "reason": "L1-C39 does not say that the 4.37% figure was scored with wer_normalized.py."}
+{"id": "c9fb0cde1848#1fe1e0e4d0", "verdict": "supported", "reason": ""}
+{"id": "badbf821664b#3a2c7131fc", "verdict": "supported", "reason": ""}
+{"id": "7a747dfe256b#3b45deb453", "verdict": "supported", "reason": ""}
+{"id": "adeba725041d#0ee71f4f9a", "verdict": "not_supported", "reason": "No cited claim backs 'dictatr runs 4 threads on the 8845H'; [NFD] covers only the gap statement about the size of the gain."}
+{"id": "7acc36509ec9#55267448a1", "verdict": "supported", "reason": ""}
+{"id": "d10ac2adbf39#d0c7986149", "verdict": "supported", "reason": ""}
+{"id": "cca19df2bec9#a7916ce80e", "verdict": "supported", "reason": ""}
+{"id": "187a248497e0#87cebc763d", "verdict": "supported", "reason": ""}
+{"id": "b911116255e8#20e36dfe35", "verdict": "supported", "reason": ""}
+{"id": "fef515abcd24#5b5161858f", "verdict": "supported", "reason": ""}
+{"id": "c1a1e4f9a2fc#5219d10533", "verdict": "supported", "reason": ""}
+{"id": "3e746ef7298c#2edb11e8fd", "verdict": "supported", "reason": ""}
+{"id": "e8c5236e47b5#e46d4ed343", "verdict": "supported", "reason": ""}
+{"id": "e910fd2ad826#9eab509c61", "verdict": "supported", "reason": ""}
+{"id": "63fd5f715e86#3732a1eb55", "verdict": "overstated", "reason": "'so it is a diagnostic only' is an unlabeled inference stated as a conclusion; the cited claims give only the memory cost."}
+{"id": "6a3e1e5917ea#fd5b96bcbf", "verdict": "supported", "reason": ""}
+{"id": "66c2a0c5c886#29743513eb", "verdict": "supported", "reason": ""}
+{"id": "4613f4d960ea#a249814fd3", "verdict": "not_supported", "reason": "No cited claim establishes a '100 ms p90 bar'."}
+{"id": "fb82e6ebcd22#a7933208b0", "verdict": "supported", "reason": ""}
+{"id": "ccf4a42da11a#5a6c07e428", "verdict": "supported", "reason": ""}
+{"id": "5b86553dacfc#aa69a4d0eb", "verdict": "supported", "reason": ""}
+{"id": "f4226536a8c0#aa69a4d0eb", "verdict": "supported", "reason": ""}
+{"id": "de5c922d95b0#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "545ba063ba5e#96469ba537", "verdict": "supported", "reason": ""}
+{"id": "230fb56c995c#cd11a6e78a", "verdict": "not_supported", "reason": "The normalization details (Whisper normalization, no compound merging) and the attribution of 4.37% to wer_normalized.py are not in L1-C01 or L1-C39."}
+{"id": "ce0021f8538f#f010900652", "verdict": "supported", "reason": ""}
+{"id": "193dd0bae86e#3f7463fb2c", "verdict": "supported", "reason": ""}
+{"id": "47f8d2ae2f6a#f63ada6066", "verdict": "supported", "reason": ""}
+{"id": "0869c7796546#f63ada6066", "verdict": "supported", "reason": ""}
+{"id": "43bae633520f#f63ada6066", "verdict": "supported", "reason": ""}
+{"id": "a93acf65b1d2#5b63a56b2b", "verdict": "supported", "reason": ""}
+{"id": "6eb11ffbe263#4bad72dde1", "verdict": "supported", "reason": ""}
+{"id": "50e72d317d02#20e36dfe35", "verdict": "overstated", "reason": "L1-C09 says normalization but not that it is applied to each decode window."}
+{"id": "48f5e0e575b9#a7916ce80e", "verdict": "supported", "reason": ""}
+{"id": "25cc0cd5e379#d24477648c", "verdict": "supported", "reason": ""}
+{"id": "757688b57006#4297942937", "verdict": "supported", "reason": ""}
+{"id": "add8dcaec057#64c3d27d5f", "verdict": "supported", "reason": ""}
+{"id": "4a333d252e91#78baab95ce", "verdict": "not_supported", "reason": "No cited claim backs 'outside the 100 ms local budget'."}
+{"id": "df9bdf293bfa#be7e59cc18", "verdict": "supported", "reason": ""}
+{"id": "342666e02463#8370cc74e0", "verdict": "supported", "reason": ""}
+{"id": "68863efd3c43#f1cf317e3c", "verdict": "not_supported", "reason": "L1-C20 does not back the heading's assertion that confidence is 'not shown to find errors'."}
+{"id": "40c93b6b689b#b9fd0a5296", "verdict": "overstated", "reason": "'would pass a low-confidence gate' is an unlabeled inference that assumes a gate threshold no cited claim gives."}
+{"id": "4784372dc31c#44f6bd00bb", "verdict": "supported", "reason": ""}

@@ -1,0 +1,483 @@
+# Dictatr
+
+**Talk instead of typing, on your own computer.** Dictatr is a free, open-source dictation app for macOS, Windows and Linux (GNOME). Hold a key, speak, let go: the text appears wherever your cursor is. It can also take meeting notes with the speakers labelled.
+
+Speech recognition runs on your machine with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and NVIDIA's [Parakeet Unified English](https://huggingface.co/nvidia/parakeet-unified-en-0.6b) model. Your voice never leaves the computer. There is no account, subscription or usage limit. If you like the hold-a-key-and-talk workflow of apps such as [Wispr Flow](https://wisprflow.ai) but want it free, open source and self-hosted, this is that.
+
+![The Dictatr pill: resting, hovered, dictating, recording a meeting, and after pasting](docs/images/overlay.png)
+
+## Features
+
+- **Dictate into any app.** On a Mac, hold **fn**, speak and release. On every platform you can also use a shortcut. The text is pasted at the cursor and your clipboard is put back afterwards.
+- **Fast, accurate transcripts.** Dictatr transcribes while you talk, a sentence at a time with the sentences before it as context, so long dictations and pauses mid-thought come out as one coherent text and little is left to do when you stop.
+- **Live preview.** A small pill on the edge of the screen shows a waveform of your voice and your last few words as you speak.
+- **Hands-free.** Say "hey voice", dictate, then say "voice send". Dictatr pastes the text and presses Return, which is handy for chat and AI prompts.
+- **Meeting notes.** Record a conversation and get a Markdown transcript with timestamps and labelled speakers. A language model of your choice can add a summary.
+- **Collaborative drafts.** Several people can talk around one microphone. Dictatr pastes an editable draft labelled by speaker.
+- **Cleanup.**
+  - Your own vocabulary.
+  - Removal of filler words.
+  - Spoken emoji, for example "thumbs up emoji".
+  - Snippets that turn a keyword into fixed text.
+- **Optional AI polish.** Point Dictatr at [Ollama](https://ollama.com) or any OpenAI-compatible server to fix grammar and contextual recognition errors. It compares the final transcript with the live recognizer's independent hypothesis and your preferred vocabulary. It is off until you set an endpoint.
+- **Nothing is lost.** If text can't be pasted, Dictatr copies it and keeps it for 24 hours. Press **⌃⌥V** (Ctrl+Alt+V) to paste your last dictation again.
+- **Scriptable.** `dictatr ctl stop --print` hands the finished text to a script instead of pasting it, so window managers, launchers and desktop setups such as Omarchy can drive Dictatr.
+- **Private.** Audio and transcripts stay on your computer. Models are downloaded once from their publishers and checked against pinned SHA-256 hashes.
+
+Dictatr understands English only.
+
+## Requirements
+
+| | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| System | macOS 13 Ventura or later. Built and used on Apple silicon; Intel Macs should work but are untested. | Windows 10 or 11, x64. Tested on Windows Server 2022. | Wayland with GNOME 45 or later, KDE Plasma, Hyprland, Sway or niri. X11 sessions are untested. |
+| To build from source | Go 1.24 or later, plus the Xcode Command Line Tools | Go 1.24 or later, plus mingw-w64 (gcc and windres) and zip. On Windows, MSYS2 provides them. | Go 1.24 or later, gcc, pkg-config and the GTK 3 headers |
+| To run | Nothing else | Nothing else | wl-clipboard and XWayland, plus wtype on Hyprland, Sway and niri |
+| Disk | About 830 MB of speech models, plus 47 MB for meeting notes | Same | Same |
+
+While it runs, Dictatr uses about 2 GB of memory, measured on macOS. The models stay loaded so that dictation starts instantly.
+
+macOS is the main platform. Windows and Linux support is newer and has had less real-world use, so bug reports are welcome.
+
+## Install on macOS
+
+1. Install Dictatr with Homebrew (Apple silicon):
+
+   ```sh
+   brew tap integral-inference/tap https://gitlab.com/integral-inference/homebrew-tap
+   brew install --cask integral-inference/tap/dictatr
+   ```
+
+   Release builds are signed ad hoc, so Gatekeeper blocks the first launch: click **Open Anyway** in System Settings › Privacy & Security, or run `xattr -dr com.apple.quarantine /Applications/Dictatr.app`. After each upgrade, allow Microphone and Accessibility again.
+
+   To build it yourself instead (this also works on Intel Macs):
+
+   ```sh
+   xcode-select --install    # Xcode Command Line Tools; skip if already installed
+   brew install go           # or install Go 1.24+ from https://go.dev/dl
+   git clone https://gitlab.com/integral-inference/dictatr.git
+   cd dictatr
+   scripts/install           # builds ~/Applications/Dictatr.app and links ~/.local/bin/dictatr
+   ```
+
+   If `~/.local/bin` is not on your `PATH`, add it or run `~/.local/bin/dictatr` directly.
+
+2. Download the speech models. You only need to do this once.
+
+   ```sh
+   dictatr models install            # about 830 MB
+   dictatr models install --meeting  # also the speaker models for meeting notes (47 MB more)
+   ```
+
+3. Start it.
+
+   ```sh
+   dictatr start            # or open Dictatr from Applications
+   ```
+
+A small pill appears on the right edge of the screen and an icon appears in the menu bar. Dictatr has no Dock icon.
+
+### Permissions on macOS
+
+macOS asks for two permissions. Allow both, either when asked or in System Settings › Privacy & Security.
+
+- **Microphone**, so that Dictatr can hear you.
+- **Accessibility**, so that Dictatr can paste into the app you are using, press Return for the end phrase and notice the fn key. Until you allow it, Dictatr copies the text instead of pasting it and shows an **Allow** button on the pill.
+
+To dictate by holding **fn**, open System Settings › Keyboard and set **Press 🌐 key to** to **Do Nothing**. Otherwise holding fn also opens the emoji picker or switches the input source. If you let go of fn within a moment of pressing it, Dictatr treats it as an accidental press and discards the recording.
+
+`scripts/install` signs the app with your Developer ID if your keychain has one. Otherwise it signs the app ad hoc, which works fine on your own Mac. Because the app was built locally, Gatekeeper does not block it.
+
+## Install on Windows
+
+1. Download `dictatr-2.1.0-windows-x64.zip` from the [Releases page](https://gitlab.com/integral-inference/dictatr/-/releases).
+
+   To build it yourself instead, install [Go](https://go.dev/dl) and [MSYS2](https://www.msys2.org) on Windows, then open the **MSYS2 MINGW64** shell:
+
+   ```sh
+   pacman -S --needed git zip mingw-w64-x86_64-gcc
+   export PATH="$PATH:/c/Program Files/Go/bin"
+   git clone https://gitlab.com/integral-inference/dictatr.git
+   cd dictatr
+   CC=gcc WINDRES=windres scripts/build-windows
+   ```
+
+   You can also cross-compile on a Mac (`brew install mingw-w64`) or on Linux (`sudo apt install gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 zip`) by running `scripts/build-windows`. Either way, the result is `dist/dictatr-<version>-windows-x64.zip`.
+
+2. Unzip it to a folder you keep, for example `%LOCALAPPDATA%\Programs\Dictatr`. The folder holds two programs:
+   - **Dictatr App.exe** is the app.
+   - **dictatr.exe** is the same program for the command line.
+
+3. Download the speech models. Open a terminal in that folder and run:
+
+   ```powershell
+   .\dictatr.exe models install            # about 830 MB
+   .\dictatr.exe models install --meeting  # also the speaker models for meeting notes
+   ```
+
+4. Double-click **Dictatr App.exe**. The pill appears on the right edge of the screen, and an icon appears in the notification area. Windows may first put the icon in the overflow behind **^**; you can drag it onto the taskbar.
+
+5. Optionally, turn on Settings › System › **Open at login**. To add Dictatr to the Start menu, right-click **Dictatr App.exe** and choose **Pin to Start**.
+
+Windows doesn't ask for permission. In Settings › Privacy & security › Microphone, make sure **Microphone access** and **Let desktop apps access your microphone** are both on. Windows Server turns microphone access off by default.
+
+Windows has no fn key for apps. To dictate, press **Ctrl+Alt+Space** once to start and again to finish, or hold it and let go when you're done.
+
+## Install on Linux
+
+Dictatr runs on Wayland desktops: GNOME 45 or later, KDE Plasma, Hyprland (including Omarchy), Sway and niri.
+
+1. Install Dictatr. Download the package for your system from the [Releases page](https://gitlab.com/integral-inference/dictatr/-/releases):
+
+   ```sh
+   # Ubuntu 22.04 or later, Debian 12 or later
+   sudo apt install ./dictatr_2.1.0-1_amd64.deb
+   # Fedora 39 or later
+   sudo dnf install ./dictatr-2.1.0-1.x86_64.rpm
+   # Arch, from the AUR
+   yay -S dictatr-bin
+   ```
+
+   This installs the program in `/usr/lib/dictatr`, the `dictatr` command, the app launcher and icon, the GNOME focus extension and the `dictatr` systemd user unit. None of it is enabled automatically.
+
+   On other distributions, unpack `dictatr-2.1.0-linux-x86_64.tar.gz` anywhere and run `dictatr` from that folder, keeping the `lib` folder beside it. Its `share` folder holds the launcher, icon, systemd user unit and GNOME extension in the layout of `~/.local/share`. You need GTK 3 and wl-clipboard. Builds for 64-bit Arm are published as well but haven't been tried on Arm hardware yet.
+
+   To build from source instead, install Go 1.24 or later (the `golang-go` package in Ubuntu 24.04 is too old; get Go from [go.dev/dl](https://go.dev/dl) or run `sudo snap install go --classic`) and the build tools, then run the installer:
+
+   ```sh
+   # Ubuntu or Debian
+   sudo apt install git gcc pkg-config libgtk-3-dev wl-clipboard
+   # Fedora
+   sudo dnf install git gcc pkgconf-pkg-config gtk3-devel wl-clipboard
+   # Arch
+   sudo pacman -S git go gcc pkgconf gtk3 wl-clipboard
+
+   git clone https://gitlab.com/integral-inference/dictatr.git
+   cd dictatr
+   scripts/install --desktop
+   ```
+
+   This puts the program in `~/.local/lib/dictatr`, the `dictatr` command in `~/.local/bin`, and the launcher, icon, GNOME focus extension and the `dictatr` and `ydotoold` systemd user units in your home folder, without enabling any of them.
+
+2. Let Dictatr press the paste shortcut. Dictatr puts the text on the clipboard and then presses the paste shortcut for you. How it does that depends on your desktop:
+   - **Hyprland, Sway, niri:** install `wtype`. It types through the compositor's virtual keyboard and needs no special permissions.
+   - **GNOME and KDE Plasma:** after step 3, open Settings › Overview and click **Allow…** next to **Keyboard control**. Your desktop asks once (it calls this remote desktop or remote interaction; Dictatr only uses the keyboard) and remembers your answer. On GNOME a sharing icon shows in the top bar for a few seconds after each paste. Dictatr never asks in the middle of a paste. This needs xdg-desktop-portal 1.19 or later, which Ubuntu 25.04, Debian 13, Fedora 42 and later ship.
+   - **Older desktops, or if you prefer it:** ydotool works everywhere but writes to `/dev/uinput`, which needs a udev rule and membership of the `input` group. Members of that group can read every input device, including the keyboard, so consider this before you grant it.
+
+     ```sh
+     sudo apt install ydotool          # or dnf / pacman
+     sudo install -m 644 packaging/linux/99-dictatr-uinput.rules /etc/udev/rules.d/   # from a source checkout
+     sudo usermod -aG input "$USER"
+     ```
+
+     Restart the computer afterwards. ydotool 1.x (Fedora, Arch, Debian 13 and later) also needs its daemon: `systemctl --user enable --now ydotoold`. Ubuntu 24.04 and Debian 12 ship 0.1.x, which works without it. Only 1.x mentions `YDOTOOL_SOCKET` in `ydotool help`.
+
+3. Download the models and start Dictatr.
+
+   ```sh
+   dictatr models install            # add --meeting for meeting notes
+   dictatr start
+   ```
+
+4. Connect the shortcuts. Settings › Shortcuts shows what applies to your desktop.
+   - **GNOME 48 or later and KDE Plasma:** Dictatr registers its shortcuts with the desktop the first time it starts, and the desktop asks you to confirm them. From then on the desktop owns the keys, so change them in its keyboard settings. Holding the start shortcut records until you let go.
+   - **Older GNOME:** click **Apply GNOME shortcuts** in Settings › Shortcuts, or run `dictatr shortcuts apply`. GNOME already uses Ctrl+Alt+T to open a terminal, which is also Dictatr's default on/off shortcut; change one of them first if you use both.
+   - **Hyprland:** Dictatr registers its shortcuts with Hyprland's desktop portal, but Hyprland gives them keys only through your config. Add global binds to `~/.config/hypr/hyprland.conf`; Settings › Shortcuts shows them for your configured keys, ready to copy:
+
+     ```
+     bind = CTRL ALT, space, global, dictatr:push
+     bind = CTRL ALT, t, global, dictatr:toggle
+     bind = CTRL ALT, x, global, dictatr:cancel
+     bind = CTRL ALT, v, global, dictatr:paste-last
+     ```
+
+     Hyprland passes both the press and the release of a global bind to Dictatr, so holding the start shortcut records until you let go and a tap starts hands-free dictation. `dictatr:raw` dictates without cleanup.
+   - **Sway, niri, or Hyprland without the portal:** bind the commands yourself. For hold to talk, bind `dictatr ctl ptt` to the key press and `dictatr ctl ptt-stop` to its release:
+
+     ```
+     # Hyprland
+     bind  = CTRL ALT, space, exec, dictatr ctl ptt
+     bindr = CTRL ALT, space, exec, dictatr ctl ptt-stop
+     # Sway
+     bindsym Ctrl+Mod1+space exec dictatr ctl ptt
+     bindsym --release Ctrl+Mod1+space exec dictatr ctl ptt-stop
+     ```
+
+     The other commands are `dictatr ctl push` (start or finish), `ctl cancel`, `ctl toggle`, `ctl paste-last` and `ctl raw`; see [Command line](#command-line).
+
+5. Let Dictatr check the window before it pastes (recommended). Dictatr pastes only if the window that had focus when it finished still has it, and only then lets the spoken end phrase press Return.
+   - **GNOME:** run `gnome-extensions enable gnome_focus@dictatr`. If GNOME has not found the extension yet, log out and back in first.
+   - **Hyprland, Sway, niri:** nothing to do; Dictatr asks `hyprctl`, `swaymsg` or `niri msg`.
+   - **KDE Plasma** doesn't tell apps which window has focus, so Dictatr pastes without checking and the end phrase doesn't press Return.
+
+6. Start Dictatr at login (optional): `systemctl --user enable dictatr`, or Settings › System › Startup. The launcher and `dictatr start` always go through this unit when it is installed, so only one Dictatr runs, and they pass your session's display, desktop and locale settings to it. If Dictatr is already running, the pill shows itself; if it runs on another display (after you log in again, say), it moves to yours. Logs are in `journalctl --user -u dictatr`.
+
+   Hyprland, Sway and niri don't share their environment with systemd. `dictatr start` passes it along, and the service also finds the running Wayland display and compositor socket by itself. If your session starts `graphical-session.target` (uwsm, which Omarchy uses, or recent Hyprland), enabling the unit is enough. Otherwise start Dictatr from your compositor's config:
+
+   ```
+   # Hyprland
+   exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
+   exec-once = dictatr start
+   # Sway
+   exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP SWAYSOCK
+   exec dictatr start
+   ```
+
+Apps can't see the fn key on Linux. To dictate, press the shortcut once to start and again to finish, hold it where your desktop reports key releases (GNOME 48 or later, KDE Plasma, Hyprland global binds, or `ptt`/`ptt-stop` binds), or click the microphone on the pill.
+
+## Using Dictatr
+
+| To | Do this |
+| --- | --- |
+| Dictate | **macOS:** hold **fn**, speak and release.<br>**Shortcut:** press **⌃⌥Space** (Ctrl+Alt+Space on Windows and Linux) to start and again to finish. You can also hold it and let go when you're done (on Linux, where your desktop reports the release; see [Install on Linux](#install-on-linux)).<br>**Mouse:** hover over the pill and click the microphone. |
+| Dictate without cleanup | Set a **Raw dictation** shortcut in Settings › Shortcuts, or run `dictatr ctl raw`. The text is pasted exactly as heard: no snippets, custom words, filler removal or AI polish. |
+| Dictate hands-free | Say **"hey voice"**, speak, then say **"voice send"** to paste and press Return. |
+| Take meeting notes | Hover over the pill and click the red record button. Click the pill to stop. |
+| Cancel | Press **⌃⌥X** (Ctrl+Alt+X), press **Esc** while a dictation is recording or transcribing (macOS and Windows), or hover over the recording pill and click ×. |
+| Paste your last dictation again | Press **⌃⌥V** (Ctrl+Alt+V), or choose **Paste last dictation** from the menu. Dictatr never presses Return for it. After a restart it pastes the newest entry in History. |
+| Pause listening | Press **⌃⌥T** (Ctrl+Alt+T), or use the menu. |
+| Move the pill | Drag it up or down the edge of the screen. |
+| Open Settings | Use the menu-bar icon (macOS) or notification-area icon (Windows), right-click the pill, or run `dictatr settings`. |
+| Get back text that didn't paste | Use Settings › History, or run `dictatr recover` to copy the latest. |
+
+While you speak, the pill shows a waveform of your voice and your last few words. Dictatr pastes the text once, when you finish, into whatever has focus at that moment. You can change shortcuts, phrases and the default recording mode in Settings › Shortcuts.
+
+If you already use Ctrl+Alt+V (⌃⌥V) for something else in Dictatr, Paste last stays unset until you choose a shortcut for it. Esc only cancels while a dictation is recording or transcribing; the rest of the time, and during meetings, Esc reaches your apps as usual. You can turn this off in Settings › Shortcuts.
+
+By default Dictatr listens for the wake phrase, so the microphone stays open while it is idle and macOS shows its orange microphone indicator. A small keyword model processes that audio in memory. Nothing is recorded or saved until a session starts. If you'd rather not keep the microphone open, turn off Settings › Shortcuts › **Listen for the wake phrase**.
+
+### Meeting notes and collaborative drafts
+
+Meeting notes are saved as Markdown with timestamps. Speakers are numbered in the order they first speak. The words are transcribed while you record, so after you stop only the speakers remain to be told apart; each word then takes the speaker heard at that moment, and a sentence keeps one speaker unless the voice clearly changes. A voice heard for only a few seconds of a long recording is counted as the nearest speaker, since a laugh or a cough can sound like someone new.
+
+- macOS: `~/Library/Application Support/dictatr/meetings`
+- Windows: `%LOCALAPPDATA%\dictatr\meetings`
+- Linux: `~/.local/share/dictatr/meetings`
+
+The audio recording is deleted once the transcript is safely written. Meeting notes need the speaker models: `dictatr models install --meeting`.
+
+A collaborative draft records several people on one microphone. Dictatr then pastes an editable draft labelled by speaker, without pressing Return. To make it the default for the shortcut and the wake phrase, choose **Collaborative** in Settings › Shortcuts.
+
+Only the microphone is recorded. Voices that play through your headphones are not captured. Speaker labels are acoustic estimates, so similar voices can be merged.
+
+### Optional AI polish and meeting summaries
+
+Dictatr works completely offline. You can optionally connect a language model for two things:
+
+- **AI polish** (Settings › Dictation) fixes grammar, punctuation and contextual recognition errors such as homophones in short dictations. It compares Parakeet's final transcript with the live recognizer's independent hypothesis and uses your preferred vocabulary as spelling guidance.
+- **Summaries** (Settings › Meetings) add a summary to meeting notes.
+
+Any OpenAI-compatible endpoint works, and a local server keeps everything on your computer. With [Ollama](https://ollama.com):
+
+1. Pull a chat model.
+2. Set the endpoint to `http://127.0.0.1:11434`.
+3. Click **Find models**. If you leave **Model** empty, Dictatr uses the largest model the server has loaded.
+
+Without an endpoint, dictation still uses Parakeet's final transcript and deterministic vocabulary, filler, spacing and emoji cleanup; no language-model pass runs.
+
+A remote endpoint receives the text it processes.
+
+For an endpoint that needs an API key, put the **name** of an environment variable in **API key variable**, for example `OPENAI_API_KEY`. Settings never stores the key itself. The variable must be set in Dictatr's own environment:
+
+- **macOS:** launchd starts the app, so it doesn't see your shell's variables. Run `launchctl setenv OPENAI_API_KEY "…"`, then `dictatr stop && dictatr start`. The setting lasts until you log out.
+- **Windows:** run `setx OPENAI_API_KEY "…"` once, then quit Dictatr and start it again from the Start menu or Explorer. A terminal that was already open doesn't see the new variable.
+- **Linux:** when the systemd unit is installed, `dictatr start` runs Dictatr under systemd. Run `systemctl --user set-environment OPENAI_API_KEY=…` before you start it, or put the variable in `~/.config/environment.d/`.
+
+## Settings
+
+![Dictatr Settings, Overview page](docs/images/settings.png)
+
+Settings opens in its own window on macOS and in your browser on Windows and Linux. Open it from the menu, by right-clicking the pill, or with `dictatr settings`. It is served on a random loopback port and protected by a per-session token. Changes apply immediately.
+
+| Page | Contents |
+| --- | --- |
+| Overview | Setup checklist and microphone test |
+| Shortcuts | Keys, wake and end phrases, default recording mode |
+| Dictation | What happens when you finish, vocabulary, snippets, AI polish |
+| Meetings | Summary endpoint and your notes |
+| Appearance | Pill position, theme and waveform color |
+| Models | Model status and downloads |
+| History | Recent dictations and text that didn't paste |
+| System | Start at login, files and data |
+
+Settings are saved to `~/.config/dictatr/config.toml` (`%APPDATA%\dictatr\config.toml` on Windows). Comments and unknown keys are preserved, so you can also edit the file by hand. Custom words and snippets are stored next to it in `vocabulary.json` and `snippets.json`.
+
+## Command line
+
+```
+dictatr start | stop | status        start, quit or inspect the background app
+dictatr settings                     open Settings
+dictatr recover                      copy the latest text that couldn't be pasted
+dictatr models install|verify [--meeting]
+dictatr ctl [--print] start|stop|push|dictate|raw|meeting|collaborative|ptt|ptt-stop|cancel|toggle|paste-last|reload
+dictatr shortcuts apply|remove       register GNOME shortcuts (Linux, GNOME 47 or older)
+dictatr run [--dry-run] [--input file.wav] [--no-ui]
+                                     run in the foreground; --input replays a 16 kHz mono WAV
+dictatr render-overlay --out dir     draw every overlay state to PNG files, without a window
+dictatr version
+```
+
+`dictatr ctl start` starts a session if none is running, and `dictatr ctl stop` finishes the current one; both do nothing otherwise, so they are safe to bind to keys. (`dictatr stop` quits Dictatr.) `ptt` and `ptt-stop` are the same pair for hold-to-talk binds: `ptt-stop` only finishes a session that `ptt` started.
+
+With `--print`, the command that finishes a session writes the result to standard output instead of pasting it: the text of a dictation or collaborative draft, or the path of the meeting notes. Nothing is pasted and Return is never pressed. A newline is added only in a terminal, so `dictatr ctl stop --print | wtype -` types exactly the text. If the command only started a session, or none was running, it prints nothing and exits 0. If nothing was understood or the session was cancelled, it exits 1 with a message. If the command is interrupted before the text arrives, the text is kept like text that couldn't be pasted.
+
+## Files and privacy
+
+| What | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| Settings | `~/.config/dictatr/` | `%APPDATA%\dictatr\` | `~/.config/dictatr/` |
+| Models, history, meeting notes | `~/Library/Application Support/dictatr/` | `%LOCALAPPDATA%\dictatr\` | `~/.local/share/dictatr/` |
+| Log | `~/Library/Logs/dictatr/dictatr.log` | `%LOCALAPPDATA%\dictatr\logs\dictatr.log` | `~/.local/state/dictatr/dictatr.log`, or `journalctl --user -u dictatr` under systemd |
+
+Everything stays on your computer.
+
+- **Audio** is processed in memory. A meeting recording is deleted once its transcript is saved.
+- **History** of your dictations is kept until you delete it. You can switch it off in Settings › History.
+- **Text that couldn't be pasted** is kept for 24 hours in private files.
+- **Network use.** The only outgoing connections are the model downloads and any language-model endpoint you configure.
+
+## Troubleshooting
+
+**The text didn't paste, or was only copied.**
+- **macOS:** Dictatr needs Accessibility. Click **Allow** on the pill, or turn on Dictatr in System Settings › Privacy & Security › Accessibility. To always paste yourself, turn off Settings › Dictation › **Paste automatically**.
+- **Windows:** Windows doesn't let an app send keystrokes to a program running as administrator, so Dictatr can't paste into one. Run Dictatr as administrator too, or copy the text from Settings › History.
+- **Linux:** the paste shortcut couldn't be sent. Settings › Overview shows what your desktop needs:
+  - On Hyprland, Sway and niri, `wtype` is installed.
+  - On GNOME and KDE Plasma, **Keyboard control** is allowed. If your desktop has no Allow button there (xdg-desktop-portal older than 1.19), set up ydotool as described in [Install on Linux](#install-on-linux).
+  - For ydotool: you are in the `input` group (`id -nG`), and for ydotool 1.x, `systemctl --user status ydotoold` shows the daemon running.
+
+**Holding fn opens the emoji picker or switches the keyboard language.** Set System Settings › Keyboard › **Press 🌐 key to** to **Do Nothing**.
+
+**Holding fn does nothing.** Accessibility is not allowed yet; see above. Settings › Overview shows what's missing.
+
+**After updating, macOS keeps asking for permissions, or pasting stopped.** An ad hoc-signed build counts as a new app every time you rebuild it.
+1. Remove Dictatr from the Accessibility list with the – button.
+2. Allow it again.
+
+Or reset its permissions and restart it:
+
+```sh
+tccutil reset Accessibility com.integralinference.dictatr
+tccutil reset Microphone com.integralinference.dictatr
+```
+
+A build signed with a Developer ID keeps its permissions across updates.
+
+**The orange microphone dot is always on.** That is the wake phrase listener. Turn it off in Settings › Shortcuts › **Listen for the wake phrase**.
+
+**Nothing is transcribed, or the wrong microphone is used.** Choose the input device in Settings › Overview and click **Test microphone**. On Windows, also check that microphone access is on for desktop apps in Settings › Privacy & security › Microphone; Settings › Overview shows it as not allowed when it is off.
+
+**On Windows the shortcut does nothing.** Another app may already use it; Settings › Shortcuts says so and lets you pick another.
+
+**On Windows the notification-area icon is missing.** It is probably in the overflow behind **^** in the taskbar. Drag it onto the taskbar to keep it visible.
+
+**On Linux the shortcuts don't do anything.** Settings › Shortcuts shows how your desktop gets them. On GNOME 48 or later and KDE Plasma, check the keys under Dictatr in the desktop's own keyboard settings. On Hyprland, add the `global` binds that page shows. On older GNOME, apply them with `dictatr shortcuts apply`, then look in GNOME Settings › Keyboard › Custom Shortcuts for an entry that conflicts with a system shortcut.
+
+**On Linux the pill doesn't appear.** Wayland doesn't let apps place an always-on-top overlay, so the pill is an X11 window and needs XWayland. GNOME and KDE include it as standard; on Hyprland, Sway and niri, make sure XWayland is enabled (niri needs `xwayland-satellite`).
+
+**Polish or summaries say the API key variable is unset.** The variable isn't in Dictatr's environment. See [Optional AI polish and meeting summaries](#optional-ai-polish-and-meeting-summaries).
+
+**Something else.** Run `dictatr status`, then read the log listed under [Files and privacy](#files-and-privacy).
+
+## Updating
+
+If you installed a package, install the new one over it the same way, or run `brew upgrade --cask dictatr`, then `dictatr models install` (it fetches only models a new version adds; installed ones are skipped).
+
+From a source checkout:
+
+```sh
+cd dictatr
+git pull
+dictatr stop
+scripts/install           # add --desktop on Linux
+dictatr models install
+dictatr start
+```
+
+On Windows, quit Dictatr (`.\dictatr.exe stop`), unzip the new release (or a zip you built with `scripts/build-windows`) over the old folder, run `.\dictatr.exe models install` and start **Dictatr App.exe** again.
+
+## Uninstall
+
+**macOS.** First turn off Settings › System › **Open at login** if you turned it on. Then:
+
+```sh
+dictatr stop
+brew uninstall --cask dictatr     # or, for a source install: rm -rf ~/Applications/"Dictatr.app" ~/.local/bin/dictatr
+tccutil reset All com.integralinference.dictatr     # forget its permissions
+# Optional: delete settings, models, history, meeting notes and logs
+rm -rf ~/.config/dictatr ~/Library/Application\ Support/dictatr ~/Library/Logs/dictatr
+```
+
+**Windows.** First turn off Settings › System › **Open at login** if you turned it on. Then quit Dictatr (`.\dictatr.exe stop`) and delete its folder. Optionally, also delete `%APPDATA%\dictatr` and `%LOCALAPPDATA%\dictatr`, which hold its settings, models, history, meeting notes and logs.
+
+**Linux.** Quit Dictatr and undo what you connected:
+
+```sh
+dictatr stop
+dictatr shortcuts remove                    # older GNOME only
+systemctl --user disable --now dictatr ydotoold
+gnome-extensions disable gnome_focus@dictatr
+```
+
+Then remove the package (`sudo apt remove dictatr`, `sudo dnf remove dictatr` or `sudo pacman -R dictatr-bin`), or a source install:
+
+```sh
+rm -rf ~/.local/lib/dictatr ~/.local/bin/dictatr \
+  ~/.local/share/applications/dictatr.desktop \
+  ~/.local/share/icons/hicolor/512x512/apps/dictatr.png \
+  ~/.local/share/gnome-shell/extensions/gnome_focus@dictatr \
+  ~/.config/systemd/user/dictatr.service ~/.config/systemd/user/ydotoold.service
+# Optional: delete settings, models, history, meeting notes and logs
+rm -rf ~/.config/dictatr ~/.local/share/dictatr ~/.local/state/dictatr
+# If you installed the udev rule and joined the input group for Dictatr:
+sudo rm /etc/udev/rules.d/99-dictatr-uinput.rules
+sudo gpasswd -d "$USER" input
+```
+
+## How it works
+
+Dictatr is a single Go program with small native hosts.
+
+1. **Audio capture.** [miniaudio](https://miniaud.io) (through [malgo](https://github.com/gen2brain/malgo)) records 16 kHz mono audio.
+2. **Recognition**, all through sherpa-onnx:
+   - Silero VAD finds speech.
+   - A keyword spotter listens for the wake and end phrases.
+   - A small streaming model drives the live preview and supplies an independent transcript hypothesis.
+   - Parakeet Unified English 0.6B produces the primary final transcript (`internal/transcript`). While you speak, each pause re-decodes the unfinished part together with a few seconds of what came before. A sentence becomes final once you have gone on speaking after a real pause, and the cut goes in that pause, so no word is split between decodes. Soft speech the VAD misses is still transcribed. When you stop, the decode of the last pause is reused if nothing was said after it; otherwise its words up to their last clear pause are kept and only the few seconds after them are decoded again.
+   - Before each decode, the window's level is raised so that its loudest speech sits near −3 dBFS (at most 30 dB of gain; loud audio is left alone). Parakeet misses most words of speech recorded 20 dB too quietly, so a quiet microphone or a soft voice now transcribes almost as well as a loud one.
+   - If the final transcript has no words (a laugh, a cough), nothing is pasted and you see "Didn't catch that". The live recognizer's text is pasted only if the final recognizer fails.
+   - When AI polish is configured, the language model compares both hypotheses in context to resolve likely recognition errors without adding content.
+   - For meetings, pyannote segmentation and NeMo TitaNet tell the speakers apart after you stop, and each word of the transcript made while recording takes the speaker heard when it was spoken.
+3. **Pasting.** The primary text is cleaned up, optionally polished with the alternate hypothesis and preferred vocabulary, and pasted through the clipboard with a synthetic ⌘V or Ctrl+V (Ctrl+Shift+V in Linux terminals). Your previous clipboard is restored afterwards. On Linux the shortcut is sent with wtype on wlroots compositors, the XDG RemoteDesktop portal on GNOME and KDE, or ydotool.
+4. **Overlay.** The pill is drawn in Go (`internal/overlay`) as a display list. The macOS (CoreGraphics) and Linux (cairo/Pango) hosts replay it; on Windows, a pure-Go renderer (`internal/raster`) draws it into a layered window. Every state can be rendered to PNG without opening a window.
+
+Go dependencies:
+- [sherpa-onnx-go](https://github.com/k2-fsa/sherpa-onnx), Apache-2.0, which bundles [ONNX Runtime](https://github.com/microsoft/onnxruntime), MIT.
+- [malgo](https://github.com/gen2brain/malgo), Unlicense; miniaudio is MIT-0 or public domain.
+- [BurntSushi/toml](https://github.com/BurntSushi/toml), MIT.
+- [godbus/dbus](https://github.com/godbus/dbus), BSD-2-Clause, used on Linux only.
+- [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys), [x/image](https://pkg.go.dev/golang.org/x/image) and [x/text](https://pkg.go.dev/golang.org/x/text), BSD-3-Clause, used on Windows only.
+
+The installers copy every linked module's license into the app.
+
+## Development
+
+```sh
+go vet ./... && go test ./...      # speech tests use the installed models and skip without them
+go run ./cmd/dictatr run --dry-run --input speech.wav   # full pipeline from a 16 kHz WAV; nothing is pasted
+go run ./cmd/dictatr render-overlay --out /tmp/overlay  # overlay states as PNG files
+scripts/build-macos-app [outdir]   # build the macOS bundle and its release zip
+scripts/build-windows [outdir]     # build the Windows zip (cross-compiles with mingw-w64)
+scripts/build-linux --docker       # dist/: Linux tarball, .deb and .rpm (add --arch aarch64 for 64-bit Arm)
+scripts/version                    # the release version, from VERSION
+```
+
+To release, set `VERSION`, push a tag `v<VERSION>`, and wait for the pipeline: it builds the Linux, Windows (and, with the `MACOS_BUILD` CI variable on a macOS runner, macOS) artifacts and creates the GitLab release. Then run `scripts/update-packaging <VERSION>` and push `packaging/aur/dictatr-bin` to the AUR and `packaging/homebrew/Casks/dictatr.rb` to the tap.
+
+On macOS you can make a test recording with `say -v Samantha --data-format=LEI16@16000 -o speech.wav "Hey voice. Testing one two three. Voice send."`.
+
+## License
+
+Dictatr is released under the [MIT License](LICENSE), copyright 2026 Integral Inference Incorporated and Trinity Inference Systems Incorporated.
+
+The license covers Dictatr's own code. The speech models are downloaded from their publishers under their own terms: NVIDIA Open Model License, CC-BY-4.0, Apache-2.0 or MIT, depending on the model. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before you redistribute model files.
