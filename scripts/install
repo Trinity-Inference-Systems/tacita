@@ -252,6 +252,6 @@ if [[ $vulkan == 1 ]]; then
     printf 'Next: dictatr models install --vulkan   (about 1.5 GB, checked with SHA-256)\n'
     printf '      set [asr] engine = "vulkan" in config.toml (sherpa-onnx stays the fallback)\n'
 else
-    printf 'Next: dictatr models install [--meeting]   (about 830 MB, checked with SHA-256)\n'
+    printf 'Next: dictatr models install [--meeting]   (about 860 MB, checked with SHA-256)\n'
 fi
 printf '      dictatr start\n'

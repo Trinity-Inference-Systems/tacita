@@ -57,7 +57,7 @@ func tokensFor(m meetingItem, speed float64, tag string, normalize bool) []trans
 	if err != nil {
 		panic(err)
 	}
-	rec, err := speech.NewOffline(filepath.Join(models, "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"), 4)
+	rec, err := speech.NewOffline(filepath.Join(models, "parakeet-unified-en-0.6b-int8-pw"), 4)
 	if err != nil {
 		panic(err)
 	}
@@ -301,7 +301,7 @@ func wordAccuracy(ref []segment, lines []meeting.SpeechLine) (float64, int) {
 // oldLines reproduces the previous meeting pipeline: each diarized region is
 // transcribed on its own in 20 s chunks.
 func oldLines(samples []float32, regions []speech.Region) []meeting.SpeechLine {
-	rec, err := speech.NewOffline(filepath.Join(models, "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"), 4)
+	rec, err := speech.NewOffline(filepath.Join(models, "parakeet-unified-en-0.6b-int8-pw"), 4)
 	if err != nil {
 		panic(err)
 	}

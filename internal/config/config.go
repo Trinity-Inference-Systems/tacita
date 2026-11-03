@@ -175,10 +175,24 @@ const (
 // AccentGradient is the default ui.accent: a colored waveform.
 const AccentGradient = "gradient"
 const (
-	defaultFinalENModel = "models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
-	legacyFinalENModel  = "models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
-	defaultFinalGGUF    = "models/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf"
+	defaultFinalENModel = "models/parakeet-unified-en-0.6b-int8-pw"
+	// previousFinalENModel is sherpa-onnx's own int8 export of the same
+	// model, the default until the per-channel re-quantization replaced it.
+	previousFinalENModel = "models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
+	legacyFinalENModel   = "models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
+	defaultFinalGGUF     = "models/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf"
 )
+
+// FinalENFallback names the model to use while the default final model is
+// not installed yet: the previous default, which an update leaves on disk
+// until `dictatr models install` fetches the new one. "" for any other
+// final model.
+func (c *Config) FinalENFallback() string {
+	if c.ASR.FinalEN != defaultFinalENModel {
+		return ""
+	}
+	return previousFinalENModel
+}
 
 // Final recognizer engines (asr.engine).
 const (
@@ -253,9 +267,10 @@ func (c *Config) decode(text string) error {
 	if err != nil {
 		return err
 	}
-	// The old path was a built-in value, not a user-selectable setting. Migrate
-	// only that exact value so custom model directories remain untouched.
-	if c.ASR.FinalEN == legacyFinalENModel {
+	// Earlier paths were built-in values, not user-selectable settings.
+	// Migrate only those exact values so custom model directories remain
+	// untouched.
+	if c.ASR.FinalEN == legacyFinalENModel || c.ASR.FinalEN == previousFinalENModel {
 		c.ASR.FinalEN = defaultFinalENModel
 	}
 	// paste_last arrived after people chose their shortcuts: a default that

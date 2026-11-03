@@ -1,0 +1,155 @@
+13:19:33.376755 dictatr daemon ready
+13:19:33.381451 === data/dictation-bench/dict/dict-00.wav
+13:19:38.087572     segpop dur=3.76s
+13:19:38.138561 turn capture=4.6s close=false final="TRAVELERS ARE STRONGLY ADVISED TO BE AWARE OF ANY RISK OF SPEAR WEATHER AFFEC"
+13:19:45.092770     segpop dur=1.93s
+13:19:45.148316 turn capture=2.8s close=false final="LARGE AREAS FURTHER NORTH ARE QUITE"
+13:19:49.184136     segpop dur=3.31s
+13:19:49.237089 turn capture=4.1s close=false final="SPARSELY POPULATED AND SOME IS NEARLY UNINHABITED WILDERNESS"
+13:19:52.683095     segpop dur=1.33s
+13:19:52.733553 turn capture=2.2s close=false final="THINK OF THE SKIING RO"
+13:19:55.690109     segpop dur=1.90s
+13:19:55.743326 turn capture=2.8s close=false final="AS OF A SIMILAR HIKING ROUT"
+13:20:01.118994     segpop dur=3.63s
+13:20:01.166343 turn capture=4.5s close=false final="AT THE OTHER END OF THE SPECTRUM ONE MORSE INTO AN UN"
+13:20:09.788681     segpop dur=7.60s
+13:20:09.844562 turn capture=8.5s close=false final="RECOGNIZABLE INDIVIDUAL THAT FEELS HE OR SHE MUST CHANGE EVERYTHING THE TEAM HAS BEEN DOING AND MAKE IT THEIR OWN"
+13:20:10.866680     final:    "Travelers are strongly advised to be aware of any risk of severe weather affecting their area, as they may affect any travel plans. Large areas further north are quite sparsely populated and some is nearly uninhabited wilderness. Think of the skiing route as of a similar hiking route. At the other end of the spectrum, one morphs into an unrecognizable individual that feels he or she must change everything the team has been doing and make it their own"
+13:20:10.879830     inserted: 
+13:20:11.088007 === data/dictation-bench/dict/dict-01.wav
+13:20:14.890343     segpop dur=2.38s
+13:20:14.943969 turn capture=3.2s close=false final="THE SHENZHEN ZONE HOWEVER WORK"
+13:20:18.589285     segpop dur=3.15s
+13:20:18.637704 turn capture=3.7s close=false final="SOMEWHAT LIKES ONE COUNTRY IN THIS RESPECT"
+13:20:26.890760     segpop dur=6.73s
+13:20:26.946359 turn capture=7.6s close=false final="SLEEP INTERRUPTION IS THE PROCESS OF PURPOSELY AWAKENING DURING YOUR NORMAL SLEEP PERIOD AND FALLING ASLEEP"
+13:20:31.390385     segpop dur=3.31s
+13:20:31.446552 turn capture=4.2s close=false final="A SHORT TIME LATER TEN TO SIXTY MINUTES"
+13:20:35.490016     segpop dur=1.49s
+13:20:35.543746 turn capture=2.4s close=false final="CURRENTS ARE THE RETURNING FLOW FROM"
+13:20:40.389755     segpop dur=3.73s
+13:20:40.439241 turn capture=4.6s close=false final="WAVES BREAKING OFF THE BEACH OFTEN AT A REACH REEF WERE SIMILAR"
+13:20:44.698992     segpop dur=3.02s
+13:20:44.749345 turn capture=3.9s close=false final="A SIMPLE POPULAR DINNER ESPECIALLY DURING THE SUMMER IS"
+13:20:53.019328     segpop dur=5.97s
+13:20:53.067858 turn capture=6.9s close=false final="BREAD WITH OLIVE OIL TOMATO AND ANY AVAILABLE CONDIMENTS SUCH AS CHEESE TUNA FISH ET CETERA"
+13:20:54.060168     final:    "The Shenzhen zone, however, works somewhat like one country in this respect. Sleep interruption is the process of purposely awakening during your normal sleep period and falling asleep a short time later, 10 to 60 minutes. Rib currents are the returning flow from waves breaking off the beach often at a reach, reef, or similar. A simple popular dinner, especially during the summer, is the pay am oli, bread with olive oil, tomato, and any available condiments such as cheese, tuna fish, etc."
+13:20:54.060752     inserted: 
+13:20:54.265953 === data/dictation-bench/dict/dict-02.wav
+13:20:58.608294     segpop dur=2.67s
+13:20:58.655808 turn capture=3.6s close=false final="HOWEVER DUE TO THE SLOW COMMUNICATION CHANNELS"
+13:21:00.773032     segpop dur=1.52s
+13:21:00.823743 turn capture=2.2s close=false final="STYLES IN THE WE"
+13:21:04.767703     segpop dur=3.05s
+13:21:04.828964 turn capture=3.9s close=false final="COULD LAG BEHIND BY TWENTY FIVE TO THIRTY YEARS"
+13:21:11.567818     segpop dur=3.79s
+13:21:11.618548 turn capture=4.7s close=false final="AS E P C EARLIER LAUNCHED WORLDWIDE FOR COST SAVING"
+13:21:16.967695     segpop dur=4.40s
+13:21:17.023005 turn capture=5.3s close=false final="FUNCTIONALITY FACTORS BECAME A HOT TOPIC IN TWO THOUSAND AND SEVEN TAIPAI IT MONTH"
+13:21:23.268238     segpop dur=3.85s
+13:21:23.331169 turn capture=4.7s close=false final="EUROPE IS A CONTINENT THAT IS RELATIVELY SMALL BUT"
+13:21:26.792432     segpop dur=2.29s
+13:21:26.839434 turn capture=3.1s close=false final="MANY INDEPENDENT COUNTRIES"
+13:21:39.367542     segpop dur=11.95s
+13:21:39.435844 turn capture=12.6s close=false final="UNDER NORMAL CIRCUMSTANCES TRAVELLING THROUGH MULTIPLE COUNTRIES WOULD MEAN HAVING TO GO THROUGH VISA APPLICATIONS AND PASSPORT CONTROL MULTIPLE TIMES"
+13:21:50.897176     segpop dur=9.90s
+13:21:50.947068 turn capture=10.8s close=false final="ENTERTAINMENT NEWS WEBSITE TMZ UNDERSTANDS THE PHOTOGRAPHER STOPPED HIS VEHICLE ON THE OTHER SIDE OF SUPER BOULEVARD AND"
+13:22:02.596066     segpop dur=11.18s
+13:22:02.643041 turn capture=11.7s close=false final="TEMPTED TO TAKE PICTURES OF THE POLICE STOPPED BEFORE CROSSING THE ROAD AND CONTINUING PROMPTING THE CALIFORNIA HIGHWAY PATROL POLICE OFFICER CONDUCTING THE TRAFFIC STOP TO ORDER HIM BACK CROSS TWICE"
+13:22:03.222817     final:    "However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years, ASUS EPC, earlier launched worldwide for cost-saving functionality factors became a hot topic in 2007 Tai Pai IT Month Europe is a continent that is relatively small but with many independent countries. Under normal circumstances traveling through multiple countries would mean having to go through visa applications and passport control multiple times entertainment news website TMZ understands the photographer stopped his vehicle on the other side of Sububilo Boulevard and attempted to take pictures that the police stopped before crossing the road and continuing prompting the California Highway Patrol police officer conducting the traffic stop to order him back cross twice."
+13:22:03.223572     inserted: 
+13:22:03.431521 === data/dictation-bench/dict/dict-03.wav
+13:22:10.634982     segpop dur=4.46s
+13:22:10.691529 turn capture=5.2s close=false final="IS RECOMMENDED THAT ANY WOMEN TRAVELERS SAY THAT THEY ARE MARRIED"
+13:22:14.265093     segpop dur=2.29s
+13:22:14.317265 turn capture=3.1s close=false final="REGARDLESS OF ACTUAL MARITAL STATUS"
+13:22:18.134739     segpop dur=1.97s
+13:22:18.184347 turn capture=2.9s close=false final="ELEMENTS LIKE CALCIUM AND POTASSIUM ARE"
+13:22:22.437596     segpop dur=3.44s
+13:22:22.485592 turn capture=4.3s close=false final="SETTLED METALS OF COURSE THERE ARE ALSO METALS LIKE SILVER AND GOL"
+13:22:28.233571     segpop dur=4.91s
+13:22:28.287272 turn capture=5.8s close=false final="NASCAR OWNERSHIP ALSO LEADS TO A HIGHER INCIDENCE OF ACCIDENTS ON THE ROAD WHICH LEADS"
+13:22:32.534381     segpop dur=3.37s
+13:22:32.591421 turn capture=4.2s close=false final="INVENTION OF NEW TECHNIQUES IN HEALTHCARE FOR REPAIRING DAMAGED BODIES"
+13:22:44.058941     segpop dur=9.39s
+13:22:44.107145 turn capture=10.3s close=false final="IRONING DAMP CLOTHES CAN HELP THEM DRY MANY HOTELS HAVE AN IRON AND IRONING BOARD AVAILABLE FOR LOAN EVEN IF ONE IS NOT PRESENT IN THE ROOM"
+13:22:46.134584     final:    "Women is recommended that any women travelers say that they are married Regardless of actual marital status, elements like calcium and potassium are considered metals, of course there are also metals like silver and gold. Mass car ownership also leads to a higher incidence of accidents on the road, which leads to the invention of new techniques in healthcare for repairing damaged bodies. Ironing damp clothes can help them dry. Many hotels have an iron and ironing board available for loan, even if one is not present in the room."
+13:22:46.135605     inserted: 
+13:22:46.340659 === data/dictation-bench/dict/dict-04.wav
+13:22:55.772786     segpop dur=7.92s
+13:22:55.822844 turn capture=8.8s close=false final="THE HAITIAN INSTITUTE FOR JUSTICE AND DEMOCRACY HAS REFERENCED INDEPENDENT STUDIES TO SUGGEST THAT NEPALESE UN PEACEKEEPING BATTALION AND"
+13:22:58.343722     segpop dur=0.97s
+13:22:58.397562 turn capture=1.8s close=false final="THE DISEASE TO HAITI"
+13:23:01.442751     segpop dur=1.77s
+13:23:01.494195 turn capture=2.7s close=false final="IT IS RELATED TO BUT USUALLY NOT INVOLVED"
+13:23:08.353046     segpop dur=5.84s
+13:23:08.404298 turn capture=6.7s close=false final="ALPINE STYLE SKI TOURING OR MOUNTAINEERING THE LATTER ONES DONE IN STEEP TERRAIN AND REQUIRING MUCH STIFFER SKIS AND BOOTS"
+13:23:13.743754     segpop dur=3.98s
+13:23:13.801230 turn capture=4.8s close=false final="PEOPLE MAY NOT ANTICIPATE THAT PATIENCE AND UNDERSTANDING ARE ALSO NECESSARY FOR"
+13:23:16.048520     segpop dur=0.94s
+13:23:16.100960 turn capture=1.8s close=false final="TRAVELERS RETURNING HOME"
+13:23:20.879697     segpop dur=3.09s
+13:23:20.930274 turn capture=4.0s close=false final="TWENTIETH CENTURY RESEARCH HAS SHOWN THAT THERE ARE TWO POOLS OF GENETIC"
+13:23:23.943145     segpop dur=1.49s
+13:23:23.999839 turn capture=2.4s close=false final="VARIATION HIDDEN AND EXPRESS"
+13:23:24.443779     final:    "The Haitian Institute for Justice and Democracy has referenced independent studies that suggest a Nepalese UN peacekeeping battalion unknownly brought the disease to Haiti. It is related to, but usually not involved having alpine style ski touring or mountaineering, the latter ones done in steep terrain and requiring much stiffer skis and boots. People may not anticipate that patience and understanding are also necessary for travelers returning home. 20th century research has shown that there are two pools of genetic variation hidden and expressed."
+13:23:24.444878     inserted: 
+13:23:24.651264 === data/dictation-bench/dict/dict-05.wav
+13:23:28.955108     segpop dur=3.57s
+13:23:29.008527 turn capture=4.4s close=false final="THIS OFFERS A GOOD OPPORTUNITY TO SEE THE AURORA BORELLIS AS"
+13:23:32.259570     segpop dur=1.93s
+13:23:32.311470 turn capture=2.9s close=false final="IT WILL BE DARK MORE OR LESS AROUND THE CLO"
+13:23:46.962941     segpop dur=13.01s
+13:23:47.017905 turn capture=13.8s close=false final="WORLD CIVILIZATION COMES FROM THE LATIN CIVILOUS MEANING CIVIL RELATED TO THE LATIN CIVIS MEANING CITIZEN AND CIVITAS MEANING CITY"
+13:23:49.053453     segpop dur=1.10s
+13:23:49.105784 turn capture=1.9s close=false final="OR CITY STATE"
+13:23:53.753044     segpop dur=4.08s
+13:23:53.802266 turn capture=4.7s close=false final="AND THAT ALSO SOMEHOW DEFINES THE SIZE OF SOCIETY"
+13:24:02.853628     segpop dur=7.60s
+13:24:02.907316 turn capture=8.5s close=false final="SOME PEOPLE THOUGHT HE WAS RIGHT BUT MANY PEOPLE BELIEVE THE OPPOSITE THAT THE SOLAR SYSTEM MOVED AROUND THE EARTH INCLUDING THE SUN AND EVEN THE OTHER STARS"
+13:24:05.952956     segpop dur=2.16s
+13:24:06.029455 turn capture=3.0s close=false final="MOST OF THE BUILDINGS ON THE EDGES OF THE COMPLEX"
+13:24:11.076706     segpop dur=4.17s
+13:24:11.126243 turn capture=5.0s close=false final="HAVE BEEN REBUILT IN ORDER TO GIVE TOURISTS A BETTER IDEA OF HOW THEY ORIGINALLY APPEARED"
+13:24:11.552597     final:    "This offers a good opportunity to see the Aurora Borelis as the sky will be dark more or less around the clock The word civilization comes from the Latin civilis, meaning civil, related to the Latin civis, meaning citizen and civitas meaning city or city state and that also somehow defines the size of society. Some people thought he was right, but many people believe the opposite: that the solar system moved around the Earth, including the Sun and even the other stars most of the buildings on the edges of the complex have been rebuilt in order to give tourists a better idea of how they originally appeared"
+13:24:11.553434     inserted: 
+13:24:11.758261 === data/dictation-bench/dict/dict-06.wav
+13:24:23.159232     segpop dur=9.61s
+13:24:23.209917 turn capture=10.5s close=false final="USA GYMNASTICS AND THE U S O C HAVE THE SAME GOAL MAKING THE SPORT OF GYMNASTICS AND OTHERS ARE SAFE AS POSSIBLE FOR ATHLETES TO FOLLOW THEIR"
+13:24:26.659706     segpop dur=1.55s
+13:24:26.748555 turn capture=2.5s close=false final="POSITIVE AND EMPOWERED ENVIRON"
+13:24:32.967206     segpop dur=3.37s
+13:24:33.022675 turn capture=4.3s close=false final="RULED BY THE VICKY FRENCH THESE WERE FRENCH PEOPLE WHO HAD MADE PEACE"
+13:24:37.560920     segpop dur=3.44s
+13:24:37.613029 turn capture=4.3s close=false final="WITH THE GERMANS IN NINETEEN FORTY AND WORKED WITH THE INVADERS INSTEAD OF FIGHTING THEM"
+13:24:42.269267     segpop dur=2.96s
+13:24:42.321578 turn capture=3.8s close=false final="TRAFFIC FLOW IS A STUDY OF THE MOVEMENT OF INDIVIDUAL"
+13:24:47.286587     segpop dur=4.24s
+13:24:47.341568 turn capture=5.0s close=false final="DRIVERS AND VEHICLES BETWEEN TWO POINTS AND THE INTERACTIONS THEY MAKE WITH ONE ANOTHER"
+13:24:55.259805     segpop dur=6.89s
+13:24:55.334077 turn capture=7.8s close=false final="THE DEBATE WAS SPARKED BY CONTROVERSY OVER SPINNING ON RELIEF AND RECONSTRUCTION IN THE WAKE OF HURRICANE KATRINA WHICH SOME FIS"
+13:24:59.761191     segpop dur=3.34s
+13:24:59.812618 turn capture=4.2s close=false final="CONSERVATIVES HAVE HUMOROUSLY LABELED BUSH'S NEW ORLEANS DEAL"
+13:25:00.660629     final:    "USA Gymnastics and the USOC have the same goal, making the sport of gymnastics and others as safe as possible for athletes to follow their dreams in a safe, positive, and empowered environment. It was ruled by the Vicky French these were French people who had made peace with the Germans in 1940 and worked with the invaders instead of fighting them. Traffic flow is the study of the movement of individual drivers and vehicles between two points and the interactions they make with one another. The debate was sparked by controversy over spending on relief and reconstruction in the wake of Hurricane Katrina, which some fiscal conservatives have humorously labeled Bush's New Orleans deal."
+13:25:00.661511     inserted: 
+13:25:00.869630 === data/dictation-bench/dict/dict-07.wav
+13:25:05.606190     segpop dur=2.77s
+13:25:05.653258 turn capture=3.6s close=false final="THE ACCIDENT OCCURRED GIBSON WAS TRANSPORTED TO A HOSPITAL BUT"
+13:25:08.083201     segpop dur=1.42s
+13:25:08.138085 turn capture=2.3s close=false final="DIED SHORTLY AFTERWARDS"
+13:25:13.372668     segpop dur=3.92s
+13:25:13.423357 turn capture=4.8s close=false final="IN THE ARCHIPOLA GHOSTS AND LAKES YOU DO"
+13:25:16.572044     segpop dur=2.06s
+13:25:16.648166 turn capture=3.0s close=false final="NECESSARILY NEED A YACHT"
+13:25:19.770901     segpop dur=1.58s
+13:25:19.818304 turn capture=2.5s close=false final="AS A RESULT TWO FISH"
+13:25:28.371787     segpop dur=7.66s
+13:25:28.421594 turn capture=8.6s close=false final="SPECIES HAVE BECOME EXTINCT AND TWO OTHERS HAVE BECOME ENDANGERED INCLUDING THE HUMPBACK CHUB"
+13:25:35.172431     segpop dur=4.97s
+13:25:35.230975 turn capture=5.8s close=false final="HIS WORK IS SUCH RECOGNIZED QUALITY AND DETAIL THAT HE IS"
+13:25:40.707908     segpop dur=4.85s
+13:25:40.753119 turn capture=5.5s close=false final="OF THE VERY FEW HOUSEHOLD NAMES AMONG PHILATES"
+13:25:44.071199     segpop dur=2.83s
+13:25:44.125028 turn capture=3.4s close=false final="SOME SPECIALIZE IN COLLECTING HIS WORK ALONE"
+13:25:44.572351     final:    "After the accident occurred, Gibson was transported to a hospital but died shortly afterwards In the archipelagos and lakes, you do not necessarily need a yacht as a result two fish species have become extinct and two others have become endangered including the humpback chub his work is of such recognized quality and detail that he is one of the very few household names among philatelists. Some specialize in collecting his work alone"
+13:25:44.573137     inserted: 

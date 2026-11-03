@@ -402,6 +402,12 @@ type Offline struct {
 	rec *so.OfflineRecognizer
 }
 
+// offlineFiles are the files of a Parakeet model directory.
+var offlineFiles = []string{"tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx"}
+
+// OfflineInstalled reports whether dir holds a Parakeet model directory.
+func OfflineInstalled(dir string) bool { return requireFiles(dir, offlineFiles...) == nil }
+
 // NewOffline loads the Parakeet model directory with ONNX Runtime's default
 // session options and plain greedy decoding.
 func NewOffline(dir string, threads int) (*Offline, error) {
@@ -410,7 +416,7 @@ func NewOffline(dir string, threads int) (*Offline, error) {
 
 // NewOfflineWith loads the Parakeet model directory with opts.
 func NewOfflineWith(dir string, opts EngineOptions) (*Offline, error) {
-	if err := requireFiles(dir, "tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx"); err != nil {
+	if err := requireFiles(dir, offlineFiles...); err != nil {
 		return nil, err
 	}
 	provider, err := opts.Provider()

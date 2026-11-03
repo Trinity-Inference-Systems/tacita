@@ -222,6 +222,12 @@ All variants back to back, first 200 FLEURS clips, 3 passes, defaults (`timing-f
        [−0.28, −0.02]; whisper −0.07 [−0.18, +0.04]) matters.
 - **`rq` and `rqconv`: don't ship.** `rq` costs +445 MB. `rqconv` has no speed gain
   and the raw-input loss.
+- **Update: `rqpw` now ships as the default final model** (decided by the user after
+  this report). Step 1 is done: the files are in the project's GitLab package registry
+  (`parakeet-unified-en-0.6b-int8-pw` 1.0.0, SHA-256 pinned in
+  `internal/models/catalog.go`) with the NVIDIA Open Model License and the
+  `NOTICE.txt` its section 3 requires; the license allows distributing derivative
+  models. Step 2 is still open, and step 3 was accepted as is.
 
 ## Reproduce
 

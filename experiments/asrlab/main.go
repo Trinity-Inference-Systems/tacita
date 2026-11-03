@@ -94,7 +94,7 @@ func decode(rec *so.OfflineRecognizer, samples []float32) (*so.OfflineRecognizer
 }
 
 func main() {
-	dir := flag.String("model", os.ExpandEnv("$HOME/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"), "")
+	dir := flag.String("model", os.ExpandEnv("$HOME/.local/share/dictatr/models/parakeet-unified-en-0.6b-int8-pw"), "")
 	mode := flag.String("mode", "probe", "mkdict | oracle | simulate | stream | vad | probe | speed")
 	method := flag.String("method", "greedy_search", "")
 	hot := flag.String("hotwords", "", "hotwords file")

@@ -124,3 +124,31 @@ func TestFinalRefinerChoice(t *testing.T) {
 		t.Fatalf("log %q", log)
 	}
 }
+
+func TestPreviousFinalModelServesUntilTheDefaultIsInstalled(t *testing.T) {
+	cfg := config.Default()
+	resolve := func(p string) (string, error) { return "/data/" + p, nil }
+	dir, _ := resolve(cfg.ASR.FinalEN)
+	prev, _ := resolve(cfg.FinalENFallback())
+	have := map[string]bool{prev: true}
+	installed := func(d string) bool { return have[d] }
+	var log lines
+	if got := installedFinalDir(cfg, dir, resolve, installed, &log); got != prev || len(log) != 1 {
+		t.Fatalf("default not installed: %q, log %q", got, log)
+	}
+	have[dir] = true
+	if got := installedFinalDir(cfg, dir, resolve, installed, &log); got != dir {
+		t.Fatalf("default installed: %q", got)
+	}
+	// With neither installed the default stays, so the load error names it.
+	have = map[string]bool{}
+	if got := installedFinalDir(cfg, dir, resolve, installed, &log); got != dir {
+		t.Fatalf("nothing installed: %q", got)
+	}
+	// A custom final model never falls back.
+	cfg.ASR.FinalEN = "/opt/asr"
+	have[prev] = true
+	if got := installedFinalDir(cfg, "/opt/asr", resolve, installed, &log); got != "/opt/asr" {
+		t.Fatalf("custom model: %q", got)
+	}
+}

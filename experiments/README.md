@@ -58,6 +58,7 @@ Experiment code and results behind the dictation and meeting changes on `team-ma
 | Previous daemon, real time | 8 dictations | 9.96% (75/753) | p50 0.00 s, p90 0.32 s |
 | New daemon, real time | 8 dictations | 6.51% (49/753) | p50 0.05 s, p90 0.46 s |
 | Daemon after the accuracy, speed and tooling round (`67e767b`), real time, machine to itself | 8 dictations | 4.91% (37/753) | p50 0.09 s, p90 0.90 s |
+| Same with the per-channel int8 final model (`parakeet-unified-en-0.6b-int8-pw`) | 8 dictations | 4.91% (37/753) | p50 0.00 s, p90 0.46 s |
 
 Files:
 
@@ -65,6 +66,7 @@ Files:
 - `e2e-new.*`: new daemon before `Finish` reused the words before the last clear pause (p90 0.52 s).
 - `e2e-final.*`, `stream-final.txt` and `oracle-final.txt`: the shipped code.
 - `e2e-round2.*`: the code after the accuracy, speed and tooling round (ONNX Runtime spinning and memory pattern off, 0.1 s release tail, numbers in digits; the recognizer level normalization from the VAD section below is part of both runs), default options. It has the same words as the same 8 dictations in `results/vulkan/e2e-dict-sherpa-speed1` (two differ only by a period); the p90 is one dictation (`dict-02`, 0.90 s; the other seven 0.00–0.32 s).
+- `e2e-int8-pw.*`: the same code and options with the re-quantized final model that now ships. Same WER; 5 of 8 transcripts differ, by punctuation or case in 5 places, "alpine-style" written as two words, and one name misheard differently in both runs ("Sapufigo" → "Sububilo"). `dict-02`, the slowest, takes 0.46 s instead of 0.90 s.
 
 Design sweeps:
 
@@ -274,7 +276,7 @@ Whisper WER; differences are int8 minus the variant with the paired 95% interval
 
 - **The int8 loss exists only on raw, quiet input,** caused by the quantized convolutions (`rqconv` keeps it). The daemon's level normalization already removes it, so fp32 gains nothing in production and costs 1.2 GB and ~30% more time. Not shipped.
 - **`rqpw` is about twice as fast at the same accuracy:** on the dictation path in real time with spinning and memory pattern off, release-to-text p50/p90 0.219/0.329 s against 0.405/0.610 s and 0.342 against 0.489 CPU-s per audio-s, for ~200 MB more peak RSS (1,836 against 1,638 MB). It passes `--gate 0.5,0.1` on all three normalized sets; the only interval that excludes zero is plain WER on normalized FLEURS, −0.15 [−0.28, −0.02]. The slow part of the installed int8 is `ConvInteger`.
-- **Not switched:** the files exist only locally; shipping needs a pinned host, a check that the model license allows redistributing a re-quantized copy, and measurements on AVX2-only x86 and on arm64. `asr.final_en` can point at a local copy meanwhile.
+- **Shipped as the default final model** (`final_en` in the model catalog, folder `parakeet-unified-en-0.6b-int8-pw`). The files are in this project's GitLab package registry, pinned by SHA-256, with the NVIDIA Open Model License and the `NOTICE.txt` its redistribution clause asks for; the license allows distributing derivative models. Until a user downloads it, the daemon keeps using the previous int8 export. Not yet measured on AVX2-only x86 or on arm64.
 
 ## GPU path: transcribe.cpp (Vulkan) vs sherpa-onnx (CPU)
 

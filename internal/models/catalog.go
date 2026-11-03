@@ -1,9 +1,10 @@
 // Package models installs and verifies pinned offline model weights.
 //
 // Weights are never packaged. Install downloads each artifact from a pinned
-// Hugging Face revision or GitHub release, checks its SHA-256 while
-// streaming, extracts only the required files from archives, and publishes a
-// model directory atomically. Starting the daemon never downloads anything.
+// Hugging Face revision, GitHub release or this project's GitLab package
+// registry, checks its SHA-256 while streaming, extracts only the required
+// files from archives, and publishes a model directory atomically. Starting
+// the daemon never downloads anything.
 package models
 
 import (
@@ -58,22 +59,27 @@ func (m Model) DownloadSize() int64 {
 const (
 	kwsName      = "sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20"
 	streamName   = "sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05"
-	finalName    = "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
+	finalName    = "parakeet-unified-en-0.6b-int8-pw"
 	segName      = "sherpa-onnx-pyannote-segmentation-3-0"
 	embedName    = "nemo_en_titanet_small.onnx"
 	vadRepo      = "csukuangfj/vad"
 	vadRevision  = "fba88cd2e921609e7675c3aaf51e0b9b295da4bc"
-	finalRepo    = "csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
-	finalRev     = "8c3a10fb13408c7a7054f6898958bf1c64a8d6c7"
 	ggufName     = "parakeet-unified-en-0.6b-gguf"
 	ggufRepo     = "handy-computer/parakeet-unified-en-0.6b-gguf"
 	ggufRev      = "7e948f21b7bdbac698d3318db9d350f1096f3b6c" // Hex's pin
 	sherpaGitHub = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
+	// Generic packages of this project on GitLab, public; a file that
+	// changed there fails its SHA-256 check instead of installing.
+	gitlabPackages = "https://gitlab.com/api/v4/projects/87593794/packages/generic/"
 )
 
 func hf(repo, rev, file, sha string, size int64) Artifact {
 	return Artifact{URL: "https://huggingface.co/" + repo + "/resolve/" + rev + "/" + file,
 		SHA256: sha, Size: size, File: file}
+}
+
+func gitlab(pkg, version, file, sha string, size int64) Artifact {
+	return Artifact{URL: gitlabPackages + pkg + "/" + version + "/" + file, SHA256: sha, Size: size, File: file}
 }
 
 // Catalog lists every model in install order.
@@ -111,17 +117,27 @@ var Catalog = []Model{
 	},
 	// Sherpa's current Unified export exposes only its offline graph, so X-ASR
 	// remains the independent low-latency preview model.
+	//
+	// The final model is sherpa-onnx's fp32 export of Parakeet Unified,
+	// re-quantized to per-channel int8 MatMul weights with the encoder's
+	// pointwise convolutions as MatMul (experiments/quant/requant.py
+	// --pointwise-matmul). It decodes about twice as fast as sherpa-onnx's own
+	// int8 export, whose ConvInteger layers are slow, at the same accuracy on
+	// the daemon's level-normalized input (experiments/results/quant). The
+	// NVIDIA Open Model License requires its text and the NOTICE with copies.
 	{
-		ID: "final_en", Title: "Transcription", Detail: "NVIDIA Parakeet Unified English 0.6B (int8)", Group: Core,
+		ID: "final_en", Title: "Transcription", Detail: "NVIDIA Parakeet Unified English 0.6B (int8, per-channel)", Group: Core,
 		Relative: finalName,
-		Required: []string{"tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx"},
+		Required: []string{"tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "NOTICE.txt", "LICENSE.md"},
 		Artifacts: []Artifact{
-			hf(finalRepo, finalRev, "tokens.txt", "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff", 8952),
-			hf(finalRepo, finalRev, "encoder.int8.onnx", "6716910b7a0833997fec7a410494c995d70124001a0e9b66d6370d6aced577e0", 654040552),
-			hf(finalRepo, finalRev, "decoder.int8.onnx", "a5e223392c90e75f8144cdb5eb95af7625db389e39edef2bd1a9c872b3298fe6", 7257753),
-			hf(finalRepo, finalRev, "joiner.int8.onnx", "869f43f7d24595c55581ad3bf249a935fb8a71389fbdaa7504b9f46f93140f8a", 1735860),
+			gitlab(finalName, "1.0.0", "tokens.txt", "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff", 8952),
+			gitlab(finalName, "1.0.0", "encoder.int8.onnx", "9f17f17513d28e92e5ccb73ca05fcf2db8a4694687ed18bf569a96cf49e83b63", 657295767),
+			gitlab(finalName, "1.0.0", "decoder.int8.onnx", "33fad12d9234605d0faa1ba0b1778956debcdc9aa29438214eb70796f2c92cc0", 28885609),
+			gitlab(finalName, "1.0.0", "joiner.int8.onnx", "36432a28f5abc8e7ba45ce3826814af73bd6ad58a1d0789f913bad32840493dc", 1747400),
+			gitlab(finalName, "1.0.0", "NOTICE.txt", "4744c0589f0156e1779731c3a0cd6bf7c79021bb843470b566ae9b9c9bd0bac7", 822),
+			gitlab(finalName, "1.0.0", "LICENSE.md", "d2b4c8dcdd492235d0de45cef37669cca59115af07e38757b5cecfd9fb546b5e", 10526),
 		},
-		License: "NVIDIA Open Model License", LicenseURL: "https://huggingface.co/nvidia/parakeet-unified-en-0.6b",
+		License: "NVIDIA Open Model License (re-quantized derivative)", LicenseURL: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/",
 	},
 	{
 		ID: "segmentation", Title: "Speaker turns", Detail: "pyannote segmentation 3.0", Group: Meeting,

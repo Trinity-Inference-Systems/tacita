@@ -44,6 +44,7 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 	if err != nil {
 		return nil, err
 	}
+	finalDir = installedFinalDir(cfg, finalDir, resolve, speech.OfflineInstalled, log.Default())
 	seg, err := resolve(cfg.Meeting.SegmentationModel)
 	if err != nil {
 		return nil, err
@@ -91,6 +92,22 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 		refiner.Close()
 		proc.Close()
 	}), nil
+}
+
+// installedFinalDir keeps dictation on the previous default final model
+// while the current default is not installed: updating replaces the
+// default, but its download waits for `dictatr models install`.
+func installedFinalDir(cfg *config.Config, dir string, resolve func(string) (string, error),
+	installed func(string) bool, logger Logger) string {
+	prev := cfg.FinalENFallback()
+	if prev == "" || installed(dir) {
+		return dir
+	}
+	if p, err := resolve(prev); err == nil && installed(p) {
+		logger.Printf("final model %s is not installed; using %s until `dictatr models install` fetches it", dir, p)
+		return p
+	}
+	return dir
 }
 
 // vulkanTrimIdle hands the heap the Vulkan recognizer's decodes freed back

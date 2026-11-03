@@ -35,7 +35,7 @@ Dictatr understands English only.
 | System | macOS 13 Ventura or later. Built and used on Apple silicon; Intel Macs should work but are untested. | Windows 10 or 11, x64. Tested on Windows Server 2022. | Wayland with GNOME 45 or later, KDE Plasma, Hyprland, Sway or niri. X11 sessions are untested. |
 | To build from source | Go 1.24 or later, plus the Xcode Command Line Tools | Go 1.24 or later, plus mingw-w64 (gcc and windres) and zip. On Windows, MSYS2 provides them. | Go 1.24 or later, gcc, pkg-config and the GTK 3 headers |
 | To run | Nothing else | Nothing else | wl-clipboard and XWayland, plus wtype on Hyprland, Sway and niri |
-| Disk | About 830 MB of speech models, plus 47 MB for meeting notes | Same | Same |
+| Disk | About 860 MB of speech models, plus 47 MB for meeting notes | Same | Same |
 
 While it runs, Dictatr uses about 2 GB of memory, measured on macOS. The models stay loaded so that dictation starts instantly.
 
@@ -67,7 +67,7 @@ macOS is the main platform. Windows and Linux support is newer and has had less 
 2. Download the speech models. You only need to do this once.
 
    ```sh
-   dictatr models install            # about 830 MB
+   dictatr models install            # about 860 MB
    dictatr models install --meeting  # also the speaker models for meeting notes (47 MB more)
    ```
 
@@ -113,7 +113,7 @@ To dictate by holding **fn**, open System Settings › Keyboard and set **Press 
 3. Download the speech models. Open a terminal in that folder and run:
 
    ```powershell
-   .\dictatr.exe models install            # about 830 MB
+   .\dictatr.exe models install            # about 860 MB
    .\dictatr.exe models install --meeting  # also the speaker models for meeting notes
    ```
 
@@ -425,6 +425,8 @@ dictatr start
 ```
 
 On Windows, quit Dictatr (`.\dictatr.exe stop`), unzip the new release (or a zip you built with `scripts/build-windows`) over the old folder, run `.\dictatr.exe models install` and start **Dictatr App.exe** again.
+
+This version replaces the transcription model with a faster int8 build of the same Parakeet Unified model (about 690 MB): `dictatr models install` downloads it, and until it does, Dictatr keeps using the previous one. Afterwards you can delete the old `sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming` folder from the models folder (shown in Settings › Models).
 
 ## Uninstall
 

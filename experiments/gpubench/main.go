@@ -144,7 +144,7 @@ func median(v []float64) float64 {
 
 func main() {
 	eng := flag.String("engine", "sherpa", "sherpa | tcpp (live: the sherpa streaming recognizer)")
-	model := flag.String("model", os.ExpandEnv("$HOME/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"), "sherpa model directory or GGUF file")
+	model := flag.String("model", os.ExpandEnv("$HOME/.local/share/dictatr/models/parakeet-unified-en-0.6b-int8-pw"), "sherpa model directory or GGUF file")
 	backend := flag.String("backend", "vulkan", "tcpp: vulkan | cpu | auto")
 	mode := flag.String("mode", "oracle", "oracle | stream | native | live")
 	threads := flag.Int("threads", 4, "CPU threads (dictatr's default asr.threads is 4)")
