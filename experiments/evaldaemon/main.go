@@ -412,6 +412,9 @@ func main() {
 	if v := os.Getenv("EVAL_VOCAB"); v != "" {
 		cfg.Polish.CustomWords = v
 	}
+	if v := os.Getenv("EVAL_WORDS"); v != "" {
+		cfg.Polish.Words = v // known words matched by sound (words.json format)
+	}
 	if g := os.Getenv("EVAL_GGUF"); g != "" {
 		cfg.ASR.Engine = config.EngineVulkan
 		cfg.ASR.FinalGGUF = g
