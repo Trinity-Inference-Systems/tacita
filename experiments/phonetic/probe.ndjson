@@ -1,0 +1,4 @@
+{"wav": "fleurs-0073.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)", "hyp": "Similarly, by having a Shigen visa, you do not need to apply for visas to each of the Schingen member countries separately, hence saving time, money, and paperwork."}
+{"wav": "fleurs-0104.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)", "hyp": "Similarly, by having a Shenzhen visa, you do not need to apply for visas to each of the Shenzhen member countries separately, hence saving time, money, and paperwork."}
+{"wav": "dict-09.wav (production stream, experiments/results/gpu/stream0-dict-sherpa-unified-norm)", "hyp": "Similarly, by having a Schigen visa, you do not need to apply for visas to each of the Shingen member countries separately, hence saving time, money, and paperwork."}
+{"wav": "FLEURS, Schengen zone (experiments/results/gpu/oracle-fleurs-sherpa-unified-norm)", "hyp": "The Shangang zone, however, works somewhat like one country in this respect"}

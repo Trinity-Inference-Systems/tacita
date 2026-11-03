@@ -1,0 +1,21 @@
+# 2026-11-03T00:29:54-06:00 start, load 8.87 8.84 5.92
+goos: linux
+goarch: amd64
+pkg: gitlab.com/integral-inference/dictatr/internal/phonetic
+cpu: AMD Ryzen 7 8845H w/ Radeon 780M Graphics
+BenchmarkG2P          	    3852	    281194 ns/op	  227493 B/op	     187 allocs/op
+BenchmarkG2P          	    3559	    282644 ns/op	  227487 B/op	     187 allocs/op
+BenchmarkG2P          	    4030	    288918 ns/op	  227478 B/op	     187 allocs/op
+BenchmarkApply        	    8048	    155701 ns/op	  124960 B/op	    1110 allocs/op
+BenchmarkApply        	    8539	    155750 ns/op	  124960 B/op	    1110 allocs/op
+BenchmarkApply        	    7971	    158080 ns/op	  124960 B/op	    1110 allocs/op
+BenchmarkApplyColdG2P 	     486	   2371463 ns/op	 1606072 B/op	    2540 allocs/op
+BenchmarkApplyColdG2P 	     477	   2369856 ns/op	 1606072 B/op	    2540 allocs/op
+BenchmarkApplyColdG2P 	     524	   2469738 ns/op	 1606072 B/op	    2540 allocs/op
+BenchmarkNew          	       6	 173812539 ns/op	103837816 B/op	  106215 allocs/op
+BenchmarkNew          	       6	 171940917 ns/op	103837816 B/op	  106215 allocs/op
+BenchmarkNew          	       6	 174834245 ns/op	103837821 B/op	  106215 allocs/op
+PASS
+CMUdict: load 84 ms, heap +7.8 MB; G2P: load 22 ms, heap +5.8 MB
+data/phonetic/split-o5-m2/test.tsv: words 12730, word accuracy 69.72%, phone error rate 7.47% (6042/80865), 315 µs per word
+# 2026-11-03T00:30:18-06:00 done, load 6.42 8.26 5.80

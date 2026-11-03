@@ -1,0 +1,31 @@
+== -words experiments/phonetic/schengen-words.json -threshold 0.10
+entries 1 pronunciations 2; items 4 changes 1 changed-items 1
+wav	from	to	distance
+dict-09.wav (production stream, experiments/results/gpu/stream0-dict-sherpa-unified-norm)	Shingen	Schengen	0.050
+== -words experiments/phonetic/schengen-words.json -threshold 0.25
+entries 1 pronunciations 2; items 4 changes 5 changed-items 3
+wav	from	to	distance
+fleurs-0073.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Shigen	Schengen	0.217
+fleurs-0073.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Schingen	Schengen	0.217
+dict-09.wav (production stream, experiments/results/gpu/stream0-dict-sherpa-unified-norm)	Schigen	Schengen	0.217
+dict-09.wav (production stream, experiments/results/gpu/stream0-dict-sherpa-unified-norm)	Shingen	Schengen	0.050
+FLEURS, Schengen zone (experiments/results/gpu/oracle-fleurs-sherpa-unified-norm)	Shangang	Schengen	0.150
+== -words experiments/phonetic/schengen-hinted.json -threshold 0.10
+entries 1 pronunciations 7; items 4 changes 6 changed-items 3
+wav	from	to	distance
+fleurs-0073.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Shigen	Schengen	0.000
+fleurs-0073.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Schingen	Schengen	0.000
+fleurs-0104.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Shenzhen	Schengen	0.000
+fleurs-0104.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Shenzhen	Schengen	0.000
+dict-09.wav (production stream, experiments/results/gpu/stream0-dict-sherpa-unified-norm)	Schigen	Schengen	0.000
+dict-09.wav (production stream, experiments/results/gpu/stream0-dict-sherpa-unified-norm)	Shingen	Schengen	0.050
+== -words experiments/phonetic/schengen-hinted.json -threshold 0.25
+entries 1 pronunciations 7; items 4 changes 7 changed-items 4
+wav	from	to	distance
+fleurs-0073.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Shigen	Schengen	0.000
+fleurs-0073.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Schingen	Schengen	0.000
+fleurs-0104.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Shenzhen	Schengen	0.000
+fleurs-0104.wav (greedy, runs/20261102-dictation-wer/_local/probes.md)	Shenzhen	Schengen	0.000
+dict-09.wav (production stream, experiments/results/gpu/stream0-dict-sherpa-unified-norm)	Schigen	Schengen	0.000
+dict-09.wav (production stream, experiments/results/gpu/stream0-dict-sherpa-unified-norm)	Shingen	Schengen	0.050
+FLEURS, Schengen zone (experiments/results/gpu/oracle-fleurs-sherpa-unified-norm)	Shangang	Schengen	0.150

@@ -8,6 +8,7 @@
 *.wav
 *.jsonl
 *.syso
+__pycache__/
 /data/
 # Research runs keep their JSONL ledgers; seeded third-party page text stays local.
 !/runs/**/*.jsonl
