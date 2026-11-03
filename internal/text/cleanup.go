@@ -1,8 +1,9 @@
 // Package text holds deterministic dictation cleanup and the guarded
 // optional LLM polish prompt.
 //
-// Order: joined turn transcripts -> custom words -> filler removal ->
-// joined-word respacing -> spoken emoji -> optional LLM polish -> guard.
+// Order: joined turn transcripts -> custom words -> phonetic known words ->
+// filler removal -> joined-word respacing -> numbers as digits -> spoken
+// emoji -> spoken commands -> optional LLM polish -> guard.
 package text
 
 import (
@@ -16,6 +17,8 @@ import (
 	"sync"
 	"unicode"
 	"unicode/utf8"
+
+	"gitlab.com/integral-inference/dictatr/internal/phonetic"
 )
 
 // Standalone English fillers; never substrings of real words.
@@ -94,30 +97,72 @@ func SortedKeys(m map[string]string) []string {
 
 func isWordRune(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
 
-// ApplyCustomWords replaces whole-word, case-insensitive mishearings.
+// ApplyCustomWords replaces whole-word, case-insensitive mishearings,
+// longest key first. A replacement is final: a shorter key never rewrites
+// part of an earlier replacement ({"vs code": "VS Code", "code": "Kode"}
+// keeps "VS Code").
 func ApplyCustomWords(text string, words map[string]string) string {
+	type piece struct {
+		s     string
+		fixed bool // a replacement, never matched again
+	}
+	pieces := []piece{{s: text}}
+	// edge returns the rune next to piece i, looking left or right past
+	// empty pieces; utf8.RuneError at the ends of the text.
+	edge := func(i, dir int) rune {
+		for j := i + dir; j >= 0 && j < len(pieces); j += dir {
+			if s := pieces[j].s; s != "" {
+				if dir < 0 {
+					r, _ := utf8.DecodeLastRuneInString(s)
+					return r
+				}
+				r, _ := utf8.DecodeRuneInString(s)
+				return r
+			}
+		}
+		return utf8.RuneError
+	}
 	for _, wrong := range SortedKeys(words) {
 		if strings.TrimSpace(wrong) == "" {
 			continue
 		}
 		re := regexp.MustCompile(`(?i)` + regexp.QuoteMeta(wrong))
-		right := words[wrong]
-		var b strings.Builder
-		last := 0
-		for _, loc := range re.FindAllStringIndex(text, -1) {
-			before, _ := utf8.DecodeLastRuneInString(text[:loc[0]])
-			after, _ := utf8.DecodeRuneInString(text[loc[1]:])
-			if (loc[0] > 0 && isWordRune(before)) || (loc[1] < len(text) && isWordRune(after)) {
+		next := make([]piece, 0, len(pieces)+2)
+		for i, p := range pieces {
+			if p.fixed {
+				next = append(next, p)
 				continue
 			}
-			b.WriteString(text[last:loc[0]])
-			b.WriteString(right)
-			last = loc[1]
+			last := 0
+			for _, loc := range re.FindAllStringIndex(p.s, -1) {
+				before, after := edge(i, -1), edge(i, 1)
+				if loc[0] > 0 {
+					before, _ = utf8.DecodeLastRuneInString(p.s[:loc[0]])
+				}
+				if loc[1] < len(p.s) {
+					after, _ = utf8.DecodeRuneInString(p.s[loc[1]:])
+				}
+				if isWordRune(before) || isWordRune(after) {
+					continue
+				}
+				if loc[0] > last {
+					next = append(next, piece{s: p.s[last:loc[0]]})
+				}
+				next = append(next, piece{s: words[wrong], fixed: true})
+				last = loc[1]
+			}
+			if last < len(p.s) {
+				next = append(next, piece{s: p.s[last:]})
+			}
 		}
-		b.WriteString(text[last:])
-		text = b.String()
+		pieces = next
 	}
-	return text
+	var b strings.Builder
+	b.Grow(len(text))
+	for _, p := range pieces {
+		b.WriteString(p.s)
+	}
+	return b.String()
 }
 
 // RemoveFillers drops standalone English filler words.
@@ -278,22 +323,43 @@ func tidyAfterFillers(text string) string {
 
 // Options selects deterministic cleanup steps.
 type Options struct {
-	Words  map[string]string
-	Filler bool
-	Emoji  bool
+	Words map[string]string
+	// Phonetic replaces words that sound like a known word; nil skips it.
+	Phonetic *phonetic.Matcher
+	OnFix    func(phonetic.Fix) // called for each phonetic replacement
+	Filler   bool
+	Emoji    bool
+	Numbers  bool // multi-word spoken numbers and years as digits
+	Commands bool // spoken punctuation and layout; last, as fillers' tidy-up joins lines
 }
 
-// Cleanup applies custom words, filler removal, spacing repair, then spoken emoji.
+// Cleanup applies custom words, phonetic known words, filler removal,
+// spacing repair, number formatting, spoken emoji, then spoken commands.
 func Cleanup(text string, o Options) string {
 	if len(o.Words) > 0 {
 		text = ApplyCustomWords(text, o.Words)
+	}
+	if o.Phonetic != nil {
+		var fixes []phonetic.Fix
+		text, fixes = o.Phonetic.Apply(text)
+		if o.OnFix != nil {
+			for _, f := range fixes {
+				o.OnFix(f)
+			}
+		}
 	}
 	if o.Filler {
 		text = tidyAfterFillers(RemoveFillers(text))
 	}
 	text = RespaceJoins(text, o.Words)
+	if o.Numbers {
+		text = FormatNumbers(text)
+	}
 	if o.Emoji {
 		text = ApplyEmoji(text)
+	}
+	if o.Commands {
+		text = ApplyCommands(text)
 	}
 	return strings.TrimSpace(multiSpace.ReplaceAllString(text, " "))
 }

@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 const polishSystem = "You clean up dictation transcripts. Fix grammar and punctuation, remove " +
@@ -23,7 +24,9 @@ func safePromptText(s string) string {
 }
 
 // PolishPrompt returns messages containing the primary transcript, an optional
-// independent ASR hypothesis and the user's preferred spellings.
+// independent ASR hypothesis and the user's preferred spellings. An entry
+// whose key and value differ only in case (or a known word passed as
+// {"Orthanc": "Orthanc"}) is listed as the spelling alone.
 func PolishPrompt(primary, alternate string, vocabulary map[string]string) (string, string) {
 	var preferred strings.Builder
 	for _, misheard := range SortedKeys(vocabulary) {
@@ -33,6 +36,9 @@ func PolishPrompt(primary, alternate string, vocabulary map[string]string) (stri
 			continue
 		}
 		line := safePromptText(misheard) + " -> " + safePromptText(correct) + "\n"
+		if strings.EqualFold(misheard, correct) {
+			line = safePromptText(correct) + "\n"
+		}
 		if preferred.Len()+len(line) > maxPromptVocabularyBytes {
 			break
 		}
@@ -85,6 +91,59 @@ func PolishGuard(original, polished string) string {
 		return o
 	}
 	return p
+}
+
+// PolishKeeps checks polished text against the cleaned text it came from.
+// Every preferred spelling in terms that the cleaned text had must still be
+// there as often (an occurrence whose case changed is restored in place),
+// and line breaks from spoken commands must survive. ok is false when the
+// polish lost one; the cleaned text should ship instead.
+func PolishKeeps(cleaned, polished string, terms []string) (string, bool) {
+	if n := strings.Count(cleaned, "\n"); n > 0 && strings.Count(polished, "\n") != n {
+		return cleaned, false
+	}
+	for _, t := range terms {
+		t = strings.TrimSpace(t)
+		if !strings.ContainsFunc(t, isWordRune) {
+			continue
+		}
+		want := len(wholeMatches(cleaned, t, false))
+		if want == 0 || len(wholeMatches(polished, t, false)) >= want {
+			continue
+		}
+		var b strings.Builder
+		last := 0
+		for _, loc := range wholeMatches(polished, t, true) {
+			b.WriteString(polished[last:loc[0]])
+			b.WriteString(t)
+			last = loc[1]
+		}
+		b.WriteString(polished[last:])
+		polished = b.String()
+		if len(wholeMatches(polished, t, false)) < want {
+			return cleaned, false
+		}
+	}
+	return polished, true
+}
+
+// wholeMatches returns the whole-word occurrences of term in s, ignoring
+// case when fold is set.
+func wholeMatches(s, term string, fold bool) [][]int {
+	expr := regexp.QuoteMeta(term)
+	if fold {
+		expr = "(?i)" + expr
+	}
+	var out [][]int
+	for _, loc := range regexp.MustCompile(expr).FindAllStringIndex(s, -1) {
+		before, _ := utf8.DecodeLastRuneInString(s[:loc[0]])
+		after, _ := utf8.DecodeRuneInString(s[loc[1]:])
+		if (loc[0] > 0 && isWordRune(before)) || (loc[1] < len(s) && isWordRune(after)) {
+			continue
+		}
+		out = append(out, loc)
+	}
+	return out
 }
 
 var wordSpan = regexp.MustCompile(`[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*`)
