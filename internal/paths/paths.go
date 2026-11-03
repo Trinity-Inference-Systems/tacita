@@ -81,6 +81,9 @@ func MeetingsDir() string { return filepath.Join(DataDir(), "meetings") }
 // HistoryFile is the JSONL log of successfully inserted dictations.
 func HistoryFile() string { return filepath.Join(DataDir(), "history.jsonl") }
 
+// TestsetDir holds dictations saved for a personal test set (opt-in).
+func TestsetDir() string { return filepath.Join(DataDir(), "testset") }
+
 // CacheDir holds regenerable files (cue WAVs on Linux).
 func CacheDir() string {
 	switch runtime.GOOS {
@@ -134,6 +137,9 @@ func VocabularyFile() string { return filepath.Join(ConfigDir(), "vocabulary.jso
 
 // SnippetsFile is the default spoken-snippet map.
 func SnippetsFile() string { return filepath.Join(ConfigDir(), "snippets.json") }
+
+// WordsFile is the default known-words list for phonetic matching.
+func WordsFile() string { return filepath.Join(ConfigDir(), "words.json") }
 
 // OverlayStateFile remembers the overlay's dragged position.
 func OverlayStateFile() string { return filepath.Join(ConfigDir(), "overlay.json") }

@@ -44,10 +44,27 @@ type ASR struct {
 	Streaming string `toml:"streaming"` // live preview model
 	FinalEN   string `toml:"final_en"`  // authoritative transcript, decoded at pauses
 	Threads   int    `toml:"threads"`
+	// Engine runs the final recognizer: "sherpa" (CPU, every build) or
+	// "vulkan" (transcribe.cpp on the GPU, only in builds made with -tags
+	// vulkan; other builds fall back to sherpa with a warning).
+	Engine    string `toml:"engine"`
+	FinalGGUF string `toml:"final_gguf"` // GGUF export of the final model for engine "vulkan"
+	// Spinning lets ONNX Runtime's idle worker threads spin-wait between
+	// operators. Off by default: on a Ryzen 7 8845H it cost 2.3 times the
+	// CPU during dictation for 34 ms less p90 release-to-text.
+	Spinning     bool    `toml:"spinning"`
+	BlankPenalty float64 `toml:"blank_penalty"` // subtracted from the final model's blank score; 0 = off
 }
 
 type Audio struct {
 	Device string `toml:"device"` // input device name; "" = system default
+	// PreRoll keeps this much audio from before a key or click start, so
+	// speech that began with the press is not clipped.
+	PreRoll float64 `toml:"pre_roll"`
+	// ReleaseTail keeps capturing this long after a push-to-talk release
+	// or a stop, so a word still being spoken is not cut off. Up to 0.1 s
+	// it only keeps the audio block the release arrived in.
+	ReleaseTail float64 `toml:"release_tail"`
 }
 
 type LLM struct {
@@ -68,6 +85,12 @@ type Polish struct {
 	Enabled       bool   `toml:"enabled"`      // optional LLM polish when [llm] is set
 	CustomWords   string `toml:"custom_words"` // JSON {"misheard": "correct"}; "" = vocabulary.json
 	Snippets      string `toml:"snippets"`     // JSON {"keyword": "exact text"}; "" = snippets.json
+	// Phonetic corrects words that sound like a known word (the Words list
+	// and the written forms in custom words) but were heard as something else.
+	Phonetic bool   `toml:"phonetic"`
+	Words    string `toml:"words"`    // JSON {"written form": "sounds like (optional)"}; "" = words.json
+	Commands bool   `toml:"commands"` // spoken punctuation and layout ("new line", "comma")
+	Numbers  bool   `toml:"numbers"`  // spelled-out multi-word numbers and years as digits
 }
 
 type Turn struct {
@@ -82,6 +105,10 @@ type Dictation struct {
 	RecoveryDir string  `toml:"recovery_dir"` // "" = data dir recovery/
 	RecoveryTTL float64 `toml:"recovery_ttl"` // seconds a saved transcript stays recoverable
 	SessionMaxS float64 `toml:"session_max_s"`
+	// SaveAudio keeps each dictation's audio and transcripts in TestsetDir
+	// so they can be corrected into a personal test set. Off by default.
+	SaveAudio  bool   `toml:"save_audio"`
+	TestsetDir string `toml:"testset_dir"` // "" = data dir testset/
 }
 
 type Meeting struct {
@@ -150,7 +177,17 @@ const AccentGradient = "gradient"
 const (
 	defaultFinalENModel = "models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
 	legacyFinalENModel  = "models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
+	defaultFinalGGUF    = "models/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf"
 )
+
+// Final recognizer engines (asr.engine).
+const (
+	EngineSherpa = "sherpa"
+	EngineVulkan = "vulkan"
+)
+
+// MaxPreRoll is the longest pre-roll the daemon keeps buffered before a start.
+const MaxPreRoll = 1.0
 
 // Default returns the built-in configuration.
 func Default() *Config {
@@ -163,8 +200,12 @@ func Default() *Config {
 		ASR: ASR{
 			Streaming: "models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05",
 			FinalEN:   defaultFinalENModel,
-			Threads:   4},
-		Polish:    Polish{Deterministic: true, Filler: true, Emoji: true, Enabled: true},
+			Threads:   4,
+			Engine:    EngineSherpa,
+			FinalGGUF: defaultFinalGGUF},
+		Audio: Audio{PreRoll: 0.4, ReleaseTail: 0.1},
+		Polish: Polish{Deterministic: true, Filler: true, Emoji: true, Enabled: true, Phonetic: true,
+			Numbers: true},
 		Exec:      Exec{AutoPaste: true},
 		Turn:      Turn{MaxSec: 20, FrontDrop: 0.1, TailS: 1.0},
 		Dictation: Dictation{KeepHistory: true, RecoveryTTL: 86400, SessionMaxS: 3600},
@@ -300,6 +341,14 @@ func (c *Config) Validate() error {
 	if c.ASR.Threads < 1 || c.ASR.Threads > 64 {
 		add(errors.New("asr.threads must be between 1 and 64"))
 	}
+	switch c.ASR.Engine {
+	case EngineSherpa, EngineVulkan:
+	default:
+		add(fmt.Errorf("asr.engine must be %q or %q", EngineSherpa, EngineVulkan))
+	}
+	add(inRange("asr.blank_penalty", c.ASR.BlankPenalty, 0, 5))
+	add(inRange("audio.pre_roll", c.Audio.PreRoll, 0, MaxPreRoll))
+	add(inRange("audio.release_tail", c.Audio.ReleaseTail, 0, 0.5))
 	add(ValidateEndpoint("llm.endpoint", c.LLM.Endpoint))
 	if c.LLM.APIKeyEnv != "" && !envName.MatchString(c.LLM.APIKeyEnv) {
 		add(errors.New("llm.api_key_env must name an environment variable"))
@@ -437,6 +486,14 @@ func (c *Config) SnippetsPath() string {
 	return c.MustResolve(c.Polish.Snippets)
 }
 
+// WordsPath returns the known-words file used by phonetic matching.
+func (c *Config) WordsPath() string {
+	if c.Polish.Words == "" {
+		return paths.WordsFile()
+	}
+	return c.MustResolve(c.Polish.Words)
+}
+
 // HistoryPath returns the dictation history file.
 func (c *Config) HistoryPath() string {
 	if c.Dictation.History == "" {
@@ -451,6 +508,14 @@ func (c *Config) RecoveryPath() string {
 		return paths.RecoveryDir()
 	}
 	return c.MustResolve(c.Dictation.RecoveryDir)
+}
+
+// TestsetPath returns the directory that keeps saved dictations.
+func (c *Config) TestsetPath() string {
+	if c.Dictation.TestsetDir == "" {
+		return paths.TestsetDir()
+	}
+	return c.MustResolve(c.Dictation.TestsetDir)
 }
 
 // Clone returns a deep copy (all fields are values).
