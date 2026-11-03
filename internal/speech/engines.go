@@ -4,6 +4,9 @@
 package speech
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -12,9 +15,86 @@ import (
 	"sync"
 
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
+
+	"gitlab.com/integral-inference/dictatr/internal/paths"
 )
 
 const sampleRate = 16000
+
+// EngineOptions tunes the ONNX Runtime sessions behind the streaming and
+// offline recognizers, and the offline greedy decoder.
+type EngineOptions struct {
+	Threads int
+	// Spinning lets ONNX Runtime's idle worker threads busy-wait for the
+	// next operator (its default): a little lower latency, a busy core.
+	Spinning bool
+	// MemPattern lets ONNX Runtime plan buffers from earlier input shapes
+	// (its default). Off, each decode allocates as it goes.
+	MemPattern bool
+	// BlankPenalty is subtracted from the offline recognizer's blank score
+	// at every frame; 0 is plain greedy decoding. The streaming recognizer
+	// ignores it.
+	BlankPenalty float32
+}
+
+// DefaultEngineOptions is ONNX Runtime's and sherpa-onnx's own behavior.
+func DefaultEngineOptions(threads int) EngineOptions {
+	return EngineOptions{Threads: threads, Spinning: true, MemPattern: true}
+}
+
+// ortConfig is the sherpa-onnx provider config file content for o, or ""
+// when every session option is at ONNX Runtime's default.
+func (o EngineOptions) ortConfig() string {
+	var b strings.Builder
+	if !o.Spinning {
+		b.WriteString("SessionConfig.session.intra_op.allow_spinning=0\n")
+		b.WriteString("SessionConfig.session.inter_op.allow_spinning=0\n")
+	}
+	if !o.MemPattern {
+		b.WriteString("EnableMemPattern=0\n")
+	}
+	if b.Len() == 0 {
+		return ""
+	}
+	return "# ONNX Runtime session options written by dictatr (sherpa-onnx provider config)\n" + b.String()
+}
+
+// Provider returns the sherpa-onnx provider string for o: "cpu", or
+// "cpu:<file>" naming a config file in the cache directory. The file is
+// named by its content, so it is written once and never rewritten under a
+// running recognizer. sherpa-onnx exits the process on a missing file, so
+// it must exist before any recognizer is built.
+func (o EngineOptions) Provider() (string, error) {
+	conf := o.ortConfig()
+	if conf == "" {
+		return "cpu", nil
+	}
+	sum := sha256.Sum256([]byte(conf))
+	dir := paths.CacheDir()
+	path := filepath.Join(dir, "ort-"+hex.EncodeToString(sum[:6])+".conf")
+	if have, err := os.ReadFile(path); err == nil && bytes.Equal(have, []byte(conf)) {
+		return "cpu:" + path, nil
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	tmp, err := os.CreateTemp(dir, "ort-*.tmp")
+	if err != nil {
+		return "", err
+	}
+	_, werr := tmp.WriteString(conf)
+	if err := tmp.Close(); werr == nil {
+		werr = err
+	}
+	if werr == nil {
+		werr = os.Rename(tmp.Name(), path)
+	}
+	if werr != nil {
+		os.Remove(tmp.Name())
+		return "", fmt.Errorf("write ONNX Runtime options: %w", werr)
+	}
+	return "cpu:" + path, nil
+}
 
 func requireFiles(dir string, names ...string) error {
 	var missing []string
@@ -217,9 +297,19 @@ type Streaming struct {
 	stream *so.OnlineStream
 }
 
-// NewStreaming loads the streaming model directory.
+// NewStreaming loads the streaming model directory with ONNX Runtime's
+// default session options.
 func NewStreaming(dir string, threads int) (*Streaming, error) {
+	return NewStreamingWith(dir, DefaultEngineOptions(threads))
+}
+
+// NewStreamingWith loads the streaming model directory with opts.
+func NewStreamingWith(dir string, opts EngineOptions) (*Streaming, error) {
 	if err := requireFiles(dir, "tokens.txt", "bpe.model", "encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx"); err != nil {
+		return nil, err
+	}
+	provider, err := opts.Provider()
+	if err != nil {
 		return nil, err
 	}
 	cfg := so.OnlineRecognizerConfig{
@@ -231,8 +321,8 @@ func NewStreaming(dir string, threads int) (*Streaming, error) {
 				Joiner:  filepath.Join(dir, "joiner.int8.onnx"),
 			},
 			Tokens:       filepath.Join(dir, "tokens.txt"),
-			NumThreads:   threads,
-			Provider:     "cpu",
+			NumThreads:   opts.Threads,
+			Provider:     provider,
 			ModelType:    "zipformer2",
 			ModelingUnit: "bpe",
 			BpeVocab:     filepath.Join(dir, "bpe.model"),
@@ -292,10 +382,13 @@ func (s *Streaming) Close() {
 }
 
 // Token is one recognized piece. Text starts with a space when it begins a
-// word; Start is its emission time in seconds from the start of the input.
+// word; Start is its emission time in seconds from the start of the input;
+// LogProb is the decoder's log-probability of the piece (0 when the engine
+// does not report one).
 type Token struct {
-	Text  string
-	Start float64
+	Text    string
+	Start   float64
+	LogProb float32
 }
 
 // Offline is the English Parakeet transducer recognizer. It is safe for
@@ -309,9 +402,19 @@ type Offline struct {
 	rec *so.OfflineRecognizer
 }
 
-// NewOffline loads the Parakeet model directory.
+// NewOffline loads the Parakeet model directory with ONNX Runtime's default
+// session options and plain greedy decoding.
 func NewOffline(dir string, threads int) (*Offline, error) {
+	return NewOfflineWith(dir, DefaultEngineOptions(threads))
+}
+
+// NewOfflineWith loads the Parakeet model directory with opts.
+func NewOfflineWith(dir string, opts EngineOptions) (*Offline, error) {
 	if err := requireFiles(dir, "tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx"); err != nil {
+		return nil, err
+	}
+	provider, err := opts.Provider()
+	if err != nil {
 		return nil, err
 	}
 	cfg := so.OfflineRecognizerConfig{
@@ -323,12 +426,13 @@ func NewOffline(dir string, threads int) (*Offline, error) {
 				Joiner:  filepath.Join(dir, "joiner.int8.onnx"),
 			},
 			Tokens:     filepath.Join(dir, "tokens.txt"),
-			NumThreads: threads,
-			Provider:   "cpu",
+			NumThreads: opts.Threads,
+			Provider:   provider,
 			ModelType:  "nemo_transducer",
 		},
 		DecodingMethod: "greedy_search",
 		MaxActivePaths: 4,
+		BlankPenalty:   opts.BlankPenalty,
 	}
 	rec := so.NewOfflineRecognizer(&cfg)
 	if rec == nil {
@@ -358,6 +462,9 @@ func (o *Offline) Recognize(samples []float32) ([]Token, error) {
 		if i < len(r.Timestamps) {
 			out[i].Start = float64(r.Timestamps[i])
 		}
+		if i < len(r.YsLogProbs) {
+			out[i].LogProb = r.YsLogProbs[i]
+		}
 	}
 	return out, nil
 }
@@ -375,22 +482,28 @@ func (o *Offline) Close() {
 // Refiner lazily loads the offline recognizer on first use (or Warm).
 // A missing model is an install error, never a silent model switch.
 type Refiner struct {
-	dir     string
-	threads int
-	mu      sync.Mutex
-	engine  *Offline
+	dir    string
+	opts   EngineOptions
+	mu     sync.Mutex
+	engine *Offline
 }
 
-// NewRefiner prepares a lazily loaded offline recognizer.
+// NewRefiner prepares a lazily loaded offline recognizer with ONNX
+// Runtime's default session options and plain greedy decoding.
 func NewRefiner(dir string, threads int) *Refiner {
-	return &Refiner{dir: dir, threads: threads}
+	return NewRefinerWith(dir, DefaultEngineOptions(threads))
+}
+
+// NewRefinerWith prepares a lazily loaded offline recognizer with opts.
+func NewRefinerWith(dir string, opts EngineOptions) *Refiner {
+	return &Refiner{dir: dir, opts: opts}
 }
 
 func (r *Refiner) load() (*Offline, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.engine == nil {
-		e, err := NewOffline(r.dir, r.threads)
+		e, err := NewOfflineWith(r.dir, r.opts)
 		if err != nil {
 			return nil, err
 		}
