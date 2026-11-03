@@ -21,11 +21,12 @@ const globalShortcuts = "org.freedesktop.portal.GlobalShortcuts"
 
 const (
 	sessionTimeout = 5 * time.Second
-	// bindWait bounds how long RegisterHotkeys blocks (it runs on the UI
-	// thread); a desktop asking the user keeps answering in the background.
-	bindWait    = 2 * time.Second
-	bindTimeout = 10 * time.Minute
+	bindTimeout    = 10 * time.Minute
 )
+
+// bindWait bounds how long RegisterHotkeys blocks (it runs on the UI
+// thread); a desktop asking the user keeps answering in the background.
+var bindWait = 2 * time.Second
 
 var shortcutDescriptions = map[HotkeyAction]string{
 	ActionPush:      "Start or finish dictation",
@@ -122,8 +123,9 @@ type shortcutSpec struct {
 }
 
 // register binds keys in a new portal session and routes Activated and
-// Deactivated to handler as presses and releases.
-func (s *shortcutPortal) register(keys config.ParsedHotkeys, handler func(HotkeyAction, bool)) error {
+// Deactivated to handler as presses and releases. With rebind, a bind the
+// desktop answered only after asking the user is made once more.
+func (s *shortcutPortal) register(keys config.ParsedHotkeys, handler func(HotkeyAction, bool), rebind bool) error {
 	s.regMu.Lock()
 	defer s.regMu.Unlock()
 	s.closeSession()
@@ -193,8 +195,31 @@ func (s *shortcutPortal) register(keys config.ParsedHotkeys, handler func(Hotkey
 	case err := <-done:
 		return err
 	case <-time.After(bindWait):
+		if rebind {
+			// The desktop is asking the user. GNOME (50) grabs confirmed
+			// keys only for sessions bound after the confirmation, so the
+			// session that asked never sees a press; bind again once the
+			// user accepts. The second bind matches the stored grant and
+			// does not ask.
+			go func() {
+				if <-done != nil || !s.current(session) {
+					return
+				}
+				if err := s.register(keys, handler, false); err != nil {
+					portalLog("shortcuts not bound again after confirmation: %v", err)
+				}
+			}()
+		}
 		return nil
 	}
+}
+
+// current reports whether session is still the registered one (not closed
+// or replaced since).
+func (s *shortcutPortal) current(session dbus.ObjectPath) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.session == session
 }
 
 // dispatch turns the session's signals into handler calls until the

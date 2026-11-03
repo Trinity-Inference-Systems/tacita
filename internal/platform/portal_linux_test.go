@@ -62,6 +62,7 @@ type fakePortal struct {
 	keys       []string
 	bound      []shortcutSpec
 	bindCode   uint32
+	bindDelay  time.Duration // the next BindShortcuts answers after this (a user deciding)
 	keyless    bool
 	closed     []dbus.ObjectPath
 }
@@ -98,10 +99,14 @@ func escapeSender(s dbus.Sender) string {
 // respond answers a request the way the portal does: the method returns
 // the Request path and the Response signal follows.
 func (f *fakePortal) respond(sender dbus.Sender, opts map[string]dbus.Variant, code uint32, results map[string]dbus.Variant) dbus.ObjectPath {
+	return f.respondAfter(5*time.Millisecond, sender, opts, code, results)
+}
+
+func (f *fakePortal) respondAfter(delay time.Duration, sender dbus.Sender, opts map[string]dbus.Variant, code uint32, results map[string]dbus.Variant) dbus.ObjectPath {
 	token, _ := opts["handle_token"].Value().(string)
 	path := dbus.ObjectPath("/org/freedesktop/portal/desktop/request/" + escapeSender(sender) + "/" + token)
 	go func() {
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(delay)
 		if err := f.conn.Emit(path, portalRequest+".Response", code, results); err != nil {
 			f.t.Error(err)
 		}
@@ -193,7 +198,8 @@ func startFakePortal(t *testing.T) *fakePortal {
 		"BindShortcuts": func(s dbus.Sender, _ dbus.ObjectPath, list []shortcutSpec, _ string, opts map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
 			f.mu.Lock()
 			f.bound = list
-			code, keyless := f.bindCode, f.keyless
+			code, keyless, delay := f.bindCode, f.keyless, f.bindDelay
+			f.bindDelay = 0 // once confirmed, the grant answers at once
 			f.mu.Unlock()
 			var out []shortcutSpec
 			for _, sc := range list {
@@ -205,7 +211,7 @@ func startFakePortal(t *testing.T) *fakePortal {
 					"description":         sc.Opts["description"],
 					"trigger_description": dbus.MakeVariant(trigger)}})
 			}
-			return f.respond(s, opts, code, map[string]dbus.Variant{"shortcuts": dbus.MakeVariant(out)}), nil
+			return f.respondAfter(max(delay, 5*time.Millisecond), s, opts, code, map[string]dbus.Variant{"shortcuts": dbus.MakeVariant(out)}), nil
 		},
 	}, portalPath, globalShortcuts)
 	export(map[string]any{"Lookup": func(table, id string) (map[string][]string, dbus.Variant, *dbus.Error) {
@@ -407,6 +413,43 @@ func TestCancelledShortcutConfirmationKeepsGNOMEKeybindings(t *testing.T) {
 	}
 	if state["custom-keybindings"] != list {
 		t.Fatalf("GNOME keybindings changed to %s", state["custom-keybindings"])
+	}
+}
+
+// GNOME grabs the keys a user confirms only for sessions bound after the
+// confirmation, so a bind that waited for the user is made once more.
+func TestConfirmedShortcutsAreBoundAgain(t *testing.T) {
+	f := startFakePortal(t)
+	desktop(t, "wayland", "GNOME")
+	fakeGsettings(t, "[]")
+	portalShortcuts = shortcutPortal{}
+	t.Cleanup(UnregisterHotkeys)
+	bindWait = 50 * time.Millisecond
+	t.Cleanup(func() { bindWait = 2 * time.Second })
+	f.set(func() { f.bindDelay = 300 * time.Millisecond })
+	keys, _ := config.Default().Hotkeys.Parse()
+	if err := RegisterHotkeys(keys, func(HotkeyAction, bool) {}); err != nil {
+		t.Fatal(err)
+	}
+	portalShortcuts.mu.Lock()
+	asked, pending := portalShortcuts.session, portalShortcuts.state.Pending
+	portalShortcuts.mu.Unlock()
+	if !pending {
+		t.Fatal("registration not pending while the user decides")
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for !(f.called("gs.CreateSession") == 2 && PortalShortcuts().Active) && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond) // a third bind would show up here
+	portalShortcuts.mu.Lock()
+	session := portalShortcuts.session
+	portalShortcuts.mu.Unlock()
+	f.mu.Lock()
+	closed := slices.Contains(f.closed, asked)
+	f.mu.Unlock()
+	if n := f.called("gs.CreateSession"); n != 2 || session == asked || !closed || !PortalShortcuts().Active {
+		t.Fatalf("sessions %d, rebound %v, asking session closed %v, state %+v", n, session != asked, closed, PortalShortcuts())
 	}
 }
 

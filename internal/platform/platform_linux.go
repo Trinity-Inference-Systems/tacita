@@ -320,7 +320,7 @@ func RegisterHotkeys(keys config.ParsedHotkeys, handler func(HotkeyAction, bool)
 	if !portalShortcuts.usable() {
 		return ErrUnsupported
 	}
-	return portalShortcuts.register(keys, handler)
+	return portalShortcuts.register(keys, handler, true)
 }
 
 // FnEvent is an fn key transition (unsupported on Linux).
