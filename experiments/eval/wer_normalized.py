@@ -12,7 +12,18 @@ words inserted where the reference is empty count too. "plain" only
 lowercases and drops punctuation, as asrlab's own WER does. The confidence
 interval of the difference comes from a paired bootstrap over items.
 
-usage: uv run --script experiments/eval/wer_normalized.py [--refs MANIFEST.json ...] A.jsonl B.jsonl [A2.jsonl B2.jsonl ...]
+usage: uv run --script experiments/eval/wer_normalized.py [options] A.jsonl B.jsonl [A2.jsonl B2.jsonl ...]
+
+options:
+  --refs MANIFEST.json  references for items without a "ref" field (repeatable)
+  --block REGEX         cluster bootstrap: resample groups of items keyed by the
+                        first capture group of REGEX on the wav path (items that
+                        do not match form their own group)
+  --list-degraded N     print up to N items where B is worse than A (whisper
+                        normalization unless --norm), worst first
+  --norm plain|whisper  normalization for --list-degraded and --gate (default whisper)
+  --gate ABS,REL        exit 1 if B's WER exceeds A's by more than ABS points
+                        AND more than REL relative (0.05 = 5%) on any pair
 
 Files may be gzipped, as in experiments/results/models. Items without a
 "ref" field (the archived GigaSpeech runs, whose terms do not allow
@@ -33,6 +44,9 @@ whisper = EnglishTextNormalizer()
 
 def plain(s):
     return " ".join(re.sub(r"[^\w' ]+", " ", s.lower().replace("-", " ")).split())
+
+
+NORMS = {"plain": plain, "whisper": whisper}
 
 
 def counts(refs, hyps):
@@ -57,32 +71,84 @@ def load(path, refs):
     return items
 
 
-def compare(path_a, path_b, refs):
+def groups(keys, block):
+    """Item indices per bootstrap unit: one per item, or one per regex group."""
+    if block is None:
+        return [np.array([i]) for i in range(len(keys))]
+    rx, by = re.compile(block), {}
+    for i, k in enumerate(keys):
+        m = rx.search(k)
+        by.setdefault(m.group(1) if m else k, []).append(i)
+    return [np.array(v) for v in by.values()]
+
+
+def bootstrap(ea, eb, words, units):
+    """95% interval of (A-B)/words, resampling units with replacement."""
+    ua = np.array([ea[u].sum() for u in units])
+    ub = np.array([eb[u].sum() for u in units])
+    uw = np.array([words[u].sum() for u in units])
+    idx = np.random.default_rng(0).integers(0, len(units), size=(10000, len(units)))
+    diff = (ua[idx].sum(1) - ub[idx].sum(1)) / np.maximum(uw[idx].sum(1), 1)
+    return np.percentile(diff, [2.5, 97.5]) * 100
+
+
+def compare(path_a, path_b, refs, opt):
     a, b = load(path_a, refs), load(path_b, refs)
     keys = [k for k in a if k in b]  # a subset run is scored on its own items only
     assert all(a[k]["ref"] == b[k]["ref"] for k in keys), "references differ"
     a, b = [a[k] for k in keys], [b[k] for k in keys]
+    units = groups(keys, opt["block"])
     print(f"{path_a}  vs  {path_b}  ({len(keys)} shared items)")
-    for label, norm in (("plain", plain), ("whisper", whisper)):
-        refs = [norm(x["ref"]) for x in a]
-        ea, words, oa = counts(refs, [norm(x["hyp"]) for x in a])
-        eb, _, ob = counts(refs, [norm(x["hyp"]) for x in b])
+    if opt["block"]:
+        print(f"  block bootstrap over {len(units)} groups of /{opt['block']}/")
+    gate_fail = False
+    for label, norm in NORMS.items():
+        refs_n = [norm(x["ref"]) for x in a]
+        ha, hb = [norm(x["hyp"]) for x in a], [norm(x["hyp"]) for x in b]
+        ea, words, oa = counts(refs_n, ha)
+        eb, _, ob = counts(refs_n, hb)
         n = words.sum()
-        idx = np.random.default_rng(0).integers(0, len(words), size=(10000, len(words)))
-        diff = (ea[idx].sum(1) - eb[idx].sum(1)) / words[idx].sum(1)
-        lo, hi = np.percentile(diff, [2.5, 97.5]) * 100
+        lo, hi = bootstrap(ea, eb, words, units)
         print(f"  {label:8s} A {100 * ea.sum() / n:6.2f}%  B {100 * eb.sum() / n:6.2f}%  "
               f"A-B {100 * (ea.sum() - eb.sum()) / n:+.2f} [95% {lo:+.2f}, {hi:+.2f}]  words {n}  "
               f"items A better {int((ea < eb).sum())}, B better {int((eb < ea).sum())}  "
               f"sub/del/ins A {'/'.join(map(str, oa))} B {'/'.join(map(str, ob))}")
+        if label != opt["norm"]:
+            continue
+        if opt["degraded"]:
+            worse = sorted((i for i in range(len(keys)) if eb[i] > ea[i]), key=lambda i: ea[i] - eb[i])
+            print(f"  degraded items ({label}): {len(worse)}, showing {min(len(worse), opt['degraded'])}")
+            for i in worse[:opt["degraded"]]:
+                print(f"    {keys[i]}  errors A {ea[i]} B {eb[i]}\n      ref: {refs_n[i]}\n      A:   {ha[i]}\n      B:   {hb[i]}")
+        if opt["gate"]:
+            wa, wb = 100 * ea.sum() / n, 100 * eb.sum() / n
+            d = wb - wa
+            rel = d / wa if wa else (float("inf") if d > 0 else 0.0)
+            fail = d > opt["gate"][0] and rel > opt["gate"][1]
+            gate_fail |= fail
+            print(f"  gate ({label}): B-A {d:+.2f} points, {100 * rel:+.1f}% relative; "
+                  f"limit {opt['gate'][0]} points and {100 * opt['gate'][1]:.1f}% -> {'FAIL' if fail else 'PASS'}")
+    return gate_fail
 
 
 args = sys.argv[1:]
 refs = {}
-while args[:1] == ["--refs"] and len(args) > 1:
-    refs.update((m["wav"], m["reference"]) for m in json.load(open(args[1])))
-    args = args[2:]
+opt = {"block": None, "degraded": 0, "norm": "whisper", "gate": None}
+while args and args[0].startswith("--") and len(args) > 1:
+    flag, val, args = args[0], args[1], args[2:]
+    if flag == "--refs":
+        refs.update((m["wav"], m["reference"]) for m in json.load(open(val)))
+    elif flag == "--block":
+        opt["block"] = val
+    elif flag == "--list-degraded":
+        opt["degraded"] = int(val)
+    elif flag == "--norm" and val in NORMS:
+        opt["norm"] = val
+    elif flag == "--gate":
+        opt["gate"] = tuple(map(float, val.split(",")))
+    else:
+        sys.exit(__doc__)
 if len(args) < 2 or len(args) % 2:
     sys.exit(__doc__)
-for i in range(0, len(args), 2):
-    compare(args[i], args[i + 1], refs)
+failed = [compare(args[i], args[i + 1], refs, opt) for i in range(0, len(args), 2)]
+sys.exit(1 if any(failed) else 0)
