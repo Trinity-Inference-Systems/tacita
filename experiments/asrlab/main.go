@@ -15,12 +15,25 @@ import (
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
 	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/speech"
 	"gitlab.com/integral-inference/dictatr/internal/transcript"
 )
 
 // qwenLanguage is forced on every stream when the model is Qwen3-ASR, which
 // otherwise detects the language itself.
 var qwenLanguage string
+
+// engineOpts carries -threads, -spin, -mempattern and -blank to every
+// recognizer (speed mode overrides the thread count).
+var engineOpts = speech.DefaultEngineOptions(4)
+
+func provider() string {
+	p, err := engineOpts.Provider()
+	if err != nil {
+		panic(err)
+	}
+	return p
+}
 
 func newRec(dir string, threads int, method, hotwords string, score float32) *so.OfflineRecognizer {
 	if _, err := os.Stat(filepath.Join(dir, "conv_frontend.onnx")); err == nil {
@@ -41,7 +54,7 @@ func newRec(dir string, threads int, method, hotwords string, score float32) *so
 					Seed:         42,
 				},
 				NumThreads: threads,
-				Provider:   "cpu",
+				Provider:   provider(),
 			},
 		}
 		return so.NewOfflineRecognizer(&cfg)
@@ -56,13 +69,14 @@ func newRec(dir string, threads int, method, hotwords string, score float32) *so
 			},
 			Tokens:     filepath.Join(dir, "tokens.txt"),
 			NumThreads: threads,
-			Provider:   "cpu",
+			Provider:   provider(),
 			ModelType:  "nemo_transducer",
 		},
 		DecodingMethod: method,
 		MaxActivePaths: 4,
 		HotwordsFile:   hotwords,
 		HotwordsScore:  score,
+		BlankPenalty:   engineOpts.BlankPenalty,
 	}
 	return so.NewOfflineRecognizer(&cfg)
 }
@@ -91,7 +105,11 @@ func main() {
 	pauses := flag.Int("pauses", 1, "mid-sentence pauses per utterance")
 	out := flag.String("out", "data/dictation-bench/dict", "")
 	hyp := flag.String("hyp", "", "oracle and stream: write each item's reference and hypothesis here (JSON lines)")
+	spin := flag.Bool("spin", true, "let ONNX Runtime's idle threads spin-wait (its default)")
+	memPattern := flag.Bool("mempattern", true, "ONNX Runtime memory pattern (its default)")
+	blank := flag.Float64("blank", 0, "blank penalty for greedy and beam search")
 	flag.Parse()
+	engineOpts = speech.EngineOptions{Threads: *threads, Spinning: *spin, MemPattern: *memPattern, BlankPenalty: float32(*blank)}
 	if *hyp != "" {
 		f, err := os.Create(*hyp)
 		if err != nil {

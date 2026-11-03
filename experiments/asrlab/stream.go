@@ -33,7 +33,7 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 	if limit > 0 && limit < len(items) {
 		items = items[:limit]
 	}
-	rec, err := speech.NewOffline(dir, 4)
+	rec, err := speech.NewOfflineWith(dir, engineOpts)
 	if err != nil {
 		panic(err)
 	}

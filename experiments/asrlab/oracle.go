@@ -14,16 +14,21 @@ import (
 var punct = regexp.MustCompile(`[^\p{L}\p{N}' ]+`)
 
 // hypOut receives one JSON line per decoded item when -hyp is set, for
-// scoring with eval/wer_normalized.py.
+// scoring with eval/wer_normalized.py. Oracle lines also carry the tokens
+// and their log-probabilities, for experiments/asrlab/confidence.py.
 var hypOut *json.Encoder
 
-func writeHyp(wav, ref, hyp string) {
+func writeHyp(wav, ref, hyp string) { writeHypTokens(wav, ref, hyp, nil, nil) }
+
+func writeHypTokens(wav, ref, hyp string, tokens []string, logProbs []float32) {
 	if hypOut != nil {
 		_ = hypOut.Encode(struct {
-			Wav string `json:"wav"`
-			Ref string `json:"ref"`
-			Hyp string `json:"hyp"`
-		}{wav, ref, hyp})
+			Wav      string    `json:"wav"`
+			Ref      string    `json:"ref"`
+			Hyp      string    `json:"hyp"`
+			Tokens   []string  `json:"tokens,omitempty"`
+			LogProbs []float32 `json:"logprobs,omitempty"`
+		}{wav, ref, hyp, tokens, logProbs})
 	}
 }
 
@@ -95,7 +100,7 @@ func oracle(dir, manifest, method, hotwords string, score float32, threads, limi
 		total += dt
 		secs += float64(len(s)) / 16000
 		e := editDistance(norm(ref), norm(r.Text))
-		writeHyp(it.Wav, ref, r.Text)
+		writeHypTokens(it.Wav, ref, r.Text, r.Tokens, r.YsLogProbs)
 		errs += e
 		words += len(norm(ref))
 		if os.Getenv("VERBOSE") != "" {

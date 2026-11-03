@@ -39,12 +39,33 @@ type streamer interface {
 // openers builds an engine from a model path; tcpp.go adds "tcpp".
 var openers = map[string]func(model, backend string, threads int) (engine, error){
 	"sherpa": func(dir, _ string, threads int) (engine, error) {
-		o, err := speech.NewOffline(dir, threads)
+		opts := sherpaOpts
+		opts.Threads = threads
+		o, err := speech.NewOfflineWith(dir, opts)
 		if err != nil {
 			return nil, err
 		}
 		return sherpa{o}, nil
 	},
+}
+
+// sherpaOpts holds -spin, -mempattern and -blank for the sherpa engines.
+var sherpaOpts = speech.DefaultEngineOptions(4)
+
+// rssTrace records the resident set after an engine's first decodes, to
+// show whether ONNX Runtime retains more memory as input shapes change.
+type rssTrace struct {
+	engine
+	n     int
+	after []string
+}
+
+func (r *rssTrace) Recognize(samples []float32) ([]transcript.Token, error) {
+	toks, err := r.engine.Recognize(samples)
+	if r.n++; r.n <= 3 || r.n == 10 || r.n == 100 {
+		r.after = append(r.after, fmt.Sprintf("after decode %d (%.1fs): %s", r.n, float64(len(samples))/rate, memStatus()))
+	}
+	return toks, err
 }
 
 type sherpa struct{ *speech.Offline }
@@ -122,10 +143,10 @@ func median(v []float64) float64 {
 }
 
 func main() {
-	eng := flag.String("engine", "sherpa", "sherpa | tcpp")
+	eng := flag.String("engine", "sherpa", "sherpa | tcpp (live: the sherpa streaming recognizer)")
 	model := flag.String("model", os.ExpandEnv("$HOME/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"), "sherpa model directory or GGUF file")
 	backend := flag.String("backend", "vulkan", "tcpp: vulkan | cpu | auto")
-	mode := flag.String("mode", "oracle", "oracle | stream | native")
+	mode := flag.String("mode", "oracle", "oracle | stream | native | live")
 	threads := flag.Int("threads", 4, "CPU threads (dictatr's default asr.threads is 4)")
 	count := flag.Int("count", 0, "items to decode (0 = all)")
 	repeat := flag.Int("repeat", 3, "passes over the items, round robin; each item's latency is the median")
@@ -136,7 +157,12 @@ func main() {
 	right := flag.Int("right", 1040, "native: right context (ms)")
 	hyp := flag.String("hyp", "", "write each item's reference, hypothesis and latency here (JSON lines)")
 	normalize := flag.Bool("norm", false, "oracle, stream: normalize each decode window's level as the daemon does (audio.Normalized)")
+	spin := flag.Bool("spin", true, "sherpa: let ONNX Runtime's idle threads spin-wait (its default)")
+	memPattern := flag.Bool("mempattern", true, "sherpa: ONNX Runtime memory pattern (its default)")
+	blank := flag.Float64("blank", 0, "sherpa: blank penalty of the offline greedy decoder")
+	liveDir := flag.String("live", "", "stream: also feed this sherpa streaming model every block, as the daemon's live preview (same -threads/-spin/-mempattern)")
 	flag.Parse()
+	sherpaOpts = speech.EngineOptions{Threads: *threads, Spinning: *spin, MemPattern: *memPattern, BlankPenalty: float32(*blank)}
 	if flag.NArg() != 1 {
 		fmt.Fprintln(os.Stderr, "usage: gpubench [flags] MANIFEST")
 		os.Exit(2)
@@ -156,6 +182,10 @@ func main() {
 		out = json.NewEncoder(f)
 	}
 	items := loadManifest(flag.Arg(0), *count)
+	if *mode == "live" {
+		live(*model, sherpaOpts, items, *speed, *repeat)
+		return
+	}
 
 	gpu := watchGPU()
 	cpu0 := cpuTime()
@@ -165,10 +195,12 @@ func main() {
 		panic(err)
 	}
 	load := time.Since(t0)
-	fmt.Printf("engine=%s model=%s threads=%d load=%.2fs rss-after-load=%s\n",
-		*eng, *model, *threads, load.Seconds(), memStatus())
+	fmt.Printf("engine=%s model=%s threads=%d spin=%v mempattern=%v blank=%g load=%.2fs rss-after-load=%s\n",
+		*eng, *model, *threads, *spin, *memPattern, *blank, load.Seconds(), memStatus())
 
 	raw := e // native streaming feeds its own stream, unnormalized
+	trace := &rssTrace{engine: e}
+	e = trace
 	if *normalize {
 		e = leveled{e}
 	}
@@ -181,7 +213,14 @@ func main() {
 		if _, err := fmt.Sscanf(*opts, "%g,%g,%g,%g,%g", &o.Context, &o.MaxWindow, &o.MinGap, &o.PauseCut, &o.StableTail); err != nil {
 			panic(err)
 		}
-		res = stream(e, items, *speed, *repeat, o)
+		var preview *speech.Streaming
+		if *liveDir != "" {
+			if preview, err = speech.NewStreamingWith(*liveDir, sherpaOpts); err != nil {
+				panic(err)
+			}
+			defer preview.Close()
+		}
+		res = stream(e, items, *speed, *repeat, o, preview)
 	case "native":
 		s, ok := raw.(interface {
 			Streamer(left, chunk, right int) (streamer, error)
@@ -220,6 +259,9 @@ func main() {
 		cpu, res.cpu/audio, memStatus(), gpu.peak())
 	if res.note != "" {
 		fmt.Println(strings.TrimSpace(res.note))
+	}
+	for _, l := range trace.after {
+		fmt.Println("rss", l)
 	}
 	e.Close()
 }

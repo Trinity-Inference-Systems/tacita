@@ -1,0 +1,7 @@
+# 2026-11-03T05:22:39-06:00 load 2.97 3.90 4.79
+# gpubench -threads 4 -model /home/waffle/.local/share/dictatr/models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05 -mode live -speed 1 -repeat 1 -count 6 data/dictation-bench/dict/manifest.json
+engine=sherpa-streaming model=/home/waffle/.local/share/dictatr/models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05 threads=4 spin=true mempattern=true load=1.19s rss-after-load=rss peak 284MB now 270MB (anon 248MB, file 22MB)
+live n=6 audio=274.1s wall=273.6s block decode p50=0.001s p90=0.022s max=0.034s
+cpu: 159.6s, 0.582 CPU-s per audio-s while feeding (0.58 cores); 0.028 cores idle afterwards; rss peak 353MB now 353MB (anon 329MB, file 23MB)
+# done, load 1.37 2.43 3.93
+# 1-minute load during the run: mean 1.8, max 2.7

@@ -1,0 +1,4 @@
+# 2026-11-02T23:11:38-06:00 load 6.71 9.52 9.36
+# NORM=prod SPEED=0 asrlab -mode oracle -count 0 -blank 0 data/english-bench/compare/ami-sub.json
+oracle n=1000 WER=11.74% (847/7213) rtf=0.110
+# done, load 21.19 16.73 10.08

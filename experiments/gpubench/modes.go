@@ -11,6 +11,7 @@ import (
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
 	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/dictatr/internal/speech"
 	"gitlab.com/integral-inference/dictatr/internal/transcript"
 )
 
@@ -101,8 +102,11 @@ func (p pace) wait(i int) time.Duration {
 // stream drives dictatr's transcript.Stream with the engine as its decoder,
 // as asrlab's stream mode does (VAD endpoints, long pauses, Stop 0.3 s
 // after the audio, paced at speed x real time), and times Finish: the
-// production release-to-text.
-func stream(e engine, items []item, speed float64, repeat int, opts transcript.Options) result {
+// production release-to-text. A non-nil preview is fed every block, as the
+// daemon feeds its live recognizer, and flushed at Stop before Finish
+// (inside the timed span), so the two recognizers' thread pools compete
+// as they do in the daemon.
+func stream(e engine, items []item, speed float64, repeat int, opts transcript.Options, preview *speech.Streaming) result {
 	vadModel := os.ExpandEnv("$HOME/.local/share/dictatr/models/silero_vad_v5.onnx")
 	var decoded, busyNs atomic.Int64
 	var inflight atomic.Int32
@@ -139,6 +143,9 @@ func stream(e engine, items []item, speed float64, repeat int, opts transcript.O
 		defer so.DeleteVoiceActivityDetector(vad)
 		s := transcript.New(dec, opts)
 		quiet, long := 0, false
+		if preview != nil {
+			preview.NewStream()
+		}
 		p := pace{time.Now(), speed}
 		for pos := 0; pos+1600 <= len(all); pos += 1600 {
 			p.wait(pos / 1600)
@@ -148,6 +155,9 @@ func stream(e engine, items []item, speed float64, repeat int, opts transcript.O
 			}
 			sp := vad.IsSpeech()
 			s.Append(blk, sp)
+			if preview != nil {
+				preview.Accept(blk)
+			}
 			settle()
 			if sp {
 				quiet, long = 0, false
@@ -166,6 +176,9 @@ func stream(e engine, items []item, speed float64, repeat int, opts transcript.O
 			settle()
 		}
 		t := time.Now()
+		if preview != nil {
+			preview.Finalize(1.0) // the daemon's turn.tail_s
+		}
 		toks, err := s.Finish()
 		if err != nil {
 			panic(err)

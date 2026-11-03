@@ -1,0 +1,4 @@
+# 2026-11-02T22:56:40-06:00 load 20.29 15.23 10.70
+# NORM=prod SPEED=0 asrlab -mode oracle -count 0 -blank 0 data/dictation-bench/utt/manifest.json
+oracle n=647 WER=5.19% (751/14465) rtf=0.055
+# done, load 6.71 9.52 9.36
