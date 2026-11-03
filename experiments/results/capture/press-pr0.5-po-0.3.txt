@@ -1,0 +1,24 @@
+# evaldaemon -manifest data/dictation-bench/utt/manifest.json -gap 15 -speed 1 -n 20 -pre-roll 0.5 -press-offset -0.3
+fleurs-0000.wav wer=  5.3% del=0 first=2/2 last=1/2 pasted=true latency=0.42s
+fleurs-0001.wav wer=  9.5% del=0 first=2/2 last=2/2 pasted=true latency=0.31s
+fleurs-0002.wav wer=  6.1% del=0 first=2/2 last=2/2 pasted=true latency=0.58s
+fleurs-0003.wav wer=  6.7% del=1 first=2/2 last=2/2 pasted=true latency=0.29s
+fleurs-0004.wav wer=  0.0% del=0 first=2/2 last=2/2 pasted=true latency=0.24s
+fleurs-0005.wav wer=  0.0% del=0 first=2/2 last=2/2 pasted=true latency=0.25s
+fleurs-0006.wav wer=  6.2% del=0 first=2/2 last=2/2 pasted=true latency=0.37s
+fleurs-0007.wav wer=  0.0% del=0 first=2/2 last=2/2 pasted=true latency=0.27s
+fleurs-0008.wav wer=  8.7% del=0 first=2/2 last=2/2 pasted=true latency=0.37s
+fleurs-0009.wav wer=  6.1% del=0 first=2/2 last=2/2 pasted=true latency=0.45s
+fleurs-0010.wav wer=  6.7% del=0 first=1/2 last=2/2 pasted=true latency=0.11s
+fleurs-0011.wav wer=  5.3% del=0 first=2/2 last=2/2 pasted=true latency=0.47s
+fleurs-0012.wav wer=  3.4% del=0 first=2/2 last=2/2 pasted=true latency=0.08s
+fleurs-0013.wav wer=  9.1% del=0 first=2/2 last=2/2 pasted=true latency=0.01s
+fleurs-0014.wav wer=  0.0% del=0 first=2/2 last=2/2 pasted=true latency=0.28s
+fleurs-0015.wav wer=  0.0% del=0 first=2/2 last=2/2 pasted=true latency=0.16s
+fleurs-0016.wav wer=  7.1% del=0 first=2/2 last=2/2 pasted=true latency=0.53s
+fleurs-0017.wav wer= 21.1% del=0 first=2/2 last=1/2 pasted=true latency=0.04s
+fleurs-0018.wav wer=  0.0% del=0 first=2/2 last=2/2 pasted=true latency=0.24s
+fleurs-0019.wav wer=  5.6% del=0 first=2/2 last=2/2 pasted=true latency=0.48s
+TOTAL threshold=0.50 pre_roll=0.50 release_tail=0.00 load=2.74 3.89 10.01..3.04 3.15 8.50 wall=3m20s
+EDGES press-offset=-0.30 release-offset=0.50
+SPEECH n=20 WER=5.47% (24/439) deleted=1 nothing-pasted=0 first2=97.5% (39/40) last2=95.0% (38/40) latency p50=0.29s p90=0.53s max=0.58s

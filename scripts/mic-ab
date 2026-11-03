@@ -1,0 +1,182 @@
+#!/usr/bin/env bash
+# mic-ab: record the same speech from two PipeWire sources at once and
+# compare how well dictatr's recognizer transcribes each.
+set -euo pipefail
+
+usage() {
+	cat <<'EOF'
+Usage: scripts/mic-ab [options] --ref FILE
+       scripts/mic-ab --list
+
+Records what you read aloud from two PipeWire sources at the same time,
+then transcribes both recordings with dictatr's final recognizer (asrlab,
+the production transcript stream with level normalization) and scores
+each against the text you read. The default pair is the default source,
+usually processed (noise suppression, gain control), against the raw ALSA
+microphone, to see whether the processing helps or hurts recognition.
+
+Each run adds one take to --out; the scores cover every take recorded
+there, so repeat the run with new text to build up a comparison.
+
+Options:
+  --ref FILE        text you will read (printed before recording); "-" reads stdin
+  --a SOURCE        first source (default: the PipeWire default source)
+  --b SOURCE        second source (default: the first alsa_input.* source)
+  --seconds N       record N seconds (default: until you press Enter)
+  --out DIR         where takes and scores are kept (default: ~/.cache/dictatr-mic-ab;
+                    never inside the repository)
+  --mode MODE       stream (default, as dictatr decodes) or oracle (one pass)
+  --no-score        only record
+  --list            list the capture sources and exit
+  -h, --help        this help
+
+Needs pw-record, pactl, python3 and Go (asrlab is built on first use into
+/tmp/asrlab-mic-ab), and dictatr's installed models in
+~/.local/share/dictatr/models.
+EOF
+}
+
+list_sources() {
+	local def
+	def=$(pactl get-default-source 2>/dev/null || true)
+	pactl list short sources | while IFS=$'\t' read -r id name _ spec state; do
+		case $name in *.monitor) continue ;; esac
+		local mark=""
+		[[ $name == "$def" ]] && mark+=" [default]"
+		[[ $name == alsa_input.* ]] && mark+=" [raw ALSA]"
+		printf '%-4s %-55s %-28s %s%s\n' "$id" "$name" "$spec" "$state" "$mark"
+	done
+}
+
+a="" b="" ref="" seconds="" mode=stream score=1
+out="${XDG_CACHE_HOME:-$HOME/.cache}/dictatr-mic-ab"
+while [[ $# -gt 0 ]]; do
+	case $1 in
+	-h | --help) usage; exit 0 ;;
+	--list) list_sources; exit 0 ;;
+	--a) a=$2; shift ;;
+	--b) b=$2; shift ;;
+	--ref) ref=$2; shift ;;
+	--seconds) seconds=$2; shift ;;
+	--out) out=$2; shift ;;
+	--mode) mode=$2; shift ;;
+	--no-score) score=0 ;;
+	*) echo "mic-ab: unknown option $1 (see --help)" >&2; exit 2 ;;
+	esac
+	shift
+done
+
+for tool in pw-record pactl python3; do
+	command -v "$tool" >/dev/null || { echo "mic-ab: $tool not found" >&2; exit 1; }
+done
+case $mode in stream | oracle) ;; *) echo "mic-ab: --mode is stream or oracle" >&2; exit 2 ;; esac
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+if [[ $out == "$repo" || $out == "$repo"/* ]]; then
+	echo "mic-ab: --out must be outside the repository ($repo)" >&2
+	exit 2
+fi
+
+[[ -n $a ]] || a=$(pactl get-default-source)
+if [[ -z $b ]]; then
+	b=$(pactl list short sources | cut -f2 | grep '^alsa_input\.' | head -n1 || true)
+	[[ -n $b ]] || { echo "mic-ab: no alsa_input source; pass --b (see --list)" >&2; exit 1; }
+fi
+if [[ $a == "$b" ]]; then
+	echo "mic-ab: both sources are $a; pass --a/--b (see --list)" >&2
+	exit 2
+fi
+text=""
+if [[ $score == 1 ]]; then
+	[[ -n $ref ]] || { echo "mic-ab: --ref FILE is required to score (or --no-score)" >&2; exit 2; }
+	text=$(cat -- "$ref")
+	[[ -n ${text//[[:space:]]/} ]] || { echo "mic-ab: the reference text is empty" >&2; exit 2; }
+fi
+
+take=$(date +%Y%m%d-%H%M%S)
+wa="$out/$take-a.wav" wb="$out/$take-b.wav"
+echo "A: $a"
+echo "B: $b"
+if [[ -n $text ]]; then
+	printf '\nRead this aloud:\n\n%s\n\n' "$text"
+fi
+pids=()
+cleanup() { for p in "${pids[@]}"; do kill -INT "$p" 2>/dev/null || true; done; }
+trap cleanup EXIT
+pw-record --target "$a" --rate 16000 --channels 1 --format s16 "$wa" >/dev/null 2>"$out/$take-a.log" &
+pids+=($!)
+pw-record --target "$b" --rate 16000 --channels 1 --format s16 "$wb" >/dev/null 2>"$out/$take-b.log" &
+pids+=($!)
+sleep 0.3
+for p in "${pids[@]}"; do
+	kill -0 "$p" 2>/dev/null || { echo "mic-ab: pw-record failed to start" >&2; exit 1; }
+done
+if [[ -n $seconds ]]; then
+	echo "Recording for $seconds s..."
+	sleep "$seconds"
+else
+	read -r -p "Recording. Press Enter when done. "
+fi
+cleanup
+wait "${pids[@]}" 2>/dev/null || true
+trap - EXIT
+pids=()
+for f in "$wa" "$wb"; do
+	[[ -s $f ]] || { echo "mic-ab: nothing recorded to $f" >&2; exit 1; }
+done
+python3 - "$wa" "$wb" <<'EOF'
+import sys, wave, array, math
+for path, name in zip(sys.argv[1:], "AB"):
+    with wave.open(path) as w:
+        n, rate = w.getnframes(), w.getframerate()
+        s = array.array("h", w.readframes(n))
+    peak = max((abs(x) for x in s), default=0) / 32768
+    rms = math.sqrt(sum(x * x for x in s) / max(1, len(s))) / 32768
+    db = lambda v: 20 * math.log10(v) if v > 0 else float("-inf")
+    print(f"{name}: {n / rate:.1f} s, peak {db(peak):.1f} dBFS, RMS {db(rms):.1f} dBFS  {path}")
+EOF
+[[ $score == 1 ]] || exit 0
+
+# Each source's manifest lists every take kept in --out.
+python3 - "$out" "$take" "$text" "$a" "$b" <<'EOF'
+import json, os, sys
+out, take, text, a, b = sys.argv[1:]
+for side, source in (("a", a), ("b", b)):
+    path = os.path.join(out, f"manifest-{side}.json")
+    items = json.load(open(path)) if os.path.exists(path) else []
+    items.append({"wav": os.path.join(out, f"{take}-{side}.wav"), "reference": " ".join(text.split()), "source": source})
+    json.dump(items, open(path, "w"), indent=1)
+EOF
+
+asrlab=/tmp/asrlab-mic-ab
+(cd "$repo" && go build -o "$asrlab" ./experiments/asrlab)
+echo
+for side in a b; do
+	hyp="$out/hyp-$side.jsonl"
+	rm -f "$hyp"
+	if [[ $mode == stream ]]; then
+		NORM=prod SPEED=0 "$asrlab" -mode stream -count 0 -hyp "$hyp" "$out/manifest-$side.json" 0,0,0,0,0 >"$out/score-$side.txt"
+	else
+		NORM=prod "$asrlab" -mode oracle -count 0 -hyp "$hyp" "$out/manifest-$side.json" >"$out/score-$side.txt"
+	fi
+	src=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[-1]["source"])' "$out/manifest-$side.json")
+	echo "${side^^} ($src): $(grep -o 'n=[0-9]* WER=[^ ]* ([0-9/]*)' "$out/score-$side.txt")"
+	python3 -c 'import json,sys; print("   this take:", [json.loads(l) for l in open(sys.argv[1])][-1]["hyp"])' "$hyp"
+done
+# The paired comparison keys items by take, not by the side's file name.
+for side in a b; do
+	python3 -c '
+import json, re, sys
+for l in open(sys.argv[1]):
+    x = json.loads(l)
+    x["wav"] = re.sub(r"-[ab]\.wav$", "", x["wav"])
+    print(json.dumps(x))' "$out/hyp-$side.jsonl" >"$out/pair-$side.jsonl"
+done
+if [[ -f $repo/experiments/eval/wer_normalized.py ]] && command -v uv >/dev/null; then
+	echo
+	echo "Paired comparison over all takes (A = first source, B = second):"
+	uv run --script "$repo/experiments/eval/wer_normalized.py" "$out/pair-a.jsonl" "$out/pair-b.jsonl" || true
+fi
+echo
+echo "Takes and scores: $out"
