@@ -1,0 +1,43 @@
+| rule | set | fired (utts) | fixed | broken | plain errors before → after |
+|---|---|---|---|---|---|
+| N two M -> N to M | fleurs | 0 | 0 | 0 | 0 → 0 |
+| N two M -> N to M | dict | 0 | 0 | 0 | 0 → 0 |
+| N two M -> N to M | ami | 3 | 0 | 3 | 1 → 4 |
+| to ADJ -> too ADJ | fleurs | 0 | 0 | 0 | 0 → 0 |
+| to ADJ -> too ADJ | dict | 0 | 0 | 0 | 0 → 0 |
+| to ADJ -> too ADJ | ami | 0 | 0 | 0 | 0 → 0 |
+| COMPARATIVE then -> than | fleurs | 0 | 0 | 0 | 0 → 0 |
+| COMPARATIVE then -> than | dict | 0 | 0 | 0 | 0 → 0 |
+| COMPARATIVE then -> than | ami | 1 | 0 | 1 | 1 → 2 |
+| its a/not/been -> it's | fleurs | 2 | 0 | 2 | 3 → 5 |
+| its a/not/been -> it's | dict | 0 | 0 | 0 | 0 → 0 |
+| its a/not/been -> it's | ami | 0 | 0 | 0 | 0 → 0 |
+| it's own -> its own | fleurs | 0 | 0 | 0 | 0 → 0 |
+| it's own -> its own | dict | 0 | 0 | 0 | 0 → 0 |
+| it's own -> its own | ami | 0 | 0 | 0 | 0 → 0 |
+| MODAL of -> have | fleurs | 0 | 0 | 0 | 0 → 0 |
+| MODAL of -> have | dict | 0 | 0 | 0 | 0 → 0 |
+| MODAL of -> have | ami | 0 | 0 | 0 | 0 → 0 |
+| your welcome/right -> you're | fleurs | 0 | 0 | 0 | 0 → 0 |
+| your welcome/right -> you're | dict | 0 | 0 | 0 | 0 → 0 |
+| your welcome/right -> you're | ami | 0 | 0 | 0 | 0 → 0 |
+| their/they're is -> there is | fleurs | 0 | 0 | 0 | 0 → 0 |
+| their/they're is -> there is | dict | 0 | 0 | 0 | 0 → 0 |
+| their/they're is -> there is | ami | 0 | 0 | 0 | 0 → 0 |
+| there/they're own -> their own | fleurs | 0 | 0 | 0 | 0 → 0 |
+| there/they're own -> their own | dict | 0 | 0 | 0 | 0 → 0 |
+| there/they're own -> their own | ami | 0 | 0 | 0 | 0 → 0 |
+| PRONOUN no that/what -> know | fleurs | 0 | 0 | 0 | 0 → 0 |
+| PRONOUN no that/what -> know | dict | 0 | 0 | 0 | 0 → 0 |
+| PRONOUN no that/what -> know | ami | 0 | 0 | 0 | 0 → 0 |
+| all | fleurs | 2 | 0 | 2 | 3 → 5 |
+| all | dict | 0 | 0 | 0 | 0 → 0 |
+| all | ami | 4 | 0 | 4 | 2 → 6 |
+
+Every firing:
+- N two M -> N to M [ami, broken]: hyp “So I'll just separate the ratings by obliques and if we go one two three four, we know who's who.” → “So I'll just separate the ratings by obliques and if we go one to three four, we know who's who.”; ref “So I'll just separate the ratings by obliques, and if we go one, two, three, four, we know who's who.”
+- N two M -> N to M [ami, broken]: hyp “One two three four five buttons, if we erase this” → “One to three four five buttons, if we erase this”; ref “One, two, three, four, five buttons, if we erase this one.”
+- N two M -> N to M [ami, broken]: hyp “So we've got one two three.” → “So we've got one to three.”; ref “So we've got one, two, three.”
+- COMPARATIVE then -> than [ami, broken]: hyp “No, that will be even more then.” → “No, that will be even more than.”; ref “Nah, that will be even more then.”
+- its a/not/been -> it's [fleurs, broken]: hyp “Mossoceras was the apex predator of its time, so it feared nothing except other mosoceros.” → “Mossoceras was the apex predator of it's time, so it feared nothing except other mosoceros.”; ref “Mosasaurus was the apex predator of its time, so it feared nothing, except other mosasaurs.”
+- its a/not/been -> it's [fleurs, broken]: hyp “Mosasaurus was the apex predator of its time, so it feared nothing except other Moosaurus” → “Mosasaurus was the apex predator of it's time, so it feared nothing except other Moosaurus”; ref “Mosasaurus was the apex predator of its time, so it feared nothing, except other mosasaurs.”
