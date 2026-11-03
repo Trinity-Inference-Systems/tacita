@@ -103,8 +103,13 @@ type Daemon struct {
 	smode         string // this session's mode: dictation | meeting | collaborative
 	raw           bool   // started by "raw": no snippets, cleanup or polish
 	ptt           bool   // started by "ptt"; "ptt_stop" finishes it
+	tailing       bool   // a release was heard; capturing the release tail
+	tailLeft      int    // tail samples still to capture
 	recBuf        [][]float32
 	recordDone    bool
+	saveBuf       [][]float32 // whole dictation for the opt-in test set
+	saveN         int
+	saveOver      bool // past maxSaveAudio; this dictation is not saved
 	recorder      *meeting.Recorder
 	stream        *transcript.Stream // the session's incremental transcript
 	wakeSession   bool               // started by the wake phrase
@@ -290,7 +295,7 @@ func (d *Daemon) process(samples []float32) {
 	for _, p := range d.preroll {
 		total += len(p)
 	}
-	for total > int(0.6*audio.SampleRate) && len(d.preroll) > 0 {
+	for total > int(prerollRing(d.cfg())*audio.SampleRate) && len(d.preroll) > 0 {
 		total -= len(d.preroll[0])
 		d.preroll = d.preroll[1:]
 	}
@@ -320,7 +325,9 @@ func (d *Daemon) process(samples []float32) {
 			break
 		}
 	case Listening:
-		if d.smode != config.ModeDictation {
+		if d.tailing {
+			d.listenTail(samples)
+		} else if d.smode != config.ModeDictation {
 			d.listen(samples)
 		} else {
 			labels, err := e.KWS.Accept(samples)
@@ -525,7 +532,7 @@ func (d *Daemon) handle(c command) {
 			d.attachPrint(c.print)
 			c.print = nil
 		}
-		d.finishCapture(false)
+		d.release()
 	}
 	switch c.name {
 	case "push", "dictate", "meeting", "collaborative", "raw":

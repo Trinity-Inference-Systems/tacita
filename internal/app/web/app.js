@@ -35,6 +35,7 @@ const S = {
   models: null,
   devices: null,
   maps: {},
+  mapWarnings: {},
   history: null,
   recovery: null,
   meetings: null,
@@ -265,8 +266,9 @@ async function loadPage(page) {
     } else if (page === "meetings") {
       S.meetings = await api("GET", "/api/meetings");
     } else if (page === "dictation") {
-      const [v, s] = await Promise.all([api("GET", "/api/maps/vocabulary"), api("GET", "/api/maps/snippets")]);
-      S.maps = { vocabulary: v.entries || {}, snippets: s.entries || {} };
+      const [v, s, w] = await Promise.all([api("GET", "/api/maps/vocabulary"), api("GET", "/api/maps/snippets"), api("GET", "/api/maps/words")]);
+      S.maps = { vocabulary: v.entries || {}, snippets: s.entries || {}, words: w.entries || {} };
+      S.mapWarnings = { vocabulary: (v.error ? [v.error] : []).concat(v.warnings || []), snippets: s.error ? [s.error] : [], words: w.error ? [w.error] : [] };
     } else if (page === "overview" || page === "system") {
       if (!S.devices) S.devices = await api("GET", "/api/devices").catch(() => []);
     }
@@ -606,6 +608,11 @@ function linuxDesktopGroups() {
 function mapEditor(kind, keyLabel, valueLabel, placeholder) {
   const tbody = h("tbody");
   const emptyNote = h("span", { class: "muted" }, "None yet.");
+  const warnings = h("div", { class: "row-error" });
+  const warn = (list) => {
+    warnings.replaceChildren(...(list || []).map((w) => h("div", {}, w)));
+    warnings.hidden = !warnings.children.length;
+  };
   const sync = () => { emptyNote.hidden = tbody.children.length > 0; };
   const persist = async () => {
     const next = {};
@@ -616,6 +623,8 @@ function mapEditor(kind, keyLabel, valueLabel, placeholder) {
     try {
       const res = await api("PUT", "/api/maps/" + kind, next);
       S.maps[kind] = res.entries;
+      S.mapWarnings[kind] = res.warnings || [];
+      warn(S.mapWarnings[kind]);
       toast("Saved");
     } catch (e) {
       toast(e.message, "error");
@@ -632,10 +641,12 @@ function mapEditor(kind, keyLabel, valueLabel, placeholder) {
   };
   Object.entries(S.maps[kind] || {}).forEach(([k, v]) => addRow(k, v));
   sync();
+  warn(S.mapWarnings[kind]);
   return h("div", { class: "group" },
     h("table", { class: "table-edit" }, h("colgroup", {}, h("col", { class: "k" }), h("col"), h("col", { class: "x" })),
       h("thead", {}, h("tr", {}, h("th", {}, keyLabel), h("th", {}, valueLabel), h("th", {}))), tbody),
-    h("div", { class: "table-foot" }, button("Add", () => addRow("", "", true), { kind: "plain", small: true, icon: "plus" }), emptyNote));
+    h("div", { class: "table-foot" }, button("Add", () => addRow("", "", true), { kind: "plain", small: true, icon: "plus" }), emptyNote),
+    warnings);
 }
 
 function dictation() {
@@ -662,6 +673,12 @@ function dictation() {
         toggle(c.polish.deterministic, (v) => saveQuiet("polish", "deterministic", v))),
       row("Remove filler words", null, toggle(c.polish.filler, (v) => saveQuiet("polish", "filler", v), !c.polish.deterministic)),
       row("Spoken emoji", "Say “thumbs up emoji” or “heart emoji” to insert 👍 ❤️.", toggle(c.polish.emoji, (v) => saveQuiet("polish", "emoji", v), !c.polish.deterministic)),
+      row("Write numbers as digits", "“twenty five” becomes 25 and “in nineteen eighty nine” becomes 1989. Single number words such as “seven” stay as words.",
+        toggle(c.polish.numbers, (v) => saveQuiet("polish", "numbers", v), !c.polish.deterministic)),
+      row("Fix sound-alike words", "Replaces a word that sounds like one of your Words below with how you write it.",
+        toggle(c.polish.phonetic, (v) => saveQuiet("polish", "phonetic", v), !c.polish.deterministic)),
+      row("Spoken punctuation and commands", "Say “new line”, “new paragraph”, “comma” or “period” to insert them; say “literal comma” for the word.",
+        toggle(c.polish.commands, (v) => saveQuiet("polish", "commands", v), !c.polish.deterministic)),
     ]),
     h("section", { class: "section" }, h("h3", { class: "section-title" }, "Vocabulary"),
       mapEditor("vocabulary", "When I hear", "Write", ["kubernetees", "Kubernetes"]),
@@ -669,6 +686,14 @@ function dictation() {
     h("section", { class: "section" }, h("h3", { class: "section-title" }, "Snippets"),
       mapEditor("snippets", "Say", "Insert exactly", ["my address", "221B Baker Street, London"]),
       h("p", { class: "section-note" }, "Say a snippet keyword on its own (up to two extra words) to paste the exact text, unpolished.")),
+    h("section", { class: "section" }, h("h3", { class: "section-title" }, "Words"),
+      mapEditor("words", "Word", "Sounds like (optional)", ["Dictatr", "dictator"]),
+      h("p", { class: "section-note" }, "Names and terms you use. Dictatr fixes words that sound like these; add how it tends to mishear one if it keeps missing.")),
+    group("Testing", [
+      row("Save dictations for testing", "Keeps each dictation's audio and text to measure accuracy later. Audio stays on this computer.",
+        [toggle(c.dictation.save_audio, (v) => saveQuiet("dictation", "save_audio", v)),
+         button("Open folder", () => reveal("testset"), { kind: "plain", small: true, icon: "folder" })]),
+    ]),
     group("AI polish", [
       row("Polish with a language model", "Fixes grammar and punctuation in short dictations once an endpoint is set below.",
         toggle(c.polish.enabled, (v) => saveQuiet("polish", "enabled", v))),
@@ -924,7 +949,7 @@ function system() {
       row("Keep unpasted text for", null, select([[3600, "1 hour"], [86400, "24 hours"], [604800, "7 days"]].map(([v, l]) => [String(v), l]),
         String(Math.round(c.dictation.recovery_ttl)), (v) => saveQuiet("dictation", "recovery_ttl", Number(v)))),
     ]),
-    group("Data on this computer", ["config", "data", "logs"].map((k) => row({ config: "Settings file", data: "Data", logs: "Log" }[k],
+    group("Data on this computer", ["config", "data", "logs", "testset"].map((k) => row({ config: "Settings file", data: "Data", logs: "Log", testset: "Saved test dictations" }[k],
       h("span", { class: "path selectable" }, S.boot.paths[k]), button("Show", () => reveal(k), { kind: "plain", small: true })))),
     group("About", [
       row("Dictatr", "Version " + S.boot.version + " · " + (isMac() ? "macOS" : "Linux"), null),

@@ -2,6 +2,9 @@ package daemon
 
 import (
 	"fmt"
+	"log"
+	"sync"
+	"time"
 
 	"gitlab.com/integral-inference/dictatr/internal/config"
 	"gitlab.com/integral-inference/dictatr/internal/llm"
@@ -64,13 +67,20 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 		vad.Close()
 		return nil, err
 	}
-	stream, err := speech.NewStreaming(streamDir, cfg.ASR.Threads)
+	opts := speech.DefaultEngineOptions(cfg.ASR.Threads)
+	opts.Spinning = cfg.ASR.Spinning
+	// Without the memory pattern, a decode no longer keeps a second set of
+	// buffers planned for an earlier input length: 181 MB less peak RSS in
+	// the stream at no measured cost (experiments/results/speed).
+	opts.MemPattern = false
+	opts.BlankPenalty = float32(cfg.ASR.BlankPenalty)
+	stream, err := speech.NewStreamingWith(streamDir, opts)
 	if err != nil {
 		vad.Close()
 		kws.Close()
 		return nil, err
 	}
-	refiner := speech.NewRefiner(finalDir, cfg.ASR.Threads)
+	refiner := finalRefiner(cfg, speech.NewRefinerWith(finalDir, opts), log.Default())
 	proc := &meeting.Processor{Segmentation: seg, Embedding: emb, Threads: cfg.ASR.Threads,
 		Summarizer: &meeting.Summarizer{Client: &llm.Client{Endpoint: cfg.Meeting.SummaryEndpoint,
 			Model: cfg.Meeting.SummaryModel, APIKeyEnv: cfg.Meeting.SummaryAPIKeyEnv}}}
@@ -81,4 +91,93 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 		refiner.Close()
 		proc.Close()
 	}), nil
+}
+
+// vulkanTrimIdle hands the heap the Vulkan recognizer's decodes freed back
+// to the system after a second without a decode: it halves the memory held
+// between dictations, where trimming after every decode would make the
+// next decode fault its pages back in (experiments/results/vulkan).
+const vulkanTrimIdle = time.Second
+
+// closingRefiner is a Refiner the engines' release frees.
+type closingRefiner interface {
+	Refiner
+	Close()
+}
+
+// finalRefiner returns sherpa unless asr.engine asks for Vulkan and this
+// build and the GGUF file can provide it; then sherpa stays the fallback.
+func finalRefiner(cfg *config.Config, sherpa closingRefiner, logger Logger) closingRefiner {
+	if cfg.ASR.Engine != config.EngineVulkan {
+		return sherpa
+	}
+	gguf, err := cfg.Resolve(cfg.ASR.FinalGGUF)
+	if err == nil {
+		var v *speech.Vulkan
+		v, err = speech.NewVulkan(speech.VulkanConfig{Model: gguf, Threads: cfg.ASR.Threads,
+			TrimIdle: vulkanTrimIdle})
+		if err == nil {
+			return &fallbackRefiner{primary: v, backup: sherpa, log: logger}
+		}
+	}
+	logger.Printf("Vulkan final ASR unavailable, using sherpa-onnx: %v", err)
+	return sherpa
+}
+
+// fallbackRefiner decodes with primary until it fails once, then with
+// backup for good: a GPU that failed to load or decode is not retried
+// until the engines are rebuilt.
+type fallbackRefiner struct {
+	primary, backup closingRefiner
+	log             Logger
+	mu              sync.Mutex
+	failed          bool
+}
+
+func (f *fallbackRefiner) usable() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.failed
+}
+
+// fail switches to backup and frees primary's device memory.
+func (f *fallbackRefiner) fail(err error) {
+	f.mu.Lock()
+	first := !f.failed
+	f.failed = true
+	f.mu.Unlock()
+	if first {
+		f.log.Printf("Vulkan final ASR failed, using sherpa-onnx: %v", err)
+		f.primary.Close()
+	}
+}
+
+func (f *fallbackRefiner) Warm() error {
+	if f.usable() {
+		err := f.primary.Warm()
+		if err == nil {
+			if b, ok := f.primary.(interface{ Backend() string }); ok {
+				f.log.Printf("final ASR on %s (transcribe.cpp)", b.Backend())
+			}
+			return nil
+		}
+		f.fail(err)
+	}
+	return f.backup.Warm()
+}
+
+func (f *fallbackRefiner) Recognize(samples []float32) ([]speech.Token, error) {
+	if f.usable() {
+		toks, err := f.primary.Recognize(samples)
+		if err == nil {
+			return toks, nil
+		}
+		f.fail(err)
+	}
+	return f.backup.Recognize(samples)
+}
+
+func (f *fallbackRefiner) Close() {
+	f.primary.Close()
+	f.backup.Close()
 }

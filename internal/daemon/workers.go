@@ -13,6 +13,7 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/insert"
 	"gitlab.com/integral-inference/dictatr/internal/llm"
 	"gitlab.com/integral-inference/dictatr/internal/meeting"
+	"gitlab.com/integral-inference/dictatr/internal/phonetic"
 	"gitlab.com/integral-inference/dictatr/internal/text"
 	"gitlab.com/integral-inference/dictatr/internal/transcript"
 )
@@ -52,8 +53,9 @@ type pasteItem struct {
 
 // finishDictation completes the session's transcript, cleans and polishes
 // it once (a raw dictation only drops its wake and end phrases), saves the
-// commit for recovery and queues a single paste.
-func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bool, samples []float32,
+// commit for recovery and queues a single paste. saved is the whole
+// dictation's audio when the user opted into the test set, else nil.
+func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bool, samples, saved []float32,
 	mode string, submit bool) {
 	toks, err := stream.Finish()
 	if errors.Is(err, transcript.ErrCancelled) {
@@ -66,6 +68,7 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bo
 	}
 	alternate := strings.TrimSpace(strings.Join(d.alternates, " "))
 	d.mu.Unlock()
+	live, final := alternate, ""
 	// The live text stands in only when the final decode failed: when it
 	// heard no words, the live recognizer's text is a laugh or a cough
 	// rendered as filler ("嘿嘿").
@@ -75,6 +78,9 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bo
 		joined, alternate = alternate, ""
 	} else if joined = strings.TrimSpace(d.stripPhrases(transcript.Text(toks), wake, true, submit)); joined != "" {
 		d.log.Printf("    final:    %q", joined)
+	}
+	if err == nil {
+		final = joined
 	}
 	result := joined
 	if mode != rawMode {
@@ -104,23 +110,23 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bo
 		d.pastes.put(&pasteItem{text: result, ev: ev, submit: sub, recoverID: id, samples: samples,
 			mode: mode, token: token})
 		d.mu.Unlock()
+		d.saveTestSample(saved, mode, final, live, result)
 		return
 	}
 	d.mu.Unlock()
+	d.saveTestSample(saved, mode, final, live, "")
 	ev.label = "Didn't understand"
 	d.opts.Overlay.Result(Result{Text: "Didn't catch that", Style: "error", AutoClose: 2})
 	d.finishUI(token)
 	d.printOutcome(ev)
 }
 
-// refine applies snippets, or vocabulary/filler/emoji cleanup and the
-// optional polish.
+// refine applies snippets, or custom words, phonetic known words,
+// filler/number/emoji/command cleanup and the optional polish.
 func (d *Daemon) refine(token int64, joined, alternate string) string {
 	cfg := d.cfg()
-	words, err := text.LoadMap(cfg.VocabularyPath())
-	if err != nil {
-		d.log.Printf("vocabulary unavailable (%v)", err)
-	}
+	known := d.knownWords(cfg)
+	words := known.Vocabulary
 	snippets, err := text.LoadMap(cfg.SnippetsPath())
 	if err != nil {
 		d.log.Printf("snippets unavailable (%v)", err)
@@ -130,22 +136,81 @@ func (d *Daemon) refine(token int64, joined, alternate string) string {
 	}
 	result := joined
 	if result != "" && cfg.Polish.Deterministic {
-		opts := text.Options{Words: words, Filler: cfg.Polish.Filler, Emoji: cfg.Polish.Emoji}
-		result = text.Cleanup(result, opts)
+		opts := text.Options{Words: words, Filler: cfg.Polish.Filler, Emoji: cfg.Polish.Emoji,
+			Numbers: cfg.Polish.Numbers, Commands: cfg.Polish.Commands}
+		if cfg.Polish.Phonetic {
+			opts.Phonetic = known.Matcher()
+		}
 		alternate = text.Cleanup(alternate, opts)
+		opts.OnFix = func(f phonetic.Fix) {
+			d.log.Printf("    phonetic: %q -> %q (distance %.2f)", f.From, f.To, f.Distance)
+		}
+		result = text.Cleanup(result, opts)
 	}
 	if strings.EqualFold(result, alternate) {
 		alternate = ""
 	}
 	if result != "" {
-		result = d.polishText(token, result, alternate, words)
+		result = d.polishText(token, result, alternate, preferredSpellings(words, known.Terms()))
 	}
 	return result
+}
+
+// knownWordsCache holds the Words list and custom words between dictations;
+// it re-reads them only when either file changes.
+var knownWordsCache text.KnownCache
+
+// warmKnownWords loads the known words and builds their phonetic matcher
+// ahead of the first refine, which would otherwise pay for reading CMUdict
+// and running G2P on every new word. Safe to call from any goroutine.
+func (d *Daemon) warmKnownWords() {
+	cfg := d.cfg()
+	known := d.knownWords(cfg)
+	if cfg.Polish.Deterministic && cfg.Polish.Phonetic {
+		known.Matcher()
+	}
+}
+
+// knownWords returns the current known words, logging load errors and
+// ineffective custom words once per change of the files.
+func (d *Daemon) knownWords(cfg *config.Config) *text.Known {
+	known, reloaded := knownWordsCache.Load(cfg.WordsPath(), cfg.VocabularyPath())
+	if reloaded {
+		if known.VocabularyErr != nil {
+			d.log.Printf("vocabulary unavailable (%v)", known.VocabularyErr)
+		}
+		if known.WordsErr != nil {
+			d.log.Printf("words unavailable (%v)", known.WordsErr)
+		}
+		for _, p := range known.Problems {
+			d.log.Printf("vocabulary: %s", p)
+		}
+	}
+	return known
+}
+
+// preferredSpellings adds each known term that custom words do not already
+// produce as an identity entry, so the polish keeps it as spelled.
+func preferredSpellings(vocabulary map[string]string, terms []string) map[string]string {
+	out := make(map[string]string, len(vocabulary)+len(terms))
+	values := make(map[string]bool, len(vocabulary))
+	for k, v := range vocabulary {
+		out[k] = v
+		values[v] = true
+	}
+	for _, t := range terms {
+		if !values[t] {
+			out[t] = t
+		}
+	}
+	return out
 }
 
 // polishText runs the optional LLM copy-edit on short sessions only; a
 // 600-token completion cannot cover an hour-long transcript. The streaming
 // hypothesis gives the model independent evidence for contextual homophones.
+// vocabulary maps misheard forms (or a known word itself) to preferred
+// spellings; a polish that loses one of them is discarded.
 func (d *Daemon) polishText(token int64, primary, alternate string, vocabulary map[string]string) string {
 	cfg := d.cfg()
 	if !cfg.Polish.Enabled || cfg.LLM.Endpoint == "" || len(primary) < 8 || len(primary) > 6000 {
@@ -166,7 +231,15 @@ func (d *Daemon) polishText(token int64, primary, alternate string, vocabulary m
 	if stale {
 		return primary
 	}
-	return text.PolishGuard(primary, out)
+	terms := make([]string, 0, len(vocabulary))
+	for _, t := range vocabulary {
+		terms = append(terms, t)
+	}
+	polished, ok := text.PolishKeeps(strings.TrimSpace(primary), text.PolishGuard(primary, out), terms)
+	if !ok {
+		d.log.Printf("    polish dropped a preferred spelling or line break; kept the cleaned text")
+	}
+	return polished
 }
 
 func (d *Daemon) cancelledFunc(token int64) func() bool {

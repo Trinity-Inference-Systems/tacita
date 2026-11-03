@@ -270,7 +270,8 @@ func (a *App) apiBootstrap(w http.ResponseWriter, r *http.Request) {
 		"paths": map[string]string{
 			"config": paths.ConfigFile(), "data": paths.DataDir(), "logs": paths.LogFile(),
 			"models": paths.ModelsDir(), "meetings": paths.MeetingsDir(), "history": cfg.HistoryPath(),
-			"vocabulary": cfg.VocabularyPath(), "snippets": cfg.SnippetsPath(),
+			"vocabulary": cfg.VocabularyPath(), "snippets": cfg.SnippetsPath(), "words": cfg.WordsPath(),
+			"testset": cfg.TestsetPath(),
 		},
 		"scenarios": scenarioNames(),
 	})
@@ -566,6 +567,8 @@ func (a *App) mapPath(kind string) (string, error) {
 		return a.cfg().VocabularyPath(), nil
 	case "snippets":
 		return a.cfg().SnippetsPath(), nil
+	case "words":
+		return a.cfg().WordsPath(), nil
 	}
 	return "", errors.New("unknown list")
 }
@@ -581,7 +584,7 @@ func (a *App) apiGetMap(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"entries": map[string]string{}, "error": err.Error()})
 		return
 	}
-	writeJSON(w, 200, map[string]any{"entries": m})
+	writeJSON(w, 200, mapResponse(r.PathValue("kind"), m))
 }
 
 func (a *App) apiPutMap(w http.ResponseWriter, r *http.Request) {
@@ -615,7 +618,17 @@ func (a *App) apiPutMap(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	writeJSON(w, 200, map[string]any{"entries": clean})
+	writeJSON(w, 200, mapResponse(r.PathValue("kind"), clean))
+}
+
+// mapResponse carries a list's entries and, for custom words, the entries
+// that can never apply.
+func mapResponse(kind string, m map[string]string) map[string]any {
+	out := map[string]any{"entries": m}
+	if kind == "vocabulary" {
+		out["warnings"] = nonNil(text.CheckVocabulary(m))
+	}
+	return out
 }
 
 func (a *App) apiRequestPermission(w http.ResponseWriter, r *http.Request) {
@@ -768,6 +781,7 @@ func (a *App) apiReveal(w http.ResponseWriter, r *http.Request) {
 	target := map[string]string{
 		"config": paths.ConfigFile(), "data": paths.DataDir(), "logs": paths.LogFile(),
 		"models": paths.ModelsDir(), "meetings": paths.MeetingsDir(), "history": cfg.HistoryPath(),
+		"testset":  cfg.TestsetPath(),
 		"keyboard": "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
 	}[req.Target]
 	var err error
@@ -779,6 +793,10 @@ func (a *App) apiReveal(w http.ResponseWriter, r *http.Request) {
 	case req.Target == "meetings" || req.Target == "models" || req.Target == "data":
 		_ = os.MkdirAll(target, 0o700)
 		err = platform.OpenPath(target)
+	case req.Target == "testset":
+		if err = paths.PrivateDir(target); err == nil {
+			err = platform.OpenPath(target)
+		}
 	case !exists(target):
 		err = fmt.Errorf("%s does not exist yet", target)
 	default:

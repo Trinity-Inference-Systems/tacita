@@ -75,11 +75,12 @@ func (d *Daemon) wake(keyword, mode string) {
 	// speech that began with the press is not clipped. Either way the
 	// stream opens at the first confirmed speech.
 	d.turn.Open()
+	d.tailing = false
 	if keyword == "" {
 		for _, p := range d.preroll {
 			d.turn.Add(p)
 		}
-		d.turn.RetainLast(0.4)
+		d.turn.RetainLast(d.cfg().Audio.PreRoll)
 	}
 	d.startTranscript(token, mode, keyword == "WAKE")
 	d.streamOpen = false
@@ -89,6 +90,11 @@ func (d *Daemon) wake(keyword, mode string) {
 	d.noiseFloor = roomFloor(d.preroll)
 	if d.opts.RecordPath != "" && !d.recordDone && d.recBuf == nil {
 		d.recBuf = append([][]float32{}, d.preroll...)
+	}
+	if keyword == "" {
+		d.armSaveAudio(d.preroll)
+	} else {
+		d.armSaveAudio(nil)
 	}
 	d.setState(Listening)
 }
@@ -128,6 +134,8 @@ func (d *Daemon) startTranscript(token int64, mode string, wake bool) {
 	var opts transcript.Options
 	if mode == config.ModeDictation {
 		opts.OnUpdate = func(toks []transcript.Token) { d.saveDraft(token, transcript.Text(toks), wake) }
+		// Building the phonetic matcher after a words change overlaps speech.
+		go d.warmKnownWords()
 	}
 	if d.stream != nil {
 		d.stream.Cancel() // a session that ended without handing its transcript on
@@ -184,6 +192,7 @@ func (d *Daemon) listen(samples []float32) {
 	if d.recBuf != nil {
 		d.recBuf = append(d.recBuf, samples)
 	}
+	d.keepSaveAudio(samples)
 	speech := e.VAD.IsSpeech()
 	if d.stream != nil {
 		d.stream.Append(samples, speech)
@@ -211,7 +220,7 @@ func (d *Daemon) listen(samples []float32) {
 	}
 	d.turn.Add(samples)
 	if !d.streamOpen && !speech {
-		d.turn.RetainLast(0.6)
+		d.turn.RetainLast(prerollRing(cfg))
 	}
 	partial := ""
 	if !d.streamOpen {
@@ -358,11 +367,41 @@ func (d *Daemon) afterTurn(closeSession bool, turnAudio []float32, submit bool) 
 
 // finishCapture stops the active session (Stop / spoken end phrase).
 func (d *Daemon) finishCapture(submit bool) {
+	d.tailing = false
 	if d.smode != config.ModeDictation {
 		d.finishSession(nil, false)
 		return
 	}
 	d.commitTurn(true, submit)
+}
+
+// prerollRing is how much audio is kept from before a start (and, during a
+// session, before speech is confirmed): at least the configured pre-roll.
+func prerollRing(cfg *config.Config) float64 {
+	return math.Max(0.6, cfg.Audio.PreRoll)
+}
+
+// release finishes the session for a key or click (Stop, push-to-talk
+// release). A dictation first keeps capturing audio.release_tail seconds,
+// counted from the start of the block in which the release arrived: that
+// block, already captured, holds the audio up to the release, so tails up
+// to one block (0.1 s) add no latency. A second release ends the tail.
+func (d *Daemon) release() {
+	tail := int(d.cfg().Audio.ReleaseTail * audio.SampleRate)
+	if d.smode != config.ModeDictation || tail <= 0 || d.tailing {
+		d.finishCapture(false)
+		return
+	}
+	d.tailing, d.tailLeft = true, tail
+}
+
+// listenTail consumes one block of the release tail, then finishes.
+func (d *Daemon) listenTail(samples []float32) {
+	d.listen(samples)
+	d.tailLeft -= len(samples)
+	if d.tailing && d.tailLeft <= 0 && d.getState() == Listening {
+		d.finishCapture(false)
+	}
 }
 
 func (d *Daemon) finishSession(turnAudio []float32, submit bool) {
@@ -389,7 +428,8 @@ func (d *Daemon) finishSession(turnAudio []float32, submit bool) {
 		mode = rawMode
 	}
 	d.stream = nil
-	d.submit(func() { d.finishDictation(token, stream, wake, turnAudio, mode, submit) })
+	saved := d.takeSaveAudio()
+	d.submit(func() { d.finishDictation(token, stream, wake, turnAudio, saved, mode, submit) })
 }
 
 func (d *Daemon) finishMeetingSession() {
@@ -436,6 +476,8 @@ func (d *Daemon) finishMeetingSession() {
 
 // cancelCapture discards the active session without saving cancelled speech.
 func (d *Daemon) cancelCapture() {
+	d.saveBuf, d.saveN, d.saveOver = nil, 0, false
+	d.tailing = false
 	if rec := d.recorder; rec != nil {
 		d.recorder = nil
 		if err := rec.Discard(); err != nil {

@@ -15,9 +15,11 @@ Speech recognition runs on your machine with [sherpa-onnx](https://github.com/k2
 - **Meeting notes.** Record a conversation and get a Markdown transcript with timestamps and labelled speakers. A language model of your choice can add a summary.
 - **Collaborative drafts.** Several people can talk around one microphone. Dictatr pastes an editable draft labelled by speaker.
 - **Cleanup.**
-  - Your own vocabulary.
+  - Your own vocabulary, plus a list of names and terms that Dictatr matches by sound, so a word it mishears still comes out spelled your way.
   - Removal of filler words.
   - Spoken emoji, for example "thumbs up emoji".
+  - Numbers in digits: "twenty five" becomes 25.
+  - Optional spoken punctuation and layout: "comma", "question mark", "new line", "new paragraph".
   - Snippets that turn a keyword into fixed text.
 - **Optional AI polish.** Point Dictatr at [Ollama](https://ollama.com) or any OpenAI-compatible server to fix grammar and contextual recognition errors. It compares the final transcript with the live recognizer's independent hypothesis and your preferred vocabulary. It is off until you set an endpoint.
 - **Nothing is lost.** If text can't be pasted, Dictatr copies it and keeps it for 24 hours. Press **⌃⌥V** (Ctrl+Alt+V) to paste your last dictation again.
@@ -225,6 +227,8 @@ Dictatr runs on Wayland desktops: GNOME 45 or later, KDE Plasma, Hyprland (inclu
 
 Apps can't see the fn key on Linux. To dictate, press the shortcut once to start and again to finish, hold it where your desktop reports key releases (GNOME 48 or later, KDE Plasma, Hyprland global binds, or `ptt`/`ptt-stop` binds), or click the microphone on the pill.
 
+**Optional: final transcripts on the GPU.** From a source checkout, `scripts/install --vulkan` (it combines with `--desktop`) also builds [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) v0.4.1 with Vulkan and a Dictatr that can use it; the build needs git, cmake, a C++ compiler, glslc and the Vulkan headers (`sudo apt install git cmake g++ glslc libvulkan-dev`). Then run `dictatr models install --vulkan`, set `engine = "vulkan"` under `[asr]` in `config.toml` and restart Dictatr. It runs the same Parakeet Unified model, exported to GGUF at 8 bits, on the GPU. On a Radeon 780M, 24 read dictations came out as accurately as on the CPU (4.14% against 4.32% word error rate, a tie), and the time from stop to paste fell from 0.30 s to 0.08 s at the median and from 0.55 s to 0.19 s at the 90th percentile. If the GPU model fails to load or decode, Dictatr logs it and goes back to the CPU recognizer. This build needs the Vulkan loader (`libvulkan.so.1`) to start.
+
 ## Using Dictatr
 
 | To | Do this |
@@ -245,6 +249,20 @@ While you speak, the pill shows a waveform of your voice and your last few words
 If you already use Ctrl+Alt+V (⌃⌥V) for something else in Dictatr, Paste last stays unset until you choose a shortcut for it. Esc only cancels while a dictation is recording or transcribing; the rest of the time, and during meetings, Esc reaches your apps as usual. You can turn this off in Settings › Shortcuts.
 
 By default Dictatr listens for the wake phrase, so the microphone stays open while it is idle and macOS shows its orange microphone indicator. A small keyword model processes that audio in memory. Nothing is recorded or saved until a session starts. If you'd rather not keep the microphone open, turn off Settings › Shortcuts › **Listen for the wake phrase**.
+
+### Vocabulary, words, numbers and spoken commands
+
+Settings › Dictation has three lists:
+
+- **Vocabulary** fixes a mishearing you know about. When Dictatr hears "kubernetees", it writes "Kubernetes". Matching is whole-word and ignores case. The longest entry wins, and a replacement is final, so a shorter entry never rewrites part of a longer one. Settings points out entries that can never apply, such as two that differ only in case.
+- **Words** lists the names and terms you use. Dictatr compares what it heard with each of them by sound, using CMUdict pronunciations and a letter-to-sound model for words CMUdict lacks, and writes your spelling when one to three heard words sound close enough. On its own it only replaces words that aren't ordinary English words, and never across a sentence break. If Dictatr writes a real word instead of yours, such as "dictator" for "Dictatr", put that word under **Sounds like**. A hint can also be ARPAbet phonemes in brackets, such as `[AO1 R TH AE2 NG K]`, so entries from a text-to-speech pronunciation dictionary can be pasted in; separate several hints with commas. Every spelling in Vocabulary counts as one of your words too.
+- **Snippets** turn a keyword said on its own into fixed text.
+
+**Numbers** said as several words are written in digits: "twenty five" becomes 25, "one hundred and twenty" 120, and a year after "in", "since", "by" or "of" ("in nineteen eighty nine") 1989. Single number words such as "seven ships" stay words. Turn it off with Settings › Dictation › **Write numbers as digits**.
+
+**Spoken punctuation and commands** are off by default. With them on, say "comma", "period" or "full stop", "question mark", "exclamation mark", "colon", "semicolon", "open quote", "close quote", "open paren", "close paren", "new line" or "new paragraph". Say "literal" first to get the word itself ("literal comma"). They are off by default because the words then always become punctuation: "the trial period ended" turns into "the trial. Ended".
+
+With AI polish on, Dictatr checks the polished text: if it lost a spelling from Vocabulary or Words, or a line break you dictated, Dictatr pastes the cleaned text without the polish.
 
 ### Meeting notes and collaborative drafts
 
@@ -293,14 +311,25 @@ Settings opens in its own window on macOS and in your browser on Windows and Lin
 | --- | --- |
 | Overview | Setup checklist and microphone test |
 | Shortcuts | Keys, wake and end phrases, default recording mode |
-| Dictation | What happens when you finish, vocabulary, snippets, AI polish |
+| Dictation | What happens when you finish, vocabulary, words, snippets, spoken commands, AI polish, saving dictations for testing |
 | Meetings | Summary endpoint and your notes |
 | Appearance | Pill position, theme and waveform color |
 | Models | Model status and downloads |
 | History | Recent dictations and text that didn't paste |
 | System | Start at login, files and data |
 
-Settings are saved to `~/.config/dictatr/config.toml` (`%APPDATA%\dictatr\config.toml` on Windows). Comments and unknown keys are preserved, so you can also edit the file by hand. Custom words and snippets are stored next to it in `vocabulary.json` and `snippets.json`.
+Settings are saved to `~/.config/dictatr/config.toml` (`%APPDATA%\dictatr\config.toml` on Windows). Comments and unknown keys are preserved, so you can also edit the file by hand. Custom words, your Words list and snippets are stored next to it in `vocabulary.json`, `words.json` and `snippets.json`.
+
+A few settings exist only in the file:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `asr.threads` | `4` | CPU threads per recognizer. On an 8-core Ryzen 7 8845H, 8 threads brought the 90th-percentile time from stop to text from 0.58 s to 0.48 s for 30% more CPU. |
+| `asr.spinning` | `false` | Lets ONNX Runtime's threads spin while they wait. On the same machine it used 2.3 times the CPU during dictation to save 34 ms at the 90th percentile. |
+| `asr.blank_penalty` | `0` | Biases the final recognizer against skipping audio: fewer dropped words, more inserted ones. 0.25 was neutral on dictation; 0.5 and above dropped more words. |
+| `asr.engine` | `"sherpa"` | `"vulkan"` runs the final recognizer on the GPU in builds made with `scripts/install --vulkan` (see [Install on Linux](#install-on-linux)). |
+| `audio.pre_roll` | `0.4` | Seconds of audio kept from before a key or click start. |
+| `audio.release_tail` | `0.1` | Seconds of audio kept after you release the key or stop; 0.1 s keeps the end of your last word without waiting longer. |
 
 ## Command line
 
@@ -308,7 +337,7 @@ Settings are saved to `~/.config/dictatr/config.toml` (`%APPDATA%\dictatr\config
 dictatr start | stop | status        start, quit or inspect the background app
 dictatr settings                     open Settings
 dictatr recover                      copy the latest text that couldn't be pasted
-dictatr models install|verify [--meeting]
+dictatr models install|verify [--meeting] [--vulkan]
 dictatr ctl [--print] start|stop|push|dictate|raw|meeting|collaborative|ptt|ptt-stop|cancel|toggle|paste-last|reload
 dictatr shortcuts apply|remove       register GNOME shortcuts (Linux, GNOME 47 or older)
 dictatr run [--dry-run] [--input file.wav] [--no-ui]
@@ -333,6 +362,7 @@ Everything stays on your computer.
 
 - **Audio** is processed in memory. A meeting recording is deleted once its transcript is saved.
 - **History** of your dictations is kept until you delete it. You can switch it off in Settings › History.
+- **Saved test dictations** are off by default. With Settings › Dictation › **Save dictations for testing** on, each dictation's audio and its recognized, live and pasted text are kept in `testset/` in the data folder until you delete them; dictations longer than 5 minutes and cancelled ones are not saved. Write down what you actually said and `experiments/eval/personal_set.py` turns them into a test set for your own voice and words.
 - **Text that couldn't be pasted** is kept for 24 hours in private files.
 - **Network use.** The only outgoing connections are the model downloads and any language-model endpoint you configure.
 
@@ -371,7 +401,7 @@ A build signed with a Developer ID keeps its permissions across updates.
 
 **On Windows the notification-area icon is missing.** It is probably in the overflow behind **^** in the taskbar. Drag it onto the taskbar to keep it visible.
 
-**On Linux the shortcuts don't do anything.** Settings › Shortcuts shows how your desktop gets them. On GNOME 48 or later and KDE Plasma, check the keys under Dictatr in the desktop's own keyboard settings. On Hyprland, add the `global` binds that page shows. On older GNOME, apply them with `dictatr shortcuts apply`, then look in GNOME Settings › Keyboard › Custom Shortcuts for an entry that conflicts with a system shortcut.
+**On Linux the shortcuts don't do anything.** Settings › Shortcuts shows how your desktop gets them. On GNOME 48 or later and KDE Plasma, the desktop asks you to confirm Dictatr's shortcuts when it first starts: click **Add** (if you cancel, it asks again at the next start), then check the keys under Dictatr in the desktop's own keyboard settings. On Hyprland, add the `global` binds that page shows. On older GNOME, apply them with `dictatr shortcuts apply`, then look in GNOME Settings › Keyboard › Custom Shortcuts for an entry that conflicts with a system shortcut.
 
 **On Linux the pill doesn't appear.** Wayland doesn't let apps place an always-on-top overlay, so the pill is an X11 window and needs XWayland. GNOME and KDE include it as standard; on Hyprland, Sway and niri, make sure XWayland is enabled (niri needs `xwayland-satellite`).
 
@@ -448,7 +478,7 @@ Dictatr is a single Go program with small native hosts.
    - If the final transcript has no words (a laugh, a cough), nothing is pasted and you see "Didn't catch that". The live recognizer's text is pasted only if the final recognizer fails.
    - When AI polish is configured, the language model compares both hypotheses in context to resolve likely recognition errors without adding content.
    - For meetings, pyannote segmentation and NeMo TitaNet tell the speakers apart after you stop, and each word of the transcript made while recording takes the speaker heard when it was spoken.
-3. **Pasting.** The primary text is cleaned up, optionally polished with the alternate hypothesis and preferred vocabulary, and pasted through the clipboard with a synthetic ⌘V or Ctrl+V (Ctrl+Shift+V in Linux terminals). Your previous clipboard is restored afterwards. On Linux the shortcut is sent with wtype on wlroots compositors, the XDG RemoteDesktop portal on GNOME and KDE, or ydotool.
+3. **Pasting.** The primary text is cleaned up (vocabulary, words matched by sound, fillers, spacing, emoji and, if turned on, spoken commands), optionally polished with the alternate hypothesis and preferred spellings, and pasted through the clipboard with a synthetic ⌘V or Ctrl+V (Ctrl+Shift+V in Linux terminals). Your previous clipboard is restored afterwards. On Linux the shortcut is sent with wtype on wlroots compositors, the XDG RemoteDesktop portal on GNOME and KDE, or ydotool.
 4. **Overlay.** The pill is drawn in Go (`internal/overlay`) as a display list. The macOS (CoreGraphics) and Linux (cairo/Pango) hosts replay it; on Windows, a pure-Go renderer (`internal/raster`) draws it into a layered window. Every state can be rendered to PNG without opening a window.
 
 Go dependencies:
