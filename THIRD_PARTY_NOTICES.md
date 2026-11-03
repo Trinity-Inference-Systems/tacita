@@ -16,6 +16,7 @@ The source checkout contains **no model weights**. `dictatr models install` down
 | [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys), [x/image](https://pkg.go.dev/golang.org/x/image), [x/text](https://pkg.go.dev/golang.org/x/text) (Windows) | BSD-3-Clause | Linked into the Windows binary; x/image draws its overlay. |
 | GTK 3, cairo, Pango (Linux) | LGPL-2.1+ / LGPL-2.1 or MPL-1.1 | Dynamically linked from the system; not shipped. |
 | Segoe UI (Windows) | Microsoft, part of Windows | Read from `%WINDIR%\Fonts` at run time; not shipped. |
+| [CMUdict](https://github.com/cmusphinx/cmudict) (the Carnegie Mellon Pronouncing Dictionary) as packaged in PyPI [`cmudict`](https://pypi.org/project/cmudict/) 1.0.32 (`cmudict.dict`, SHA-256 `81917843…891c3d22`) | BSD-2-Clause-style, © 1993-2015 Carnegie Mellon University (text below) | Gzipped and embedded in the binary for phonetic known-word matching (`internal/phonetic/data/`, with the license file), together with a graphone G2P table trained from it by `experiments/phonetic/train_g2p.py`. |
 | App icon | Generated for this project with OpenAI `gpt-image-2` (Codex image generation); source SHA-256 `017d5029…842bbd` | `packaging/macos/Dictatr.icns`, `packaging/linux/dictatr.png`, `packaging/windows/dictatr.ico`. |
 
 ### ONNX Runtime license
@@ -42,6 +43,44 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+### CMUdict license
+
+```
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+   The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the
+   distribution.
+
+This work was supported in part by funding from the Defense Advanced
+Research Projects Agency, the Office of Naval Research and the National
+Science Foundation of the United States of America, and by member
+companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+the contributions of many volunteers to the expansion and improvement of
+this dictionary.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ## Downloaded models (never bundled)
