@@ -1,0 +1,180 @@
+== oracle-ami-fp32
+experiments/results/quant/oracle-ami-fp32.jsonl.gz  (1000 items)
+  plain     10.25%  words 7213  sub/del/ins 345/316/78
+  whisper    9.09%  words 7180  sub/del/ins 258/292/103
+  pc        19.58%  words 8569  sub/del/ins 557/904/217
+  hallucination: 0 words on empty references, 5 runs of >=3 inserted words (15 words)
+== oracle-ami-fp32-norm
+experiments/results/quant/oracle-ami-fp32-norm.jsonl.gz  (1000 items)
+  plain     10.68%  words 7213  sub/del/ins 346/334/90
+  whisper    8.87%  words 7180  sub/del/ins 240/297/100
+  pc        20.08%  words 8569  sub/del/ins 582/912/227
+  hallucination: 0 words on empty references, 3 runs of >=3 inserted words (9 words)
+== oracle-ami-int8
+experiments/results/quant/oracle-ami-int8.jsonl.gz  (1000 items)
+  plain     10.45%  words 7213  sub/del/ins 346/331/77
+  whisper    9.19%  words 7180  sub/del/ins 255/308/97
+  pc        19.71%  words 8569  sub/del/ins 560/917/212
+  hallucination: 0 words on empty references, 2 runs of >=3 inserted words (6 words)
+== oracle-ami-int8-norm
+experiments/results/quant/oracle-ami-int8-norm.jsonl.gz  (1000 items)
+  plain     10.58%  words 7213  sub/del/ins 335/339/89
+  whisper    8.90%  words 7180  sub/del/ins 232/311/96
+  pc        20.12%  words 8569  sub/del/ins 573/921/230
+  hallucination: 0 words on empty references, 4 runs of >=3 inserted words (12 words)
+== oracle-ami-rqconv
+experiments/results/quant/oracle-ami-rqconv.jsonl.gz  (1000 items)
+  plain     10.72%  words 7213  sub/del/ins 348/347/78
+  whisper    9.39%  words 7180  sub/del/ins 258/314/102
+  pc        19.90%  words 8569  sub/del/ins 573/917/215
+  hallucination: 0 words on empty references, 3 runs of >=3 inserted words (9 words)
+== oracle-ami-rqconv-norm
+experiments/results/quant/oracle-ami-rqconv-norm.jsonl.gz  (1000 items)
+  plain     10.86%  words 7213  sub/del/ins 340/353/90
+  whisper    9.00%  words 7180  sub/del/ins 240/308/98
+  pc        20.38%  words 8569  sub/del/ins 585/923/238
+  hallucination: 0 words on empty references, 3 runs of >=3 inserted words (10 words)
+== oracle-ami-rq
+experiments/results/quant/oracle-ami-rq.jsonl.gz  (1000 items)
+  plain     10.29%  words 7213  sub/del/ins 341/317/84
+  whisper    9.05%  words 7180  sub/del/ins 250/294/106
+  pc        19.68%  words 8569  sub/del/ins 558/905/223
+  hallucination: 0 words on empty references, 4 runs of >=3 inserted words (12 words)
+== oracle-ami-rq-norm
+experiments/results/quant/oracle-ami-rq-norm.jsonl.gz  (1000 items)
+  plain     10.74%  words 7213  sub/del/ins 343/345/87
+  whisper    8.98%  words 7180  sub/del/ins 237/312/96
+  pc        20.10%  words 8569  sub/del/ins 578/917/227
+  hallucination: 0 words on empty references, 3 runs of >=3 inserted words (9 words)
+== oracle-ami-rqpw
+experiments/results/quant/oracle-ami-rqpw.jsonl.gz  (1000 items)
+  plain     10.38%  words 7213  sub/del/ins 346/316/87
+  whisper    9.14%  words 7180  sub/del/ins 251/293/112
+  pc        19.76%  words 8569  sub/del/ins 562/893/238
+  hallucination: 0 words on empty references, 5 runs of >=3 inserted words (15 words)
+== oracle-ami-rqpw-norm
+experiments/results/quant/oracle-ami-rqpw-norm.jsonl.gz  (1000 items)
+  plain     10.65%  words 7213  sub/del/ins 340/338/90
+  whisper    8.90%  words 7180  sub/del/ins 231/307/101
+  pc        20.19%  words 8569  sub/del/ins 575/918/237
+  hallucination: 0 words on empty references, 3 runs of >=3 inserted words (9 words)
+== oracle-fleurs-fp32
+experiments/results/quant/oracle-fleurs-fp32.jsonl.gz  (647 items)
+  plain      5.03%  words 14465  sub/del/ins 533/90/104
+  whisper    3.95%  words 14557  sub/del/ins 423/92/60
+  pc        25.78%  words 14656  sub/del/ins 2284/183/1311
+  hallucination: 0 words on empty references, 6 runs of >=3 inserted words (22 words)
+== oracle-fleurs-fp32-norm
+experiments/results/quant/oracle-fleurs-fp32-norm.jsonl.gz  (647 items)
+  plain      4.80%  words 14465  sub/del/ins 502/91/102
+  whisper    3.52%  words 14557  sub/del/ins 371/92/49
+  pc        25.33%  words 14656  sub/del/ins 2246/190/1277
+  hallucination: 0 words on empty references, 6 runs of >=3 inserted words (19 words)
+== oracle-fleurs-int8
+experiments/results/quant/oracle-fleurs-int8.jsonl.gz  (647 items)
+  plain      5.97%  words 14465  sub/del/ins 638/112/113
+  whisper    5.13%  words 14557  sub/del/ins 550/115/82
+  pc        27.59%  words 14656  sub/del/ins 2379/188/1477
+  hallucination: 0 words on empty references, 8 runs of >=3 inserted words (27 words)
+== oracle-fleurs-int8-norm
+experiments/results/quant/oracle-fleurs-int8-norm.jsonl.gz  (647 items)
+  plain      4.71%  words 14465  sub/del/ins 494/87/100
+  whisper    3.53%  words 14557  sub/del/ins 371/88/55
+  pc        26.03%  words 14656  sub/del/ins 2265/179/1371
+  hallucination: 0 words on empty references, 5 runs of >=3 inserted words (16 words)
+== oracle-fleurs-rqconv
+experiments/results/quant/oracle-fleurs-rqconv.jsonl.gz  (647 items)
+  plain      5.85%  words 14465  sub/del/ins 625/117/104
+  whisper    5.11%  words 14557  sub/del/ins 542/122/80
+  pc        27.00%  words 14656  sub/del/ins 2353/190/1414
+  hallucination: 0 words on empty references, 8 runs of >=3 inserted words (25 words)
+== oracle-fleurs-rqconv-norm
+experiments/results/quant/oracle-fleurs-rqconv-norm.jsonl.gz  (647 items)
+  plain      4.67%  words 14465  sub/del/ins 493/92/91
+  whisper    3.65%  words 14557  sub/del/ins 378/92/61
+  pc        25.20%  words 14656  sub/del/ins 2232/183/1278
+  hallucination: 0 words on empty references, 6 runs of >=3 inserted words (19 words)
+== oracle-fleurs-rq
+experiments/results/quant/oracle-fleurs-rq.jsonl.gz  (647 items)
+  plain      5.10%  words 14465  sub/del/ins 543/94/101
+  whisper    3.98%  words 14557  sub/del/ins 428/94/58
+  pc        25.87%  words 14656  sub/del/ins 2293/184/1314
+  hallucination: 0 words on empty references, 6 runs of >=3 inserted words (21 words)
+== oracle-fleurs-rq-norm
+experiments/results/quant/oracle-fleurs-rq-norm.jsonl.gz  (647 items)
+  plain      4.78%  words 14465  sub/del/ins 505/88/99
+  whisper    3.53%  words 14557  sub/del/ins 374/88/52
+  pc        25.60%  words 14656  sub/del/ins 2261/183/1308
+  hallucination: 0 words on empty references, 5 runs of >=3 inserted words (16 words)
+== oracle-fleurs-rqpw
+experiments/results/quant/oracle-fleurs-rqpw.jsonl.gz  (647 items)
+  plain      5.15%  words 14465  sub/del/ins 543/97/105
+  whisper    4.03%  words 14557  sub/del/ins 430/97/60
+  pc        26.04%  words 14656  sub/del/ins 2297/185/1335
+  hallucination: 0 words on empty references, 6 runs of >=3 inserted words (21 words)
+== oracle-fleurs-rqpw-norm
+experiments/results/quant/oracle-fleurs-rqpw-norm.jsonl.gz  (647 items)
+  plain      4.85%  words 14465  sub/del/ins 507/90/105
+  whisper    3.60%  words 14557  sub/del/ins 378/90/56
+  pc        25.74%  words 14656  sub/del/ins 2266/183/1323
+  hallucination: 0 words on empty references, 6 runs of >=3 inserted words (19 words)
+== stream0-dict-fp32
+experiments/results/quant/stream0-dict-fp32.jsonl.gz  (24 items)
+  plain      7.94%  words 2140  sub/del/ins 113/30/27
+  whisper    6.37%  words 2152  sub/del/ins 89/31/17
+  pc        26.60%  words 2158  sub/del/ins 338/32/204
+  hallucination: 0 words on empty references, 3 runs of >=3 inserted words (12 words)
+== stream0-dict-fp32-norm
+experiments/results/quant/stream0-dict-fp32-norm.jsonl.gz  (24 items)
+  plain      6.12%  words 2140  sub/del/ins 95/13/23
+  whisper    4.23%  words 2152  sub/del/ins 70/13/8
+  pc        25.25%  words 2158  sub/del/ins 327/19/199
+  hallucination: 0 words on empty references, 2 runs of >=3 inserted words (9 words)
+== stream0-dict-int8
+experiments/results/quant/stream0-dict-int8.jsonl.gz  (24 items)
+  plain      9.21%  words 2140  sub/del/ins 127/54/16
+  whisper    8.09%  words 2152  sub/del/ins 106/54/14
+  pc        28.92%  words 2158  sub/del/ins 354/56/214
+  hallucination: 0 words on empty references, 0 runs of >=3 inserted words (0 words)
+== stream0-dict-int8-norm
+experiments/results/quant/stream0-dict-int8-norm.jsonl.gz  (24 items)
+  plain      5.65%  words 2140  sub/del/ins 91/15/15
+  whisper    4.37%  words 2152  sub/del/ins 70/15/9
+  pc        26.18%  words 2158  sub/del/ins 321/22/222
+  hallucination: 0 words on empty references, 0 runs of >=3 inserted words (0 words)
+== stream0-dict-rqconv
+experiments/results/quant/stream0-dict-rqconv.jsonl.gz  (24 items)
+  plain      9.30%  words 2140  sub/del/ins 129/54/16
+  whisper    8.13%  words 2152  sub/del/ins 108/53/14
+  pc        28.08%  words 2158  sub/del/ins 345/57/204
+  hallucination: 0 words on empty references, 0 runs of >=3 inserted words (0 words)
+== stream0-dict-rqconv-norm
+experiments/results/quant/stream0-dict-rqconv-norm.jsonl.gz  (24 items)
+  plain      5.42%  words 2140  sub/del/ins 88/15/13
+  whisper    4.37%  words 2152  sub/del/ins 69/15/10
+  pc        24.33%  words 2158  sub/del/ins 313/21/191
+  hallucination: 0 words on empty references, 0 runs of >=3 inserted words (0 words)
+== stream0-dict-rq
+experiments/results/quant/stream0-dict-rq.jsonl.gz  (24 items)
+  plain      6.78%  words 2140  sub/del/ins 109/20/16
+  whisper    5.67%  words 2152  sub/del/ins 88/21/13
+  pc        26.04%  words 2158  sub/del/ins 339/23/200
+  hallucination: 0 words on empty references, 1 runs of >=3 inserted words (3 words)
+== stream0-dict-rq-norm
+experiments/results/quant/stream0-dict-rq-norm.jsonl.gz  (24 items)
+  plain      5.79%  words 2140  sub/del/ins 92/16/16
+  whisper    4.18%  words 2152  sub/del/ins 67/16/7
+  pc        26.09%  words 2158  sub/del/ins 325/23/215
+  hallucination: 0 words on empty references, 0 runs of >=3 inserted words (0 words)
+== stream0-dict-rqpw
+experiments/results/quant/stream0-dict-rqpw.jsonl.gz  (24 items)
+  plain      6.82%  words 2140  sub/del/ins 112/17/17
+  whisper    5.72%  words 2152  sub/del/ins 91/17/15
+  pc        26.23%  words 2158  sub/del/ins 338/22/206
+  hallucination: 0 words on empty references, 1 runs of >=3 inserted words (3 words)
+== stream0-dict-rqpw-norm
+experiments/results/quant/stream0-dict-rqpw-norm.jsonl.gz  (24 items)
+  plain      5.84%  words 2140  sub/del/ins 94/14/17
+  whisper    4.28%  words 2152  sub/del/ins 69/14/9
+  pc        25.67%  words 2158  sub/del/ins 324/21/209
+  hallucination: 0 words on empty references, 0 runs of >=3 inserted words (0 words)

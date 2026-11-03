@@ -1,0 +1,11 @@
+# bench-run  gpubench-sherpa -engine sherpa -model /home/waffle/foundry/dictatr/data/quant/unified-rqconv -norm -mode oracle -repeat 1 data/dictation-bench/utt/manifest.json
+# 2026-11-03T04:10:02-06:00 start, load 15.23 12.96 9.03
+engine=sherpa model=/home/waffle/foundry/dictatr/data/quant/unified-rqconv threads=4 spin=true mempattern=true blank=0 load=2.58s rss-after-load=rss peak 1188MB now 1188MB (anon 1165MB, file 22MB)
+oracle n=647 plainWER=5.25% (760/14465) audio=6387.9s first=1.089s latency p50=0.824s p90=1.254s max=2.516s rtf=0.0883
+cpu: 2465.9s total, 0.385 CPU-s per audio-s while decoding; rss peak 2280MB now 2280MB (anon 2257MB, file 23MB); gpu peak vram 0MB gtt 0MB
+rss after decode 1 (10.6s): rss peak 1706MB now 1706MB (anon 1682MB, file 23MB)
+rss after decode 2 (10.6s): rss peak 1774MB now 1774MB (anon 1751MB, file 23MB)
+rss after decode 3 (8.8s): rss peak 1819MB now 1819MB (anon 1795MB, file 23MB)
+rss after decode 10 (11.0s): rss peak 1826MB now 1826MB (anon 1802MB, file 23MB)
+rss after decode 100 (9.2s): rss peak 1964MB now 1964MB (anon 1941MB, file 23MB)
+# 2026-11-03T04:19:31-06:00 done, load 12.12 13.12 10.96

@@ -1,0 +1,12 @@
+# bench-run -x gpubench-sherpa -engine sherpa -model /home/waffle/foundry/dictatr/data/quant/unified-rqpw -spin=false -mempattern=false -norm -mode stream -speed 1 -repeat 1 -live /home/waffle/.local/share/dictatr/models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05 data/dictation-bench/dict/manifest.json
+# 2026-11-03T08:00:23-06:00 start, load 2.85 2.84 2.55
+engine=sherpa model=/home/waffle/foundry/dictatr/data/quant/unified-rqpw threads=4 spin=false mempattern=false blank=0 load=1.72s rss-after-load=rss peak 1193MB now 1193MB (anon 1171MB, file 22MB)
+stream n=24 plainWER=6.31% (135/2140) audio=1124.0s first=0.143s latency p50=0.219s p90=0.329s max=0.472s rtf=0.0628
+cpu: 387.2s total, 0.342 CPU-s per audio-s while decoding; rss peak 1836MB now 1836MB (anon 1812MB, file 24MB); gpu peak vram 0MB gtt 0MB
+decoded/audio=2.86
+rss after decode 1 (5.0s): rss peak 1363MB now 1363MB (anon 1339MB, file 23MB)
+rss after decode 2 (4.7s): rss peak 1405MB now 1405MB (anon 1380MB, file 24MB)
+rss after decode 3 (6.1s): rss peak 1472MB now 1472MB (anon 1448MB, file 24MB)
+rss after decode 10 (8.6s): rss peak 1639MB now 1639MB (anon 1615MB, file 24MB)
+rss after decode 100 (5.4s): rss peak 1790MB now 1790MB (anon 1766MB, file 24MB)
+# 2026-11-03T08:19:12-06:00 done, load 1.72 1.49 1.77

@@ -1,0 +1,12 @@
+# bench-run  gpubench-sherpa -engine sherpa -model /home/waffle/foundry/dictatr/data/quant/unified-fp32 -mode stream -speed 0 -repeat 1 data/dictation-bench/dict/manifest.json
+# 2026-11-03T00:24:46-06:00 start, load 2.69 2.54 3.15
+engine=sherpa model=/home/waffle/foundry/dictatr/data/quant/unified-fp32 threads=4 spin=true mempattern=true blank=0 load=2.97s rss-after-load=rss peak 2158MB now 2158MB (anon 2136MB, file 22MB)
+stream n=24 plainWER=8.32% (178/2140) audio=1124.0s first=0.449s latency p50=0.439s p90=1.067s max=1.775s rtf=0.2406
+cpu: 1188.8s total, 1.053 CPU-s per audio-s while decoding; rss peak 3243MB now 3243MB (anon 2929MB, file 314MB); gpu peak vram 0MB gtt 0MB
+decoded/audio=2.91
+rss after decode 1 (5.0s): rss peak 2611MB now 2611MB (anon 2296MB, file 315MB)
+rss after decode 2 (4.7s): rss peak 2628MB now 2628MB (anon 2313MB, file 315MB)
+rss after decode 3 (6.1s): rss peak 2672MB now 2672MB (anon 2357MB, file 315MB)
+rss after decode 10 (8.6s): rss peak 2795MB now 2795MB (anon 2481MB, file 314MB)
+rss after decode 100 (16.6s): rss peak 3149MB now 3149MB (anon 2835MB, file 314MB)
+# 2026-11-03T00:29:54-06:00 done, load 8.87 8.84 5.92

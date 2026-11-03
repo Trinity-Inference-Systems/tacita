@@ -1,0 +1,11 @@
+# bench-run  gpubench-sherpa -engine sherpa -model /home/waffle/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming -norm -mode oracle -repeat 1 data/english-bench/compare/ami-sub.json
+# 2026-11-03T01:24:05-06:00 start, load 19.75 18.02 14.57
+engine=sherpa model=/home/waffle/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming threads=4 spin=true mempattern=true blank=0 load=3.60s rss-after-load=rss peak 960MB now 960MB (anon 938MB, file 22MB)
+oracle n=1000 plainWER=11.74% (847/7213) audio=2473.0s first=0.066s latency p50=0.226s p90=0.671s max=2.834s rtf=0.1304
+cpu: 1335.7s total, 0.538 CPU-s per audio-s while decoding; rss peak 1772MB now 1772MB (anon 1748MB, file 23MB); gpu peak vram 0MB gtt 0MB
+rss after decode 1 (0.2s): rss peak 1131MB now 1131MB (anon 1107MB, file 23MB)
+rss after decode 2 (0.2s): rss peak 1131MB now 1131MB (anon 1108MB, file 23MB)
+rss after decode 3 (0.2s): rss peak 1132MB now 1132MB (anon 1108MB, file 23MB)
+rss after decode 10 (0.9s): rss peak 1182MB now 1182MB (anon 1159MB, file 23MB)
+rss after decode 100 (5.1s): rss peak 1414MB now 1414MB (anon 1390MB, file 23MB)
+# 2026-11-03T01:29:32-06:00 done, load 21.47 20.61 16.81

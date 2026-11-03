@@ -1,0 +1,11 @@
+# bench-run -x gpubench-sherpa -engine sherpa -model /home/waffle/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming -norm -mode oracle -count 200 -repeat 3 data/dictation-bench/utt/manifest.json
+# 2026-11-03T03:13:24-06:00 start, load 2.64 8.09 10.50
+engine=sherpa model=/home/waffle/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming threads=4 spin=true mempattern=true blank=0 load=1.83s rss-after-load=rss peak 974MB now 974MB (anon 952MB, file 22MB)
+oracle n=200 plainWER=4.88% (207/4238) audio=1917.1s first=0.421s latency p50=0.385s p90=0.575s max=0.851s rtf=0.0410
+cpu: 1080.3s total, 0.187 CPU-s per audio-s while decoding; rss peak 1709MB now 1709MB (anon 1685MB, file 23MB); gpu peak vram 0MB gtt 0MB
+rss after decode 1 (10.6s): rss peak 1213MB now 1213MB (anon 1189MB, file 23MB)
+rss after decode 2 (10.6s): rss peak 1281MB now 1281MB (anon 1257MB, file 23MB)
+rss after decode 3 (8.8s): rss peak 1325MB now 1325MB (anon 1302MB, file 23MB)
+rss after decode 10 (11.0s): rss peak 1330MB now 1330MB (anon 1306MB, file 23MB)
+rss after decode 100 (9.2s): rss peak 1439MB now 1439MB (anon 1415MB, file 23MB)
+# 2026-11-03T03:17:23-06:00 done, load 5.81 6.90 9.44

@@ -1,0 +1,11 @@
+# bench-run  gpubench-sherpa -engine sherpa -model /home/waffle/foundry/dictatr/data/quant/unified-fp32 -mode oracle -repeat 1 data/english-bench/compare/ami-sub.json
+# 2026-11-03T00:30:24-06:00 start, load 6.55 8.25 5.82
+engine=sherpa model=/home/waffle/foundry/dictatr/data/quant/unified-fp32 threads=4 spin=true mempattern=true blank=0 load=4.08s rss-after-load=rss peak 2165MB now 2165MB (anon 2143MB, file 22MB)
+oracle n=1000 plainWER=11.37% (820/7213) audio=2473.0s first=0.174s latency p50=0.226s p90=0.719s max=3.061s rtf=0.1341
+cpu: 1537.4s total, 0.620 CPU-s per audio-s while decoding; rss peak 3124MB now 3124MB (anon 2809MB, file 315MB); gpu peak vram 0MB gtt 0MB
+rss after decode 1 (0.2s): rss peak 2627MB now 2627MB (anon 2312MB, file 315MB)
+rss after decode 2 (0.2s): rss peak 2628MB now 2628MB (anon 2313MB, file 315MB)
+rss after decode 3 (0.2s): rss peak 2628MB now 2628MB (anon 2313MB, file 315MB)
+rss after decode 10 (0.9s): rss peak 2660MB now 2660MB (anon 2345MB, file 315MB)
+rss after decode 100 (5.1s): rss peak 2842MB now 2842MB (anon 2527MB, file 315MB)
+# 2026-11-03T00:36:01-06:00 done, load 14.67 15.63 10.15
