@@ -1,0 +1,4 @@
+# 2026-11-03T04:05:39-06:00 load 11.92 9.70 6.98
+# NORM=prod SPEED=0 asrlab -mode stream -count 200 -hyp experiments/results/boundary/stream-fleurs-cut1.jsonl -cut 1 data/dictation-bench/utt/manifest.json 0,0,0,0,0
+stream {Context:0 MaxWindow:0 MinGap:0 PauseCut:0 StableTail:0 IdleKeep:0 OnUpdate:<nil> Pad:0 PadTo:0 PadNoise:false Cut:1 SnapContext:false Dedupe:0 OnCut:0x52ef20} threshold=0.50 n=200 WER=5.00% (212/4238) no-turn=0 decoded/audio=1.37 finish p50=0.00s p90=0.49s max=0.73s
+# done, load 13.81 12.95 9.23

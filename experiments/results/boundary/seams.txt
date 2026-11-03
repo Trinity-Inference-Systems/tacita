@@ -1,0 +1,48 @@
+experiments/results/boundary/stream-dict-base.jsonl.gz  items 24  cuts finish=7 forced=3 long=13 pause=143  (±1 s)
+  seam  ref words    405  errors    26  ( 6.42%)  S/D/I 15/6/5
+  long  ref words     11  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   1724  errors   105  ( 6.09%)  S/D/I 82/10/13
+experiments/results/boundary/stream-dict-cut1.jsonl.gz  items 24  cuts finish=7 forced=4 long=13 pause=140  (±1 s)
+  seam  ref words    400  errors    23  ( 5.75%)  S/D/I 14/5/4
+  long  ref words     11  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   1729  errors   104  ( 6.02%)  S/D/I 79/12/13
+experiments/results/boundary/stream-dict-cut2.jsonl.gz  items 24  cuts finish=8 forced=3 long=13 pause=142  (±1 s)
+  seam  ref words    414  errors    29  ( 7.00%)  S/D/I 17/9/3
+  long  ref words     11  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   1715  errors   100  ( 5.83%)  S/D/I 79/11/10
+experiments/results/boundary/stream-dict-dedupe03.jsonl.gz  items 24  cuts finish=7 forced=3 long=13 pause=143  (±1 s)
+  seam  ref words    405  errors    26  ( 6.42%)  S/D/I 15/6/5
+  long  ref words     11  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   1724  errors   105  ( 6.09%)  S/D/I 82/10/13
+experiments/results/boundary/stream-dict-pad02.jsonl.gz  items 24  cuts finish=7 forced=4 long=13 pause=141  (±1 s)
+  seam  ref words    406  errors    34  ( 8.37%)  S/D/I 17/10/7
+  long  ref words     11  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   1723  errors   151  ( 8.76%)  S/D/I 76/62/13
+experiments/results/boundary/stream-dict-pad02n.jsonl.gz  items 24  cuts finish=7 forced=4 long=13 pause=140  (±1 s)
+  seam  ref words    403  errors    32  ( 7.94%)  S/D/I 18/7/7
+  long  ref words     11  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   1726  errors   161  ( 9.33%)  S/D/I 83/61/17
+experiments/results/boundary/stream-dict-padto15.jsonl.gz  items 24  cuts finish=7 forced=3 long=13 pause=143  (±1 s)
+  seam  ref words    405  errors    26  ( 6.42%)  S/D/I 15/6/5
+  long  ref words     11  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   1724  errors   105  ( 6.09%)  S/D/I 82/10/13
+experiments/results/boundary/stream-dict-repeat.jsonl.gz  items 24  cuts finish=7 forced=3 long=13 pause=143  (±1 s)
+  seam  ref words    405  errors    26  ( 6.42%)  S/D/I 15/6/5
+  long  ref words     11  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   1724  errors   105  ( 6.09%)  S/D/I 82/10/13
+experiments/results/boundary/stream-dict-snap.jsonl.gz  items 24  cuts finish=7 forced=3 long=13 pause=144  (±1 s)
+  seam  ref words    417  errors    33  ( 7.91%)  S/D/I 19/7/7
+  long  ref words     11  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   1712  errors   102  ( 5.96%)  S/D/I 76/13/13
+experiments/results/boundary/stream-fleurs-base.jsonl.gz  items 200  cuts finish=17 forced=6 long=21 pause=66  (±1 s)
+  seam  ref words    339  errors    23  ( 6.78%)  S/D/I 13/8/2
+  long  ref words      6  errors     1  (16.67%)  S/D/I 0/0/1
+  rest  ref words   3893  errors   188  ( 4.83%)  S/D/I 139/26/23
+experiments/results/boundary/stream-fleurs-cut1.jsonl.gz  items 200  cuts finish=17 forced=6 long=21 pause=65  (±1 s)
+  seam  ref words    339  errors    21  ( 6.19%)  S/D/I 11/8/2
+  long  ref words      6  errors     1  (16.67%)  S/D/I 0/0/1
+  rest  ref words   3893  errors   190  ( 4.88%)  S/D/I 141/26/23
+experiments/results/boundary/stream-fleurs-pad02n.jsonl.gz  items 200  cuts finish=19 forced=6 long=21 pause=64  (±1 s)
+  seam  ref words    340  errors    27  ( 7.94%)  S/D/I 16/6/5
+  long  ref words      5  errors     0  ( 0.00%)  S/D/I 0/0/0
+  rest  ref words   3893  errors   216  ( 5.55%)  S/D/I 154/24/38

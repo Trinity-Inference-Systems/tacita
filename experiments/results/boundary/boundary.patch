@@ -1,0 +1,528 @@
+--- a/internal/transcript/transcript.go
++++ b/internal/transcript/transcript.go
+@@ -16,6 +16,7 @@
+ import (
+ 	"errors"
+ 	"math"
++	"math/rand/v2"
+ 	"strings"
+ 	"sync"
+ )
+@@ -45,6 +46,18 @@
+ 	// OnUpdate receives everything recognized so far, finalized and
+ 	// tentative, after each decode. It runs on the decoding goroutine.
+ 	OnUpdate func(text []Token)
++
++	// Boundary experiments (experiments/results/boundary); zero values
++	// keep the shipped behaviour.
++	Pad         float64 // digital silence added on each side of every decoded window (s)
++	PadTo       float64 // windows shorter than this are padded with silence to it (s)
++	PadNoise    bool    // pad with noise at the window's quietest 20 ms level instead of digital silence
++	Cut         int     // 0: quietest 20 ms between the words; 1: quietest 20 ms the VAD called silence; 2: centre of the longest unvoiced run
++	SnapContext bool    // start each window's context at the quietest 20 ms within 0.5 s of Context
++	Dedupe      float64 // >0: reconcile seam words of both decodes whose times lie within this (s)
++	// OnCut is called with each finalizing cut (s) and its kind (pause,
++	// forced, long, finish) on the decoding or finishing goroutine.
++	OnCut func(at float64, kind string)
+ }
+ 
+ // defaults were tuned with Parakeet Unified on 24 dictations (18 min of
+@@ -271,6 +284,7 @@
+ 				if n, cut := s.boundary(s.tentative, limit, finishGap, finishGap, false); n > 0 {
+ 					s.final = append(s.final, s.tentative[:n]...)
+ 					s.base = cut
++					s.cutHook(cut, "finish")
+ 				}
+ 			}
+ 			s.req = &request{end: s.total, final: true}
+@@ -333,11 +347,16 @@
+ 			continue
+ 		}
+ 		from := max(s.audioStart, s.base-samplesOf(s.opts.Context))
++		if s.opts.SnapContext && from > s.audioStart && from < s.base {
++			if c := s.quietest(from-SampleRate/2, min(from+SampleRate/2, s.base)); c >= 0 {
++				from = c
++			}
++		}
+ 		window := append([]float32(nil), s.audio[from-s.audioStart:req.end-s.audioStart]...)
+ 		base := s.base
+ 		s.busy = true
+ 		s.mu.Unlock()
+-		toks, err := s.dec(window)
++		toks, err := s.decode(window)
+ 		s.mu.Lock()
+ 		if err == nil && !s.cancelled {
+ 			for i := range toks {
+@@ -346,7 +365,7 @@
+ 			if from < base && s.dropped(toks, base, req.end) {
+ 				retry := append([]float32(nil), s.audio[base-s.audioStart:req.end-s.audioStart]...)
+ 				s.mu.Unlock()
+-				again, err := s.dec(retry)
++				again, err := s.decode(retry)
+ 				s.mu.Lock()
+ 				if err == nil {
+ 					for i := range again {
+@@ -395,12 +414,17 @@
+ 		s.final = append(s.final, fresh...)
+ 		s.base = max(s.base, req.end)
+ 		s.tentBase = -1
++		if req.long {
++			s.cutHook(req.end, "long")
++		}
+ 		s.trim()
+ 		return
+ 	}
+ 	limit := secs(req.end) - s.opts.StableTail
++	kind := "pause"
+ 	n, cut := s.boundary(fresh, limit, s.opts.MinGap, s.opts.PauseCut, false)
+ 	if n < 0 && secs(req.end-base) >= s.opts.MaxWindow {
++		kind = "forced"
+ 		if n, cut = s.boundary(fresh, limit, 0, 0, true); n < 0 {
+ 			n, cut = len(fresh), req.end // not one pause in the whole window
+ 		}
+@@ -411,10 +435,182 @@
+ 	}
+ 	s.final = append(s.final, fresh[:n]...)
+ 	s.base = cut
++	s.cutHook(cut, kind)
+ 	s.tentative, s.tentBase, s.tentEnd = fresh[n:], cut, req.end
+ 	s.trim()
+ }
+ 
++func (s *Stream) cutHook(at int64, kind string) {
++	if s.opts.OnCut != nil {
++		s.opts.OnCut(secs(at), kind)
++	}
++}
++
++// Padded returns samples with pad seconds of padding on each side, more if
++// needed to reach padTo seconds, and the padding put in front (s). The
++// padding is digital silence, or with noise Gaussian noise at the level of
++// the quietest 20 ms of samples (the room's own floor).
++func Padded(samples []float32, pad, padTo float64, noise bool) ([]float32, float64) {
++	lead := samplesOf(pad)
++	tail := lead
++	if short := samplesOf(padTo) - int64(len(samples)) - lead - tail; short > 0 {
++		lead += short / 2
++		tail += short - short/2
++	}
++	if lead == 0 && tail == 0 {
++		return samples, 0
++	}
++	out := make([]float32, lead+int64(len(samples))+tail)
++	copy(out[lead:], samples)
++	if noise && len(samples) > 0 {
++		floor := rms(samples[:min(frame, len(samples))])
++		for i := frame; i+frame <= len(samples); i += frame / 2 {
++			floor = min(floor, rms(samples[i:i+frame]))
++		}
++		r := rand.New(rand.NewPCG(1, 2))
++		for i := range out[:lead] {
++			out[i] = float32(floor * r.NormFloat64())
++		}
++		for i := lead + int64(len(samples)); i < int64(len(out)); i++ {
++			out[i] = float32(floor * r.NormFloat64())
++		}
++	}
++	return out, secs(lead)
++}
++
++// decode runs the recognizer on one window, padded as configured; token
++// times stay relative to the window. Called without mu.
++func (s *Stream) decode(window []float32) ([]Token, error) {
++	padded, lead := Padded(window, s.opts.Pad, s.opts.PadTo, s.opts.PadNoise)
++	toks, err := s.dec(padded)
++	if lead > 0 || len(padded) > len(window) {
++		end := secs(int64(len(window)))
++		for i := range toks {
++			toks[i].Start = min(max(toks[i].Start-lead, 0), end)
++		}
++	}
++	return toks, err
++}
++
++type word struct {
++	i, j int // tokens [i, j)
++	text string
++	at   float64
++}
++
++// wordsOf groups tokens into words, skipping punctuation.
++func wordsOf(toks []Token) []word {
++	var out []word
++	for i := 0; i < len(toks); i++ {
++		if !StartsWord(toks[i].Text) {
++			continue
++		}
++		j := i + 1
++		for j < len(toks) && !strings.HasPrefix(toks[j].Text, " ") && !IsPunct(toks[j].Text) {
++			j++
++		}
++		var b strings.Builder
++		for _, t := range toks[i:j] {
++			b.WriteString(t.Text)
++		}
++		out = append(out, word{i, j, strings.ToLower(strings.TrimSpace(b.String())), toks[i].Start})
++		i = j - 1
++	}
++	return out
++}
++
++// dedupe moves the seam index first so that a word both decodes heard
++// near the cut is kept once: a fresh word within Dedupe seconds of a final
++// word with the same text repeats it; a context word within Dedupe before
++// the cut with no final word within Dedupe of it was lost at the cut.
++// Caller holds mu.
++func (s *Stream) dedupe(toks []Token, first int, base float64) int {
++	d := s.opts.Dedupe
++	fw := wordsOf(s.final)
++	if len(fw) == 0 {
++		return first
++	}
++	fw = fw[max(0, len(fw)-4):]
++	near := func(w word, sameText bool) bool {
++		for _, f := range fw {
++			if math.Abs(f.at-w.at) <= d && (!sameText || f.text == w.text) {
++				return true
++			}
++		}
++		return false
++	}
++	nw := wordsOf(toks)
++	moved := first
++	for _, w := range nw {
++		if w.i < first {
++			continue
++		}
++		if w.at > base+d || !near(w, true) {
++			break
++		}
++		moved = w.j // a repeat of the final text
++	}
++	if moved != first {
++		return moved
++	}
++	for k := len(nw) - 1; k >= 0; k-- {
++		w := nw[k]
++		if w.i >= first {
++			continue
++		}
++		if w.at < base-d || near(w, false) {
++			break
++		}
++		moved = w.i // heard only by this decode
++	}
++	return moved
++}
++
++// cutAt picks the cut sample in [lo, hi) by Options.Cut. Caller holds mu.
++func (s *Stream) cutAt(lo, hi int64) int64 {
++	lo, hi = max(lo, s.audioStart), min(hi, s.audioStart+int64(len(s.audio)))
++	switch s.opts.Cut {
++	case 1: // the quietest 20 ms outside the VAD's speech runs
++		best, bestE := int64(-1), math.MaxFloat64
++		for i := lo; i+frame <= hi; i += frame / 2 {
++			inSpeech := false
++			for _, r := range s.speech {
++				if r[0] < i+frame && i < r[1] {
++					inSpeech = true
++					break
++				}
++			}
++			if inSpeech {
++				continue
++			}
++			if e := rms(s.audio[i-s.audioStart : i-s.audioStart+frame]); e < bestE {
++				best, bestE = i+frame/2, e
++			}
++		}
++		if best >= 0 {
++			return best
++		}
++	case 2: // the centre of the longest run of frames below voice level
++		bestLo, bestN, runLo, n := int64(-1), 0, lo, 0
++		for i := lo; i+frame <= hi; i += frame {
++			if s.voiced(rms(s.audio[i-s.audioStart : i-s.audioStart+frame])) {
++				n = 0
++				continue
++			}
++			if n == 0 {
++				runLo = i
++			}
++			if n++; n > bestN {
++				bestLo, bestN = runLo, n
++			}
++		}
++		if bestLo >= 0 {
++			return bestLo + int64(bestN)*frame/2
++		}
++	}
++	return s.quietest(lo, hi)
++}
++
+ // IsPunct reports whether a token is punctuation only.
+ func IsPunct(t string) bool {
+ 	t = strings.TrimSpace(t)
+@@ -438,6 +634,9 @@
+ 			break
+ 		}
+ 	}
++	if s.opts.Dedupe > 0 {
++		first = s.dedupe(toks, first, base)
++	}
+ 	contextWords := 0
+ 	for _, t := range toks[:first] {
+ 		if !IsPunct(t.Text) {
+@@ -515,7 +714,7 @@
+ 			score++
+ 		}
+ 		if forced && score > bestScore || !forced && (sentence && gap >= sentenceGap || anyGap > 0 && gap >= anyGap) {
+-			if cut := s.quietest(lo, hi); cut >= 0 {
++			if cut := s.cutAt(lo, hi); cut >= 0 {
+ 				bestN, bestCut, bestScore = j, cut, score
+ 			}
+ 		}
+--- a/internal/transcript/transcript_test.go
++++ b/internal/transcript/transcript_test.go
+@@ -264,3 +264,77 @@
+ 		t.Fatalf("finalized %q", got)
+ 	}
+ }
++
++func TestPaddedAddsSilenceAndKeepsTokenTimes(t *testing.T) {
++	in := burst(1)
++	out, lead := Padded(in, 0.2, 0, false)
++	if lead != 0.2 || len(out) != len(in)+2*SampleRate/5 || out[SampleRate/5] != in[0] {
++		t.Fatalf("pad 0.2: lead %v, %d samples", lead, len(out))
++	}
++	out, lead = Padded(in, 0, 1.5, false)
++	if len(out) != SampleRate*3/2 || lead != secs(int64(SampleRate*3/2-len(in))/2) {
++		t.Fatalf("pad to 1.5 s: lead %v, %d samples", lead, len(out))
++	}
++	if out, lead = Padded(in, 0, 0.1, false); lead != 0 || len(out) != len(in) {
++		t.Fatalf("a window longer than padTo was padded")
++	}
++	quiet := make([]float32, SampleRate/10)
++	for i := range quiet {
++		quiet[i] = 0.001 * float32(1-2*(i%2))
++	}
++	if out, _ = Padded(append(quiet, in...), 0.2, 0, true); math.Abs(rms(out[:SampleRate/5])-0.001) > 0.0002 {
++		t.Fatalf("noise padding at %v, want the quietest frame's 0.001", rms(out[:SampleRate/5]))
++	}
++	f := &fakeDecoder{}
++	s := New(f.decode, Options{Pad: 0.5, PadTo: 3})
++	say(s, 0.1, 1, 2)
++	toks, err := s.Finish()
++	if err != nil || Text(toks) != "w1 w2" || math.Abs(toks[0].Start-0.15) > 0.01 {
++		t.Fatalf("padded transcript %v, %v", toks, err)
++	}
++}
++
++func TestCutVariantsKeepEveryWord(t *testing.T) {
++	for _, o := range []Options{{Cut: 1}, {Cut: 2}, {SnapContext: true}, {Dedupe: 0.3}, {Pad: 0.3}} {
++		f := &fakeDecoder{}
++		o.MaxWindow = 6
++		s := New(f.decode, o)
++		var want []string
++		for n := 1; n <= 40; n++ {
++			feed(s, burst(n), true)
++			gap := 0.05
++			if n%7 == 0 {
++				gap = 0.6
++			}
++			feed(s, silence(gap), n%7 != 0)
++			settle(s)
++			want = append(want, fmt.Sprintf("w%d", n))
++		}
++		toks, err := s.Finish()
++		if err != nil || Text(toks) != strings.Join(want, " ") {
++			t.Fatalf("%+v: transcript %q, %v", o, Text(toks), err)
++		}
++	}
++}
++
++func TestDedupeReconcilesSeamWords(t *testing.T) {
++	s := &Stream{opts: Options{Dedupe: 0.3}, final: []Token{{" w1", 0.2}, {" w2", 0.9}}}
++	// The new decode places w2 just after the cut at 1.0: a repeat.
++	toks := []Token{{" w1", 0.25}, {" w2", 1.05}, {" w3", 1.6}}
++	if got := Text(s.joinBoundary(toks, 1.0)); got != "w3" {
++		t.Fatalf("repeat kept: %q", got)
++	}
++	// The new decode hears w3 just before the cut, where the final text
++	// has no word: lost at the cut.
++	s.final = []Token{{" w1", 0.2}, {" w2", 0.5}}
++	toks = []Token{{" w1", 0.2}, {" w2", 0.5}, {" w3", 0.9}, {" w4", 1.6}}
++	if got := Text(s.joinBoundary(toks, 1.0)); got != "w3 w4" {
++		t.Fatalf("lost word not restored: %q", got)
++	}
++	// A genuine repeat across a pause is kept.
++	s.final = []Token{{" the", 0.2}}
++	toks = []Token{{" the", 0.2}, {" the", 1.4}}
++	if got := Text(s.joinBoundary(toks, 1.0)); got != "the" {
++		t.Fatalf("spoken repeat dropped: %q", got)
++	}
++}
+--- a/experiments/asrlab/main.go
++++ b/experiments/asrlab/main.go
+@@ -108,8 +108,15 @@
+ 	spin := flag.Bool("spin", true, "let ONNX Runtime's idle threads spin-wait (its default)")
+ 	memPattern := flag.Bool("mempattern", true, "ONNX Runtime memory pattern (its default)")
+ 	blank := flag.Float64("blank", 0, "blank penalty for greedy and beam search")
++	pad := flag.Float64("pad", 0, "oracle and stream: seconds of digital silence on each side of every decoded window")
++	padTo := flag.Float64("padto", 0, "oracle and stream: pad shorter windows with silence to this many seconds")
++	padNoise := flag.Bool("padnoise", false, "oracle and stream: pad with noise at the window's quietest 20 ms level, not digital silence")
++	cut := flag.Int("cut", 0, "stream: 0 quietest 20 ms, 1 quietest outside VAD speech, 2 centre of the longest unvoiced run")
++	snap := flag.Bool("snapctx", false, "stream: start each window's context at the quietest 20 ms within 0.5 s")
++	dedupe := flag.Float64("dedupe", 0, "stream: reconcile seam words of both decodes within this many seconds")
+ 	flag.Parse()
+ 	engineOpts = speech.EngineOptions{Threads: *threads, Spinning: *spin, MemPattern: *memPattern, BlankPenalty: float32(*blank)}
++	oraclePad, oraclePadTo, oraclePadNoise = *pad, *padTo, *padNoise
+ 	if *hyp != "" {
+ 		f, err := os.Create(*hyp)
+ 		if err != nil {
+@@ -124,7 +131,7 @@
+ 	case "oracle":
+ 		oracle(*dir, flag.Arg(0), *method, *hot, float32(*score), *threads, *count)
+ 	case "stream":
+-		var o transcript.Options
++		o := transcript.Options{Pad: *pad, PadTo: *padTo, PadNoise: *padNoise, Cut: *cut, SnapContext: *snap, Dedupe: *dedupe}
+ 		if _, err := fmt.Sscanf(flag.Arg(1), "%g,%g,%g,%g,%g", &o.Context, &o.MaxWindow, &o.MinGap, &o.PauseCut, &o.StableTail); err != nil {
+ 			panic(err)
+ 		}
+--- a/experiments/asrlab/oracle.go
++++ b/experiments/asrlab/oracle.go
+@@ -9,6 +9,7 @@
+ 	"time"
+ 
+ 	"gitlab.com/integral-inference/dictatr/internal/audio"
++	"gitlab.com/integral-inference/dictatr/internal/transcript"
+ )
+ 
+ var punct = regexp.MustCompile(`[^\p{L}\p{N}' ]+`)
+@@ -18,9 +19,20 @@
+ // and their log-probabilities, for experiments/asrlab/confidence.py.
+ var hypOut *json.Encoder
+ 
+-func writeHyp(wav, ref, hyp string) { writeHypTokens(wav, ref, hyp, nil, nil) }
++// oraclePad, oraclePadTo and oraclePadNoise pad each oracle item the way
++// transcript.Options Pad, PadTo and PadNoise pad stream windows.
++var oraclePad, oraclePadTo, oraclePadNoise = 0.0, 0.0, false
++
++// hypExtra carries a stream item's word times and cuts, for boundary
++// census (experiments/results/boundary).
++type hypExtra struct {
++	Words [][2]any `json:"words,omitempty"` // text and start (s) of each hypothesis word
++	Cuts  [][2]any `json:"cuts,omitempty"`  // time (s) and kind of each finalizing cut
++}
++
++func writeHyp(wav, ref, hyp string) { writeHypTokens(wav, ref, hyp, nil, nil, hypExtra{}) }
+ 
+-func writeHypTokens(wav, ref, hyp string, tokens []string, logProbs []float32) {
++func writeHypTokens(wav, ref, hyp string, tokens []string, logProbs []float32, x hypExtra) {
+ 	if hypOut != nil {
+ 		_ = hypOut.Encode(struct {
+ 			Wav      string    `json:"wav"`
+@@ -28,7 +40,8 @@
+ 			Hyp      string    `json:"hyp"`
+ 			Tokens   []string  `json:"tokens,omitempty"`
+ 			LogProbs []float32 `json:"logprobs,omitempty"`
+-		}{wav, ref, hyp, tokens, logProbs})
++			hypExtra
++		}{wav, ref, hyp, tokens, logProbs, x})
+ 	}
+ }
+ 
+@@ -96,11 +109,12 @@
+ 			panic(err)
+ 		}
+ 		applyGain(s)
+-		r, dt := decode(rec, level(s))
++		padded, _ := transcript.Padded(s, oraclePad, oraclePadTo, oraclePadNoise)
++		r, dt := decode(rec, level(padded))
+ 		total += dt
+ 		secs += float64(len(s)) / 16000
+ 		e := editDistance(norm(ref), norm(r.Text))
+-		writeHypTokens(it.Wav, ref, r.Text, r.Tokens, r.YsLogProbs)
++		writeHypTokens(it.Wav, ref, r.Text, r.Tokens, r.YsLogProbs, hypExtra{})
+ 		errs += e
+ 		words += len(norm(ref))
+ 		if os.Getenv("VERBOSE") != "" {
+--- a/experiments/asrlab/stream.go
++++ b/experiments/asrlab/stream.go
+@@ -3,8 +3,10 @@
+ import (
+ 	"encoding/json"
+ 	"fmt"
++	"math"
+ 	"os"
+ 	"strings"
++	"sync"
+ 	"sync/atomic"
+ 	"time"
+ 
+@@ -22,6 +24,7 @@
+ 	var items []struct {
+ 		Wav       string `json:"wav"`
+ 		Reference string `json:"reference"`
++		Norm      string `json:"norm"` // FLEURS utterances, as in oracle
+ 	}
+ 	data, err := os.ReadFile(manifest)
+ 	if err != nil {
+@@ -33,6 +36,11 @@
+ 	if limit > 0 && limit < len(items) {
+ 		items = items[:limit]
+ 	}
++	for i := range items {
++		if items[i].Reference == "" {
++			items[i].Reference = items[i].Norm
++		}
++	}
+ 	rec, err := speech.NewOfflineWith(dir, engineOpts)
+ 	if err != nil {
+ 		panic(err)
+@@ -67,11 +75,19 @@
+ 		if err != nil {
+ 			panic(err)
+ 		}
+-		all = append(all, all[len(all)-4800:]...) // Stop 0.3 s later, in the room's own tone
++		// Stop 0.3 s later, in the room's own tone (all of a shorter clip).
++		all = append(all, all[max(0, len(all)-4800):]...)
+ 		cfg := so.VadModelConfig{SileroVad: so.SileroVadModelConfig{Model: vadModel, Threshold: float32(threshold),
+ 			MinSilenceDuration: 0.5, MinSpeechDuration: 0.25, WindowSize: 512, MaxSpeechDuration: 20},
+ 			SampleRate: 16000, NumThreads: 1, Provider: "cpu"}
+ 		vad := so.NewVoiceActivityDetector(&cfg, 30)
++		var x hypExtra
++		var cutMu sync.Mutex
++		opts.OnCut = func(at float64, kind string) {
++			cutMu.Lock()
++			x.Cuts = append(x.Cuts, [2]any{math.Round(at*1000) / 1000, kind})
++			cutMu.Unlock()
++		}
+ 		s := transcript.New(dec, opts)
+ 		quiet, long := 0, false
+ 		// turns counts what the daemon would commit: VAD segments of at
+@@ -135,6 +151,13 @@
+ 		finalWin := float64(decoded.Load()-before) / 16000
+ 		so.DeleteVoiceActivityDetector(vad)
+ 		hyp := transcript.Text(toks)
++		for _, t := range toks {
++			if n := len(x.Words); transcript.StartsWord(t.Text) || n == 0 {
++				x.Words = append(x.Words, [2]any{strings.TrimSpace(t.Text), math.Round(t.Start*1000) / 1000})
++			} else {
++				x.Words[n-1][0] = x.Words[n-1][0].(string) + t.Text
++			}
++		}
+ 		if open {
+ 			turns++
+ 		}
+@@ -143,7 +166,9 @@
+ 			hyp = ""
+ 			gated++
+ 		}
+-		writeHyp(it.Wav, it.Reference, hyp)
++		cutMu.Lock()
++		writeHypTokens(it.Wav, it.Reference, hyp, nil, nil, x)
++		cutMu.Unlock()
+ 		e := editDistance(norm(it.Reference), norm(hyp))
+ 		errs += e
+ 		words += len(norm(it.Reference))

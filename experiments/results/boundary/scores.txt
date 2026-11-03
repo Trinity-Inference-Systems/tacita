@@ -1,0 +1,83 @@
+experiments/results/boundary/stream-dict-base.jsonl.gz  vs  experiments/results/boundary/stream-dict-repeat.jsonl.gz  (24 shared items)
+  block bootstrap over 24 groups of /dict-(\d+)/
+  plain    A   5.65%  B   5.65%  A-B +0.00 [95% +0.00, +0.00]  words 2140  items A better 0, B better 0  sub/del/ins A 91/15/15 B 91/15/15
+  whisper  A   4.37%  B   4.37%  A-B +0.00 [95% +0.00, +0.00]  words 2152  items A better 0, B better 0  sub/del/ins A 70/15/9 B 70/15/9
+  gate (whisper): B-A +0.00 points, +0.0% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/stream-dict-base.jsonl.gz  vs  experiments/results/boundary/stream-dict-pad02.jsonl.gz  (24 shared items)
+  block bootstrap over 24 groups of /dict-(\d+)/
+  plain    A   5.65%  B   7.99%  A-B -2.34 [95% -7.06, +0.47]  words 2140  items A better 9, B better 5  sub/del/ins A 91/15/15 B 85/70/16
+  whisper  A   4.37%  B   6.83%  A-B -2.46 [95% -7.21, +0.14]  words 2152  items A better 9, B better 5  sub/del/ins A 70/15/9 B 67/70/10
+  gate (whisper): B-A +2.46 points, +56.4% relative; limit 0.5 points and 10.0% -> FAIL
+experiments/results/boundary/stream-dict-base.jsonl.gz  vs  experiments/results/boundary/stream-dict-padto15.jsonl.gz  (24 shared items)
+  block bootstrap over 24 groups of /dict-(\d+)/
+  plain    A   5.65%  B   5.65%  A-B +0.00 [95% +0.00, +0.00]  words 2140  items A better 0, B better 0  sub/del/ins A 91/15/15 B 91/15/15
+  whisper  A   4.37%  B   4.37%  A-B +0.00 [95% +0.00, +0.00]  words 2152  items A better 0, B better 0  sub/del/ins A 70/15/9 B 70/15/9
+  gate (whisper): B-A +0.00 points, +0.0% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/stream-dict-base.jsonl.gz  vs  experiments/results/boundary/stream-dict-pad02n.jsonl.gz  (24 shared items)
+  block bootstrap over 24 groups of /dict-(\d+)/
+  plain    A   5.65%  B   8.36%  A-B -2.71 [95% -7.48, +0.05]  words 2140  items A better 10, B better 3  sub/del/ins A 91/15/15 B 93/67/19
+  whisper  A   4.37%  B   7.02%  A-B -2.65 [95% -7.32, -0.15]  words 2152  items A better 10, B better 2  sub/del/ins A 70/15/9 B 73/68/10
+  gate (whisper): B-A +2.65 points, +60.6% relative; limit 0.5 points and 10.0% -> FAIL
+experiments/results/boundary/stream-dict-base.jsonl.gz  vs  experiments/results/boundary/stream-dict-cut1.jsonl.gz  (24 shared items)
+  block bootstrap over 24 groups of /dict-(\d+)/
+  plain    A   5.65%  B   5.47%  A-B +0.19 [95% -0.15, +0.67]  words 2140  items A better 2, B better 2  sub/del/ins A 91/15/15 B 87/16/14
+  whisper  A   4.37%  B   4.41%  A-B -0.05 [95% -0.28, +0.22]  words 2152  items A better 3, B better 1  sub/del/ins A 70/15/9 B 70/16/9
+  gate (whisper): B-A +0.05 points, +1.1% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/stream-dict-base.jsonl.gz  vs  experiments/results/boundary/stream-dict-cut2.jsonl.gz  (24 shared items)
+  block bootstrap over 24 groups of /dict-(\d+)/
+  plain    A   5.65%  B   5.65%  A-B +0.00 [95% -0.59, +0.67]  words 2140  items A better 8, B better 4  sub/del/ins A 91/15/15 B 91/19/11
+  whisper  A   4.37%  B   4.65%  A-B -0.28 [95% -0.52, -0.05]  words 2152  items A better 7, B better 1  sub/del/ins A 70/15/9 B 71/20/9
+  gate (whisper): B-A +0.28 points, +6.4% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/stream-dict-base.jsonl.gz  vs  experiments/results/boundary/stream-dict-snap.jsonl.gz  (24 shared items)
+  block bootstrap over 24 groups of /dict-(\d+)/
+  plain    A   5.65%  B   5.84%  A-B -0.19 [95% -0.69, +0.39]  words 2140  items A better 7, B better 3  sub/del/ins A 91/15/15 B 89/19/17
+  whisper  A   4.37%  B   4.60%  A-B -0.23 [95% -0.53, +0.05]  words 2152  items A better 6, B better 2  sub/del/ins A 70/15/9 B 71/19/9
+  gate (whisper): B-A +0.23 points, +5.3% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/stream-dict-base.jsonl.gz  vs  experiments/results/boundary/stream-dict-dedupe03.jsonl.gz  (24 shared items)
+  block bootstrap over 24 groups of /dict-(\d+)/
+  plain    A   5.65%  B   5.65%  A-B +0.00 [95% +0.00, +0.00]  words 2140  items A better 0, B better 0  sub/del/ins A 91/15/15 B 91/15/15
+  whisper  A   4.37%  B   4.37%  A-B +0.00 [95% +0.00, +0.00]  words 2152  items A better 0, B better 0  sub/del/ins A 70/15/9 B 70/15/9
+  gate (whisper): B-A +0.00 points, +0.0% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/stream-fleurs-base.jsonl.gz  vs  experiments/results/boundary/stream-fleurs-pad02n.jsonl.gz  (200 shared items)
+  plain    A   4.62%  B   5.50%  A-B -0.87 [95% -1.80, -0.16]  words 4238  items A better 20, B better 13  sub/del/ins A 140/33/23 B 161/30/42
+  whisper  A   3.52%  B   3.52%  A-B +0.00 [95% -0.26, +0.27]  words 4257  items A better 12, B better 11  sub/del/ins A 101/31/18 B 107/29/14
+  gate (whisper): B-A +0.00 points, +0.0% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/stream-fleurs-base.jsonl.gz  vs  experiments/results/boundary/stream-fleurs-cut1.jsonl.gz  (200 shared items)
+  plain    A   4.62%  B   4.62%  A-B +0.00 [95% +0.00, +0.00]  words 4238  items A better 0, B better 0  sub/del/ins A 140/33/23 B 140/33/23
+  whisper  A   3.52%  B   3.52%  A-B +0.00 [95% +0.00, +0.00]  words 4257  items A better 0, B better 0  sub/del/ins A 101/31/18 B 101/31/18
+  gate (whisper): B-A +0.00 points, +0.0% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/stream-ami-base.jsonl.gz  vs  experiments/results/boundary/stream-ami-pad02.jsonl.gz  (1000 shared items)
+  block bootstrap over 16 groups of /AMI_(\w+?)_/
+  plain    A  18.00%  B  19.38%  A-B -1.39 [95% -2.04, -0.88]  words 7213  items A better 178, B better 104  sub/del/ins A 326/572/400 B 357/610/431
+  whisper  A  15.50%  B  16.69%  A-B -1.18 [95% -1.74, -0.68]  words 7180  items A better 166, B better 97  sub/del/ins A 240/477/396 B 258/503/437
+  gate (whisper): B-A +1.18 points, +7.6% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/stream-ami-base.jsonl.gz  vs  experiments/results/boundary/stream-ami-pad02n.jsonl.gz  (1000 shared items)
+  block bootstrap over 16 groups of /AMI_(\w+?)_/
+  plain    A  18.00%  B  19.01%  A-B -1.01 [95% -1.52, -0.50]  words 7213  items A better 168, B better 98  sub/del/ins A 326/572/400 B 361/566/444
+  whisper  A  15.50%  B  16.53%  A-B -1.03 [95% -1.66, -0.34]  words 7180  items A better 160, B better 91  sub/del/ins A 240/477/396 B 266/471/450
+  gate (whisper): B-A +1.03 points, +6.6% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/oracle-ami-base.jsonl.gz  vs  experiments/results/boundary/oracle-ami-pad02.jsonl.gz  (1000 shared items)
+  block bootstrap over 16 groups of /AMI_(\w+?)_/
+  plain    A  10.58%  B  12.13%  A-B -1.55 [95% -2.25, -0.93]  words 7213  items A better 181, B better 107  sub/del/ins A 335/339/89 B 380/376/119
+  whisper  A   8.90%  B   9.92%  A-B -1.02 [95% -1.67, -0.42]  words 7180  items A better 139, B better 96  sub/del/ins A 232/311/96 B 254/326/132
+  gate (whisper): B-A +1.02 points, +11.4% relative; limit 0.5 points and 10.0% -> FAIL
+experiments/results/boundary/oracle-ami-base.jsonl.gz  vs  experiments/results/boundary/oracle-ami-pad05.jsonl.gz  (1000 shared items)
+  block bootstrap over 16 groups of /AMI_(\w+?)_/
+  plain    A  10.58%  B  13.28%  A-B -2.70 [95% -3.60, -1.93]  words 7213  items A better 234, B better 118  sub/del/ins A 335/339/89 B 363/483/112
+  whisper  A   8.90%  B  10.07%  A-B -1.17 [95% -1.79, -0.55]  words 7180  items A better 151, B better 116  sub/del/ins A 232/311/96 B 240/361/122
+  gate (whisper): B-A +1.17 points, +13.1% relative; limit 0.5 points and 10.0% -> FAIL
+experiments/results/boundary/oracle-ami-base.jsonl.gz  vs  experiments/results/boundary/oracle-ami-padto15.jsonl.gz  (1000 shared items)
+  block bootstrap over 16 groups of /AMI_(\w+?)_/
+  plain    A  10.58%  B  10.87%  A-B -0.29 [95% -0.96, +0.28]  words 7213  items A better 86, B better 80  sub/del/ins A 335/339/89 B 355/326/103
+  whisper  A   8.90%  B   9.14%  A-B -0.24 [95% -0.78, +0.23]  words 7180  items A better 66, B better 68  sub/del/ins A 232/311/96 B 247/284/125
+  gate (whisper): B-A +0.24 points, +2.7% relative; limit 0.5 points and 10.0% -> PASS
+experiments/results/boundary/oracle-ami-base.jsonl.gz  vs  experiments/results/boundary/oracle-ami-pad02n.jsonl.gz  (1000 shared items)
+  block bootstrap over 16 groups of /AMI_(\w+?)_/
+  plain    A  10.58%  B  11.85%  A-B -1.28 [95% -2.11, -0.46]  words 7213  items A better 177, B better 100  sub/del/ins A 335/339/89 B 377/352/126
+  whisper  A   8.90%  B   9.81%  A-B -0.91 [95% -1.51, -0.25]  words 7180  items A better 143, B better 93  sub/del/ins A 232/311/96 B 262/305/137
+  gate (whisper): B-A +0.91 points, +10.2% relative; limit 0.5 points and 10.0% -> FAIL
+experiments/results/boundary/oracle-ami-base.jsonl.gz  vs  experiments/results/boundary/oracle-ami-padto15n.jsonl.gz  (1000 shared items)
+  block bootstrap over 16 groups of /AMI_(\w+?)_/
+  plain    A  10.58%  B  10.44%  A-B +0.14 [95% -0.38, +0.60]  words 7213  items A better 74, B better 89  sub/del/ins A 335/339/89 B 370/276/107
+  whisper  A   8.90%  B   8.84%  A-B +0.06 [95% -0.40, +0.48]  words 7180  items A better 60, B better 68  sub/del/ins A 232/311/96 B 260/255/120
+  gate (whisper): B-A -0.06 points, -0.6% relative; limit 0.5 points and 10.0% -> PASS

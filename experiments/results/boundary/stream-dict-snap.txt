@@ -1,0 +1,4 @@
+# 2026-11-03T01:17:57-06:00 load 14.78 15.07 12.38
+# NORM=prod SPEED=0 asrlab -mode stream -count 0 -hyp experiments/results/boundary/stream-dict-snap.jsonl -snapctx data/dictation-bench/dict/manifest.json 0,0,0,0,0
+stream {Context:0 MaxWindow:0 MinGap:0 PauseCut:0 StableTail:0 IdleKeep:0 OnUpdate:<nil> Pad:0 PadTo:0 Cut:0 SnapContext:true Dedupe:0 OnCut:0x52ed40} threshold=0.50 n=24 WER=6.31% (135/2140) no-turn=0 decoded/audio=2.85 finish p50=0.59s p90=1.16s max=1.90s
+# done, load 19.75 18.02 14.57

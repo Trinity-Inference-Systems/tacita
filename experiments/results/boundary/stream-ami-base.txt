@@ -1,0 +1,4 @@
+# 2026-11-03T02:57:46-06:00 load 16.62 15.18 10.79
+# NORM=prod SPEED=0 asrlab -mode stream -count 0 -hyp experiments/results/boundary/stream-ami-base.jsonl data/english-bench/compare/ami-sub.json 0,0,0,0,0
+stream {Context:0 MaxWindow:0 MinGap:0 PauseCut:0 StableTail:0 IdleKeep:0 OnUpdate:<nil> Pad:0 PadTo:0 PadNoise:false Cut:0 SnapContext:false Dedupe:0 OnCut:0x52ef20} threshold=0.50 n=1000 WER=19.01% (1371/7213) no-turn=238 decoded/audio=1.22 finish p50=0.13s p90=0.44s max=1.55s
+# done, load 16.39 14.90 12.38
