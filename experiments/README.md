@@ -1,6 +1,6 @@
 # Evaluation harness
 
-Experiment code and results behind the dictation and meeting changes on `team-main` (commits `31fd9f5` to `e1dc926`) and the recognizer comparison below, kept for review. None of it is part of the product build. The programs load the installed models from `~/.local/share/dictatr/models` and read benchmark audio from `data/`, which is not committed (FLEURS and AMI are CC BY 4.0; GigaSpeech has its own terms); the scripts below rebuild it. Everything ran on a Ryzen 7 8845H with other work running, so latencies are indicative.
+Experiment code and results behind the dictation and meeting changes on `team-main` (commits `31fd9f5` to `e1dc926`), the recognizer comparison below, and the accuracy, speed and tooling round that followed the research run in `runs/20261102-dictation-wer` (known words matched by sound, numbers, capture edges, ONNX Runtime options, the optional Vulkan recognizer and the measured rejections), kept for review. None of it is part of the product build. The programs load the installed models from `~/.local/share/dictatr/models` and read benchmark audio from `data/`, which is not committed (FLEURS and AMI are CC BY 4.0; GigaSpeech has its own terms); the scripts below rebuild it. Everything ran on a Ryzen 7 8845H with other work running, so latencies are indicative unless a section says a run had the machine to itself.
 
 ## Data
 
@@ -26,8 +26,9 @@ Experiment code and results behind the dictation and meeting changes on `team-ma
   - `-mode simulate MANIFEST minGap,longPause,maxWindow,stableTail,minSilence,ctx,gapAny,minWindow` is the offline prototype of the window and cut policy.
   - `-mode stream MANIFEST Context,MaxWindow,MinGap,PauseCut,StableTail` drives `internal/transcript.Stream` the way the daemon does and reports WER, audio decoded per second of input and `Finish` latency. Zero fields take the production defaults. `SPEED` paces the audio; `SPEED=0` waits for each decode, as a decoder that keeps up with real time would.
   - `-mode probe|speed WAV...` prints recognizer output and speed.
-  - `-hyp FILE` (oracle and stream) writes each item's reference and hypothesis as JSON lines.
-- **evaldaemon** (`go build -o /tmp/evaldaemon ./experiments/evaldaemon && /tmp/evaldaemon -speed 1 -n 8 -out e2e.jsonl -log e2e.log`) replays dictations through the real daemon and engines. It starts with the push command, stops 0.3 s after the audio and captures the paste, then reports WER and the time from Stop to paste. The previous pipeline was measured with the same program built in a worktree at `e1daa14` (`/tmp/dictatr-old`).
+  - `-hyp FILE` (oracle and stream) writes each item's reference and hypothesis as JSON lines; oracle lines also carry tokens and log-probabilities.
+  - `-threads`, `-spin`, `-mempattern` and `-blank` set the ONNX Runtime options and the blank penalty.
+- **evaldaemon** (`go build -o /tmp/evaldaemon ./experiments/evaldaemon && /tmp/evaldaemon -speed 1 -n 8 -out e2e.jsonl -log e2e.log`) replays dictations through the real daemon and engines. It starts with the push command, stops 0.3 s after the audio and captures the paste, then reports WER and the time from Stop to paste. `-press-offset` and `-release-offset` move the press and release relative to the speech found in the audio, `-pre-roll` and `-release-tail` override the config, and `-baseline` pairs a run with an earlier one. The previous pipeline was measured with the same program built in a worktree at `e1daa14` (`/tmp/dictatr-old`).
 - **evalmeeting** (`go build -o /tmp/evalmeeting ./experiments/evalmeeting && /tmp/evalmeeting -manifest data/meeting-bench/meetings/manifest.json -n 6`) transcribes each meeting with `transcript.Stream` (cached as `*.tokens.json`; `-speed` paces it) and diarizes it. It reports:
   - DER: 10 ms frames, 0.25 s collar, overlap scored, greedy one-to-one speaker mapping.
   - Word speaker accuracy: words inside a single reference speaker turn whose label maps to that speaker.
@@ -36,8 +37,11 @@ Experiment code and results behind the dictation and meeting changes on `team-ma
   `-thresholds` sweeps the clustering threshold (0 runs the production diarizer), `-embedding` swaps the embedding model, and `-old` also scores the previous per-region pipeline and writes both transcripts for `eval/meeting_wer.py`.
 - **eval/meeting_wer.py** computes speaker-agnostic WER of meeting transcripts in time order. It is for comparing pipelines, not an absolute score.
 - **eval/compare_models.sh** runs every recognizer comparison below; **eval/compare_sets.py** builds its subset manifests.
-- **eval/wer_normalized.py** compares two hypothesis files item by item. "whisper" scores the way NVIDIA's model cards and the leaderboard do (Whisper's English normalizer, split compounds not counted); "plain" only drops case and punctuation. The interval on the difference is a paired bootstrap over items.
-- **gpubench** (`experiments/gpubench`) measures transcribe.cpp on Vulkan and on the CPU against the sherpa-onnx recognizers; see the GPU section below.
+- **eval/wer_normalized.py** compares two hypothesis files item by item. "whisper" scores the way NVIDIA's model cards and the leaderboard do (Whisper's English normalizer, split compounds not counted); "plain" only drops case and punctuation. The interval on the difference is a paired bootstrap over items, or over groups with `--block REGEX`; `--list-degraded N` lists the items B made worse and `--gate ABS,REL` fails when B is worse by more than both margins.
+- **eval/metrics.py** scores one hypothesis file: plain, whisper and case- and punctuation-sensitive WER with S/D/I, insertion runs, and with `--terms`, term recall and precision and B-WER/U-WER. **eval/personal_set.py** turns dictations saved with `dictation.save_audio` into a test set (`stats`, `review`, `apply`, `manifest`). See `eval/README.md`.
+- **gpubench** (`experiments/gpubench`) measures transcribe.cpp on Vulkan and on the CPU against the sherpa-onnx recognizers; see the GPU section below. It takes the same ONNX Runtime flags as asrlab, `-live DIR` to run the preview recognizer alongside, and `-mode live` for the preview recognizer alone.
+- **vulkanbench** (`experiments/vulkanbench`) measures the shipped Vulkan recognizer's memory policies and runs it end to end through the daemon.
+- **bench-run** (`experiments/bench-run [-x] CMD...`) runs a decoding job holding one of three machine-wide slots, or all of them with `-x` for timing and GPU runs; after parallel runs froze the laptop once, every script here goes through it. The scripts call it as `data/bench-run`: link it once with `ln -s ../experiments/bench-run data/bench-run`.
 
 ## Results
 
@@ -177,6 +181,99 @@ NORM=prod /tmp/asrlab -mode oracle -count 0 -hyp ami.jsonl data/english-bench/co
 /tmp/evalmeeting -manifest data/meeting-bench/meetings/subset.json -n 3 -speed 0 -tag norm -normalize
 ```
 
+### Number formatting and homophone rules (`results/formatting`)
+
+`formatting/itn.py`, `formatting/sherpa_rule_fsts.py` and `formatting/homophones.py` score committed hypotheses. The FLEURS and AMI sets come from the one-pass runs, the dictations from the production stream. Read the folder's README for the tables.
+
+- **wetext ITN:** wetext's English ITN FSTs load as sherpa-onnx `rule_fsts` but output empty text (122/122). Applied in Python, they break ordinals and units and fail the whisper gate.
+- **r2 number rules (`text.FormatNumbers`, on by default as `polish.numbers`):** multi-word cardinals, thousands and years after in/since/by/of go to digits. Zero breaks on FLEURS and the dictations. Plain WER improves on FLEURS (+0.26 [+0.12, +0.44]) and on the dictations (+0.47 [+0.00, +1.04]). Whisper WER is unchanged. AMI, which spells numbers out, loses 0.10.
+- **Homophones:** ten context rules fix nothing and break 6 utterances; not built.
+
+### Known words matched by sound (`results/phonetic`)
+
+`internal/phonetic` compares spans of one to three transcript words with the user's known words (Settings › Words plus every custom-word spelling) by a phone edit distance that charges little for confusable phones. Pronunciations come from CMUdict, from sounds-like hints, or from a graphone G2P trained on CMUdict by `phonetic/train_g2p.py`. Everything here is text-level, on the committed hypotheses.
+
+- **G2P:** 69.72% word accuracy and 7.47% phone error rate on 12,730 held-out CMUdict words, 63.60% and 9.84% on the 923 names among them; 1.44 MB gzipped.
+- **Threshold:** an oracle vocabulary of rare reference words measures fixes; a 303-term developer vocabulary whose terms never occur measures false fires over 14,814 dictation, FLEURS and AMI items.
+
+  | Threshold | Words fixed / broken (dictations + FLEURS) | Control changes |
+  | --- | --- | --- |
+  | **0.10 (default)** | 5 + 12 / 0 | 0 |
+  | 0.125 | 6 + 16 / 0 | 1 |
+  | 0.15 | 6 + 26 / 0 | 5 |
+  | 0.25 | 9 + 43 / 0 | 31 |
+
+- **WER at the default** (whisper, oracle vocabulary, so an upper bound): dictations 4.37% → 4.14% (+0.23 [+0.05, +0.43]), FLEURS 3.53% → 3.45% (+0.08 [+0.03, +0.15]).
+- **Dictionary words are never replaced by sound alone:** allowing it broke 18 FLEURS words and changed 128 control items at 0.10. "Schengen" heard as "Shingen" is fixed by sound; "Shigen", "Schingen" (0.217 away) and the real word "Shenzhen" need a sounds-like hint.
+- **Cost:** 0.16 ms per 300-word text against 500 known words (2.4 ms if every unlisted word needs a fresh G2P prediction); 173 ms to build the matcher once per change of the lists, overlapped with speech; +7.8 MB (CMUdict) and +5.8 MB (G2P) only while known words exist; the binary grows by 2.3 MiB.
+
+### Capture edges: pre-roll and release tail (`results/capture`)
+
+`evaldaemon` gained `-press-offset`, `-release-offset`, `-pre-roll`, `-release-tail` and `-baseline`. Speech onset and end come from the audio's energy; press and release land in the 100 ms block that contains them. `results/capture/run.sh` runs every condition on FLEURS utterances: 20 in real time, 60 unpaced for accuracy.
+
+- **The daemon dropped the block a release arrived in**, losing up to 100 ms of speech before every release. `audio.release_tail` is counted from that block's start, so 0.1 s keeps the block without waiting for another.
+
+  | Release tail | Released at speech end | Released 0.1 s early | Added latency p90 (paired) |
+  | --- | --- | --- | --- |
+  | 0 (before) | last words 35/40, WER 5.69% | 33/40, 6.61% | – |
+  | **0.1 s (default)** | 38/40, 5.01% | 35/40, 5.69% | +0.03 s / +0.12 s |
+  | 0.2 s | 38/40, 5.47% | 38/40, 5.01% | +0.14 s / +0.14 s |
+
+  Unpaced, a 0.1 s tail on a release 0.1 s early lifts last-word recall from 97 to 109 of 120 and WER by 1.90 points [+0.46, +4.46]; no condition gets significantly worse. Pooled over the three release offsets the tail adds +0.01 s at p50 and +0.02 s at p90; the +0.12 s comes from two clips whose speech runs to their very end.
+- **Pre-roll:** 0.4 s already covers a press up to 0.3 s late; 0.5 and 0.6 s change first-word recall by at most one word in 120. It stays 0.4 s.
+- **Open:** two very quiet clips (peaks −44 and −51 dBFS) paste nothing when released at or before the end of speech, with or without a tail, because the VAD never confirms speech.
+- **`scripts/mic-ab`** records the processed default source and the raw microphone at once while you read a text, decodes both the way the daemon does and compares them. It needs your voice, so it has no results yet.
+
+### Window boundaries (`results/boundary`)
+
+Variants of `transcript.Stream`'s cut and merge, measured against the current code; none was better on any set, so none ships. `boundary.patch` holds all of them, and `experiments/boundary/run.sh` reruns them.
+
+- **Today:** each pause, or 15 s of speech, re-decodes the unfinished audio plus 4 s of final audio; cuts fall between two recognized words at the quietest 20 ms; the merge already drops tokens timed before the cut.
+- **Results** (current minus variant, whisper, 95% paired interval; negative = variant worse): dedupe of seam words within 0.3 s never fired; cutting at the quietest frame the VAD calls silence −0.05 [−0.28, +0.22]; cutting at the centre of the pause −0.28 [−0.52, −0.05]; 0.2 s of silence padding −2.46 [−7.21, +0.14] on the dictations and −1.02 [−1.67, −0.42] on 1000 AMI clips; padding clips to 1.5 s no effect.
+- **Boundary census:** errors within ±1 s of a cut against elsewhere are 6.42% vs 6.09% on the dictations and 6.78% vs 4.83% on FLEURS, so a better merge could win only a few errors per set.
+- **Open:** in one padded run the VAD missed 15 s of continuing speech and the 19 s window decoded to nothing; the no-context retry only checks VAD speech runs, so it did not fire. Unpadded runs never produced an empty window.
+
+### ONNX Runtime session options (`results/speed`)
+
+`speech.EngineOptions` passes ONNX Runtime session options to sherpa-onnx through its `cpu:<file>` provider config (written once to the cache directory, named by its content). `experiments/gpubench/speed.sh` runs the 24 dictations in real time through the production stream with the live preview alongside, each run with the machine to itself (load 1.5–3.2).
+
+| Threads, spinning | Release-to-text p50 / p90 | CPU-s per audio-s | RSS peak |
+| --- | --- | --- | --- |
+| 4, on (before) | 0.360 / 0.547 s | 1.111 | 1,833 MB |
+| **4, off (default now)** | 0.411 / 0.581 s | **0.488** | 1,819 MB |
+| 8, on | 0.324 / 0.506 s | 2.117 | 1,818 MB |
+| 8, off | 0.352 / 0.484 s | 0.637 | 1,839 MB |
+| 4, off, memory pattern off (shipped) | 0.405 / 0.610 s | 0.489 | 1,638 MB |
+
+- **Spinning off** cuts the CPU used during dictation by 56% for +51 ms at p50 and +34 ms at p90. The preview recognizer alone drops from 0.582 to 0.105 CPU-s per audio-s, and idle CPU after a stream from 0.028 cores to 0. Shipped as `asr.spinning = false`.
+- **Memory pattern off** stops the second decode of a given length from keeping another ~70 MB, and lowers the stream's peak RSS by 181 MB at no measured time cost. Shipped in `daemon.BuildEngines`.
+- **8 threads** with spinning off beat the old default on latency and CPU on this 8-core machine; untested on smaller CPUs, so the default stays 4.
+- **Text:** identical for every setting (24 of 24 dictations, 647 of 647 FLEURS sentences).
+
+### Blank penalty, re-decoding and token confidence (`results/decoder`, `results/speed`)
+
+- **Blank penalty** (0 minus setting, whisper, 95% paired interval): dictation stream +0.05 / −0.70 / −0.70 at 0.25 / 0.5 / 0.75; FLEURS +0.01 / +0.05 / +0.01; 1,000 AMI headset clips +0.25 [+0.04, +0.47] / +0.21 / +0.11. On one-pass decodes it trades deletions for insertions as expected; in the dictation stream 0.5 doubles the deletions (15 → 31), mostly one dictation whose last sentence and a half vanish when the windows move. `asr.blank_penalty` stays 0.
+- **Re-decoding** (`transcript.Stream` options, 24 dictations): no setting lowered the 2.89 seconds decoded per second of audio without costing WER. Less context (3 s, 2 s, none) loses 0.60–1.35 points with intervals excluding zero; `PauseCut` 0.7 saves 13% for −0.23 [−0.53, +0.05]; smaller `MaxWindow` decodes more. Defaults unchanged.
+- **Confidence:** the minimum token probability of a word (`speech.Token.LogProb`) flags wrong words with AUC 0.812 on the dictations and 0.771 on FLEURS. Below 0.5 it flags 1–2% of words, about half of them wrong, but catches only 10–14% of errors; below 0.9 it catches 53–65% while four of five flagged words are right. A third of dictation errors are deletions, which no word score can flag. Not used to gate text; usable as a hint for a review view or the LLM polish.
+- **Open:** small changes (3 s context, blank penalty 0.5) make the stream drop whole spans at window seams (`dict-14` loses its last ~15 words); the defaults never did on these sets. It looks like the gap in the empty-window retry noted under window boundaries.
+
+### fp32 against int8, and re-quantized int8 (`results/quant`)
+
+The official fp32 export of the same Parakeet Unified release (`csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-non-streaming` at `e69c9fb5…`) against the installed int8, which also quantizes its convolutions (77 `ConvInteger`, per-tensor uint8). `quant/requant.py` builds per-channel QInt8 variants: `rq` (MatMul only), `rqconv` (MatMul and Conv) and `rqpw` (MatMul only, after rewriting the encoder's 48 pointwise Conv1d layers as MatMul). `quant/run.sh` runs everything through gpubench.
+
+| Set | Input | int8 | fp32 | rqpw |
+| --- | --- | --- | --- | --- |
+| FLEURS | normalized | 3.53% | 3.52%, +0.01 [−0.08, +0.11] | 3.60%, −0.07 [−0.18, +0.04] |
+| 24 dictations | normalized | 4.37% | 4.23%, +0.14 [−0.10, +0.42] | 4.28%, +0.09 [−0.14, +0.36] |
+| 1,000 AMI clips | normalized | 8.90% | 8.87%, +0.03 [−0.31, +0.37] | 8.90%, +0.00 [−0.36, +0.37] |
+| FLEURS | raw | 5.13% | 3.95%, +1.18 [+0.87, +1.53] | 4.03%, +1.10 [+0.77, +1.46] |
+
+Whisper WER; differences are int8 minus the variant with the paired 95% interval.
+
+- **The int8 loss exists only on raw, quiet input,** caused by the quantized convolutions (`rqconv` keeps it). The daemon's level normalization already removes it, so fp32 gains nothing in production and costs 1.2 GB and ~30% more time. Not shipped.
+- **`rqpw` is about twice as fast at the same accuracy:** on the dictation path in real time with spinning and memory pattern off, release-to-text p50/p90 0.219/0.329 s against 0.405/0.610 s and 0.342 against 0.489 CPU-s per audio-s, for ~200 MB more peak RSS (1,836 against 1,638 MB). It passes `--gate 0.5,0.1` on all three normalized sets; the only interval that excludes zero is plain WER on normalized FLEURS, −0.15 [−0.28, −0.02]. The slow part of the installed int8 is `ConvInteger`.
+- **Not switched:** the files exist only locally; shipping needs a pinned host, a check that the model license allows redistributing a re-quantized copy, and measurements on AVX2-only x86 and on arm64. `asr.final_en` can point at a local copy meanwhile.
+
 ## GPU path: transcribe.cpp (Vulkan) vs sherpa-onnx (CPU)
 
 Hex runs the same Parakeet models as GGUF files on transcribe.cpp (ggml) with Metal or Vulkan. This section measures that path against dictatr's sherpa-onnx int8 recognizers on one machine and the same audio, before any product change. Files are in `results/gpu`.
@@ -290,7 +387,7 @@ With the daemon's decode-window level normalization (`-norm`, which is `audio.No
 - **Memory:** dictatr holds about 2 GB resident.
   - **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.
   - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.
-  - **Growth over time:** with transcribe.cpp the anonymous RSS grew from 0.05 GB after load to 0.69 GB over the 647 FLEURS decodes. Hex's session rotation (a fresh session after every decode, `-rotate`) left it at 0.66 GB, so a long-running daemon would need to watch it.
+  - **Growth over time:** with transcribe.cpp the anonymous RSS grew from 0.05 GB after load to 0.69 GB over the 647 FLEURS decodes, but 390 MiB of that is the audio gpubench loads up front: the library itself levels off at about 250 MB (`results/vulkan`). Hex's session rotation (a fresh session after every decode, `-rotate`) does not help (288 MB). The shipped engine keeps one session and calls `malloc_trim` after 1 s without a decode, which holds it at 108–119 MB between dictations with no measurable decode cost.
   - **transcribe.cpp on the CPU:** peaks at 1.5–2.0 GB RSS, 0.71–0.72 GB of which is the memory-mapped GGUF in reclaimable page cache.
 - **Load and warm-up:**
   - Loading a GGUF takes 0.23–0.67 s, including the 697 MiB copy to the device on Vulkan. The sherpa-onnx int8 models take 1.6–2.0 s, and the fp32 one 2.1–2.2 s.
@@ -299,7 +396,7 @@ With the daemon's decode-window level normalization (`-norm`, which is `audio.No
 
 ### Recommendation
 
-Adopt transcribe.cpp only as an optional Vulkan decoder behind `transcript.Stream`, not as dictatr's default recognizer runtime. Keep sherpa-onnx on the CPU.
+Adopt transcribe.cpp only as an optional Vulkan decoder behind `transcript.Stream`, not as dictatr's default recognizer runtime. Keep sherpa-onnx on the CPU. This is now shipped as `asr.engine = "vulkan"` in builds made with `scripts/install --vulkan` (`results/vulkan`): through the real daemon in real time, 24 dictations gave 4.14% against sherpa-onnx's 4.32% whisper WER (−0.19 [−0.56, +0.19], a tie) and stop-to-paste p50/p90 of 0.08/0.19 s against 0.30/0.55 s. A GGUF that fails to load or decode falls back to sherpa-onnx.
 
 - **Accuracy:** no reason to switch. With the daemon's level normalization, sherpa-onnx's int8 Unified matches the GGUF Q8_0 file in the stream and on FLEURS.
 - **On a working Vulkan driver the gain is speed and footprint:**
@@ -320,4 +417,4 @@ Conditions:
 - **Not measured:**
   - Meetings and far-field audio.
   - Cold page-cache loads.
-  - The RSS growth over a long-running process, which should be tested before shipping.
+  - The RSS growth over a long-running process (resolved above).

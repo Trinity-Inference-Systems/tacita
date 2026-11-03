@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# bench-run [-x] CMD...: run one decoding job while holding one of
+# BENCH_SLOTS (default 3) machine-wide slots; -x takes every slot, for
+# timing runs and GPU runs that must have the machine to themselves.
+# Parallel experiment runs once overloaded the laptop until it froze; every
+# heavy run in experiments/ goes through this. Slots are lock files in the
+# repository's data/ directory, however the script is invoked.
+set -euo pipefail
+dir=$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../data" && pwd)
+slots=${BENCH_SLOTS:-3}
+excl=0
+if [[ ${1:-} == -x ]]; then
+    excl=1
+    shift
+fi
+if [[ $# -eq 0 ]]; then
+    echo "usage: experiments/bench-run [-x] command [args...]" >&2
+    exit 2
+fi
+if [[ $excl == 1 ]]; then
+    # Slots in a fixed order, blocking: no deadlock with single-slot jobs,
+    # which never wait while holding a slot.
+    for ((i = 0; i < slots; i++)); do
+        exec {fd}>"$dir/.slot$i"
+        flock "$fd"
+    done
+    exec "$@"
+fi
+while :; do
+    for ((i = 0; i < slots; i++)); do
+        exec {fd}>"$dir/.slot$i"
+        if flock -n "$fd"; then
+            exec "$@"
+        fi
+        exec {fd}>&-
+    done
+    sleep 3
+done
