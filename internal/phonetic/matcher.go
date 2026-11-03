@@ -94,12 +94,19 @@ func New(entries []Entry, opts Options) *Matcher {
 		for _, t := range tokenize(written) {
 			m.known[t.lower] = true
 		}
-		seen := map[string]bool{}
+		seen := map[string]int{} // pronunciation -> index in m.targets
 		add := func(p []byte, hint bool) {
-			if len(p) < opts.MinPhones || seen[string(p)] {
+			if len(p) < opts.MinPhones {
 				return
 			}
-			seen[string(p)] = true
+			if k, ok := seen[string(p)]; ok {
+				// A hint the spelling already sounds like ("dictator" for
+				// "Dictatr", read by G2P) still marks it as the user's: it
+				// must reach dictionary words too.
+				m.targets[k].hint = m.targets[k].hint || hint
+				return
+			}
+			seen[string(p)] = len(m.targets)
 			m.targets = append(m.targets, target{entry: i, written: written, letters: letterKey(written),
 				phones: p, hint: hint})
 		}

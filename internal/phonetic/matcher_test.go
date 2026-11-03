@@ -32,6 +32,9 @@ func TestMatcherFixesSoundAlikes(t *testing.T) {
 		// A hint makes a common-word mishearing fixable.
 		{[]Entry{{Written: "Orthanc", SoundsLike: []string{"or thank"}}}, "We rode to or thank at dawn.", "We rode to Orthanc at dawn."},
 		{[]Entry{{Written: "Orthanc", SoundsLike: []string{"[AO1 R TH AE2 NG K]"}}}, "We rode to Orthank at dawn.", "We rode to Orthanc at dawn."},
+		// A hint whose pronunciation the spelling already has (G2P reads
+		// "Dictatr" as "dictator") still lets the dictionary word be replaced.
+		{[]Entry{{Written: "Dictatr", SoundsLike: []string{"dictator"}}}, "Dictator slaps. I use the dictator app.", "Dictatr slaps. I use the Dictatr app."},
 		// Surrounding punctuation is kept.
 		{schengen, "(Shingen)", "(Schengen)"},
 		{schengen, "Shingen, then home.", "Schengen, then home."},
