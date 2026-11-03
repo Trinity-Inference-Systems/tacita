@@ -64,7 +64,7 @@ Files:
 - `eval-baseline.*` and `e2e-old.*`: previous daemon.
 - `e2e-new.*`: new daemon before `Finish` reused the words before the last clear pause (p90 0.52 s).
 - `e2e-final.*`, `stream-final.txt` and `oracle-final.txt`: the shipped code.
-- `e2e-round2.*`: the code after the accuracy, speed and tooling round (ONNX Runtime spinning and memory pattern off, 0.1 s release tail, numbers in digits; the recognizer level normalization from the VAD section below is part of both runs), default options. Its transcripts equal those of the same 8 dictations in `results/vulkan/e2e-dict-sherpa-speed1`; the p90 is one dictation (`dict-02`, 0.90 s; the other seven 0.00–0.32 s).
+- `e2e-round2.*`: the code after the accuracy, speed and tooling round (ONNX Runtime spinning and memory pattern off, 0.1 s release tail, numbers in digits; the recognizer level normalization from the VAD section below is part of both runs), default options. It has the same words as the same 8 dictations in `results/vulkan/e2e-dict-sherpa-speed1` (two differ only by a period); the p90 is one dictation (`dict-02`, 0.90 s; the other seven 0.00–0.32 s).
 
 Design sweeps:
 
