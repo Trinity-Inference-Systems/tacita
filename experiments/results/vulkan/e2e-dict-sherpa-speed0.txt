@@ -1,0 +1,26 @@
+dict-00.wav wer=  5.1% del=0 first=1/2 last=2/2 pasted=true latency=1.75s
+dict-01.wav wer= 13.8% del=0 first=1/2 last=0/2 pasted=true latency=1.06s
+dict-02.wav wer= 10.6% del=3 first=2/2 last=1/2 pasted=true latency=1.34s
+dict-03.wav wer=  3.3% del=1 first=1/2 last=2/2 pasted=true latency=1.17s
+dict-04.wav wer=  7.2% del=1 first=2/2 last=2/2 pasted=true latency=2.05s
+dict-05.wav wer=  3.6% del=1 first=2/2 last=2/2 pasted=true latency=1.11s
+dict-06.wav wer=  1.8% del=0 first=2/2 last=2/2 pasted=true latency=1.03s
+dict-07.wav wer=  1.4% del=0 first=2/2 last=2/2 pasted=true latency=1.15s
+dict-08.wav wer=  4.6% del=2 first=2/2 last=2/2 pasted=true latency=1.15s
+dict-09.wav wer=  6.1% del=1 first=2/2 last=2/2 pasted=true latency=0.79s
+dict-10.wav wer=  5.3% del=0 first=2/2 last=2/2 pasted=true latency=0.91s
+dict-11.wav wer=  5.7% del=0 first=0/2 last=1/2 pasted=true latency=1.04s
+dict-12.wav wer=  6.3% del=0 first=2/2 last=2/2 pasted=true latency=2.08s
+dict-13.wav wer= 10.4% del=0 first=1/2 last=2/2 pasted=true latency=1.14s
+dict-14.wav wer=  5.1% del=0 first=2/2 last=2/2 pasted=true latency=1.10s
+dict-15.wav wer= 10.8% del=1 first=2/2 last=0/2 pasted=true latency=1.35s
+dict-16.wav wer=  5.9% del=0 first=2/2 last=1/2 pasted=true latency=1.14s
+dict-17.wav wer= 11.8% del=2 first=2/2 last=2/2 pasted=true latency=1.31s
+dict-18.wav wer=  8.8% del=0 first=2/2 last=2/2 pasted=true latency=0.93s
+dict-19.wav wer=  6.2% del=2 first=2/2 last=2/2 pasted=true latency=1.76s
+dict-20.wav wer=  4.2% del=0 first=2/2 last=2/2 pasted=true latency=0.97s
+dict-21.wav wer= 14.1% del=4 first=2/2 last=2/2 pasted=true latency=1.05s
+dict-22.wav wer=  4.3% del=0 first=2/2 last=2/2 pasted=true latency=1.07s
+dict-23.wav wer=  3.8% del=0 first=2/2 last=2/2 pasted=true latency=1.73s
+TOTAL threshold=0.50 pre_roll=0.40 release_tail=0.00 load=6.40 8.74 9.37..12.63 10.30 9.85 wall=2m21s
+SPEECH n=24 WER=6.64% (142/2140) deleted=18 nothing-pasted=0 first2=87.5% (42/48) last2=85.4% (41/48) latency p50=1.14s p90=1.76s max=2.08s

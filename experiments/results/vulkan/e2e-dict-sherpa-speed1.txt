@@ -1,0 +1,26 @@
+dict-00.wav wer=  1.3% del=0 first=1/2 last=2/2 pasted=true latency=0.33s
+dict-01.wav wer= 11.2% del=0 first=1/2 last=1/2 pasted=true latency=0.32s
+dict-02.wav wer= 10.6% del=3 first=2/2 last=1/2 pasted=true latency=0.63s
+dict-03.wav wer=  3.3% del=1 first=1/2 last=2/2 pasted=true latency=0.00s
+dict-04.wav wer=  7.2% del=0 first=2/2 last=2/2 pasted=true latency=0.08s
+dict-05.wav wer=  2.7% del=1 first=2/2 last=2/2 pasted=true latency=0.14s
+dict-06.wav wer=  1.8% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-07.wav wer=  0.0% del=0 first=2/2 last=2/2 pasted=true latency=0.04s
+dict-08.wav wer=  4.6% del=2 first=2/2 last=2/2 pasted=true latency=0.65s
+dict-09.wav wer=  6.1% del=1 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-10.wav wer=  5.3% del=0 first=2/2 last=2/2 pasted=true latency=0.51s
+dict-11.wav wer=  6.7% del=0 first=0/2 last=1/2 pasted=true latency=0.21s
+dict-12.wav wer=  4.5% del=0 first=2/2 last=2/2 pasted=true latency=0.41s
+dict-13.wav wer= 10.4% del=0 first=1/2 last=2/2 pasted=true latency=0.00s
+dict-14.wav wer=  3.8% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-15.wav wer=  9.8% del=1 first=2/2 last=0/2 pasted=true latency=0.31s
+dict-16.wav wer=  6.9% del=1 first=2/2 last=1/2 pasted=true latency=0.44s
+dict-17.wav wer= 11.8% del=1 first=2/2 last=2/2 pasted=true latency=0.55s
+dict-18.wav wer=  8.8% del=0 first=2/2 last=2/2 pasted=true latency=0.32s
+dict-19.wav wer=  3.8% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-20.wav wer=  7.0% del=0 first=2/2 last=2/2 pasted=true latency=0.41s
+dict-21.wav wer= 11.5% del=4 first=2/2 last=2/2 pasted=true latency=0.30s
+dict-22.wav wer=  4.3% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-23.wav wer=  3.8% del=0 first=2/2 last=2/2 pasted=true latency=0.29s
+TOTAL threshold=0.50 pre_roll=0.40 release_tail=0.00 load=12.47 17.23 13.20..2.16 2.60 5.51 wall=18m58s
+SPEECH n=24 WER=6.12% (131/2140) deleted=15 nothing-pasted=0 first2=87.5% (42/48) last2=87.5% (42/48) latency p50=0.30s p90=0.55s max=0.65s

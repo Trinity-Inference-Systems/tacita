@@ -1,0 +1,34 @@
+# load 3.13 4.53 6.92
+# model=data/gpu/models/unified-en/parakeet-unified-en-0.6b-Q8_0.gguf threads=4 passes=2 rotate=0 trim=false trim-idle=0s pause=1.5s items=647
+warm (load + probe decode) 0.33s on Vulkan0
+decodes=0 rss=135MB anon=55MB go=1MB file=79MB hwm=135MB gtt=703MB vram=1MB
+decodes=50 rss=241MB anon=161MB go=1MB file=79MB hwm=243MB gtt=706MB vram=3MB
+decodes=100 rss=247MB anon=167MB go=1MB file=79MB hwm=249MB gtt=706MB vram=3MB
+decodes=150 rss=268MB anon=188MB go=1MB file=79MB hwm=272MB gtt=706MB vram=3MB
+decodes=200 rss=289MB anon=209MB go=1MB file=79MB hwm=293MB gtt=706MB vram=4MB
+decodes=250 rss=309MB anon=229MB go=1MB file=79MB hwm=312MB gtt=706MB vram=4MB
+decodes=300 rss=319MB anon=239MB go=1MB file=79MB hwm=323MB gtt=706MB vram=4MB
+decodes=350 rss=303MB anon=223MB go=1MB file=79MB hwm=323MB gtt=706MB vram=4MB
+decodes=400 rss=317MB anon=238MB go=1MB file=79MB hwm=323MB gtt=706MB vram=4MB
+decodes=450 rss=319MB anon=240MB go=1MB file=79MB hwm=324MB gtt=706MB vram=4MB
+decodes=500 rss=320MB anon=240MB go=1MB file=79MB hwm=324MB gtt=706MB vram=4MB
+decodes=550 rss=320MB anon=240MB go=1MB file=79MB hwm=325MB gtt=706MB vram=4MB
+decodes=600 rss=321MB anon=241MB go=1MB file=79MB hwm=325MB gtt=706MB vram=4MB
+pass 1: latency p50=0.146s p90=0.205s max=0.408s, 0.016 CPU-s per audio-s, wall 117s, load 2.99 4.13 6.49
+pass 1: first decode after a pause p50=0.194s p90=0.238s max=0.324s
+decodes=650 rss=320MB anon=240MB go=1MB file=79MB hwm=325MB gtt=706MB vram=4MB
+decodes=700 rss=320MB anon=240MB go=1MB file=79MB hwm=325MB gtt=706MB vram=4MB
+decodes=750 rss=320MB anon=240MB go=1MB file=79MB hwm=325MB gtt=706MB vram=4MB
+decodes=800 rss=320MB anon=240MB go=1MB file=79MB hwm=325MB gtt=706MB vram=4MB
+decodes=850 rss=320MB anon=240MB go=1MB file=79MB hwm=325MB gtt=706MB vram=4MB
+decodes=900 rss=320MB anon=240MB go=1MB file=79MB hwm=325MB gtt=706MB vram=4MB
+decodes=950 rss=322MB anon=242MB go=1MB file=79MB hwm=326MB gtt=706MB vram=4MB
+decodes=1000 rss=325MB anon=245MB go=1MB file=79MB hwm=329MB gtt=706MB vram=4MB
+decodes=1050 rss=325MB anon=245MB go=1MB file=79MB hwm=329MB gtt=706MB vram=4MB
+decodes=1100 rss=325MB anon=245MB go=1MB file=79MB hwm=329MB gtt=706MB vram=4MB
+decodes=1150 rss=325MB anon=245MB go=1MB file=79MB hwm=330MB gtt=706MB vram=4MB
+decodes=1200 rss=325MB anon=245MB go=1MB file=79MB hwm=330MB gtt=706MB vram=4MB
+decodes=1250 rss=325MB anon=245MB go=1MB file=79MB hwm=330MB gtt=706MB vram=4MB
+pass 2: latency p50=0.150s p90=0.205s max=0.341s, 0.017 CPU-s per audio-s, wall 121s, load 3.42 3.96 6.14
+pass 2: first decode after a pause p50=0.183s p90=0.205s max=0.255s
+decodes=1294 rss=325MB anon=245MB go=1MB file=79MB hwm=330MB gtt=706MB vram=4MB

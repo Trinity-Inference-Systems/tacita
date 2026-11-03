@@ -1,0 +1,27 @@
+2026/11/03 00:05:54 final ASR on Vulkan0 (transcribe.cpp)
+dict-00.wav wer=  0.0% del=0 first=2/2 last=2/2 pasted=true latency=0.16s
+dict-01.wav wer= 13.8% del=0 first=1/2 last=1/2 pasted=true latency=0.14s
+dict-02.wav wer= 10.6% del=3 first=2/2 last=1/2 pasted=true latency=0.14s
+dict-03.wav wer=  3.3% del=1 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-04.wav wer=  6.0% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-05.wav wer=  2.7% del=1 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-06.wav wer=  1.8% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-07.wav wer=  0.0% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-08.wav wer=  3.4% del=2 first=2/2 last=2/2 pasted=true latency=0.23s
+dict-09.wav wer=  6.1% del=1 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-10.wav wer=  5.3% del=0 first=2/2 last=2/2 pasted=true latency=0.07s
+dict-11.wav wer=  4.8% del=0 first=1/2 last=1/2 pasted=true latency=0.12s
+dict-12.wav wer=  4.5% del=0 first=2/2 last=2/2 pasted=true latency=0.16s
+dict-13.wav wer= 10.4% del=0 first=1/2 last=2/2 pasted=true latency=0.00s
+dict-14.wav wer=  3.8% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-15.wav wer=  9.8% del=1 first=2/2 last=0/2 pasted=true latency=0.17s
+dict-16.wav wer=  6.9% del=1 first=2/2 last=1/2 pasted=true latency=0.18s
+dict-17.wav wer= 11.8% del=2 first=2/2 last=2/2 pasted=true latency=0.30s
+dict-18.wav wer=  6.6% del=0 first=2/2 last=2/2 pasted=true latency=0.08s
+dict-19.wav wer=  7.5% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-20.wav wer=  5.6% del=0 first=2/2 last=2/2 pasted=true latency=0.19s
+dict-21.wav wer=  9.0% del=4 first=2/2 last=2/2 pasted=true latency=0.14s
+dict-22.wav wer=  4.3% del=0 first=2/2 last=2/2 pasted=true latency=0.00s
+dict-23.wav wer=  3.8% del=0 first=2/2 last=2/2 pasted=true latency=0.05s
+TOTAL threshold=0.50 pre_roll=0.40 release_tail=0.00 load=2.02 2.53 4.50..2.69 2.54 3.15 wall=18m54s
+SPEECH n=24 WER=5.89% (126/2140) deleted=16 nothing-pasted=0 first2=93.8% (45/48) last2=87.5% (42/48) latency p50=0.08s p90=0.19s max=0.30s
