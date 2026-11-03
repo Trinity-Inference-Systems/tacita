@@ -57,12 +57,14 @@ Experiment code and results behind the dictation and meeting changes on `team-ma
 | Each utterance alone with one inserted pause | 96 utterances | 7.43% (159/2140) | |
 | Previous daemon, real time | 8 dictations | 9.96% (75/753) | p50 0.00 s, p90 0.32 s |
 | New daemon, real time | 8 dictations | 6.51% (49/753) | p50 0.05 s, p90 0.46 s |
+| Daemon after the accuracy, speed and tooling round (`67e767b`), real time, machine to itself | 8 dictations | 4.91% (37/753) | p50 0.09 s, p90 0.90 s |
 
 Files:
 
 - `eval-baseline.*` and `e2e-old.*`: previous daemon.
 - `e2e-new.*`: new daemon before `Finish` reused the words before the last clear pause (p90 0.52 s).
 - `e2e-final.*`, `stream-final.txt` and `oracle-final.txt`: the shipped code.
+- `e2e-round2.*`: the code after the accuracy, speed and tooling round (level normalization, ONNX Runtime spinning and memory pattern off, 0.1 s release tail), default options. Its transcripts equal those of the same 8 dictations in `results/vulkan/e2e-dict-sherpa-speed1`; the p90 is one dictation (`dict-02`, 0.90 s; the other seven 0.00–0.32 s).
 
 Design sweeps:
 
