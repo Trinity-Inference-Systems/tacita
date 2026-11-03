@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -67,10 +68,10 @@ func Inspect(root string, groups ...Group) []Status {
 func Verify(root string, groups ...Group) (map[string]string, error) {
 	found := map[string]string{}
 	var problems []string
-	meeting := false
+	var flags []string
 	for _, s := range Inspect(root, groups...) {
-		if s.Model.Group == Meeting {
-			meeting = true
+		if g := s.Model.Group; g != Core && !slices.Contains(flags, " --"+string(g)) {
+			flags = append(flags, " --"+string(g))
 		}
 		if s.Installed {
 			found[s.Model.ID] = s.Path
@@ -80,10 +81,7 @@ func Verify(root string, groups ...Group) (map[string]string, error) {
 			s.Model.ID, strings.Join(s.Missing, ", "), s.Path))
 	}
 	if len(problems) > 0 {
-		command := "dictatr models install"
-		if meeting {
-			command += " --meeting"
-		}
+		command := "dictatr models install" + strings.Join(flags, "")
 		return nil, installErr("models incomplete; run `%s`:\n%s", command, strings.Join(problems, "\n"))
 	}
 	return found, nil

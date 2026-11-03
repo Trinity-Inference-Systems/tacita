@@ -19,7 +19,7 @@ Commands:
   status                print daemon state
   settings              open Settings
   recover               copy the latest saved transcript to the clipboard
-  models install|verify [--meeting]
+  models install|verify [--meeting] [--vulkan]
                         download or check offline model weights
   ctl [--print] <command>
                         send start|stop|push|dictate|raw|meeting|collaborative|

@@ -16,6 +16,7 @@ type Group string
 const (
 	Core    Group = "core"    // dictation: VAD, wake words, live preview, final ASR
 	Meeting Group = "meeting" // meeting and collaborative speaker labels
+	Vulkan  Group = "vulkan"  // optional GPU final ASR (asr.engine = "vulkan")
 )
 
 // Artifact is one downloaded object.
@@ -64,6 +65,9 @@ const (
 	vadRevision  = "fba88cd2e921609e7675c3aaf51e0b9b295da4bc"
 	finalRepo    = "csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
 	finalRev     = "8c3a10fb13408c7a7054f6898958bf1c64a8d6c7"
+	ggufName     = "parakeet-unified-en-0.6b-gguf"
+	ggufRepo     = "handy-computer/parakeet-unified-en-0.6b-gguf"
+	ggufRev      = "7e948f21b7bdbac698d3318db9d350f1096f3b6c" // Hex's pin
 	sherpaGitHub = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
 )
 
@@ -134,6 +138,15 @@ var Catalog = []Model{
 			SHA256: "ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e",
 			Size:   40257283, File: embedName}},
 		License: "Apache-2.0 (NeMo)", LicenseURL: "https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/titanet_small",
+	},
+	// The same Unified English model as final_en, exported for transcribe.cpp
+	// (Q8_0). Only builds made with -tags vulkan use it.
+	{
+		ID: "final_en_vulkan", Title: "GPU transcription", Detail: "NVIDIA Parakeet Unified English 0.6B (GGUF Q8_0, Vulkan)",
+		Group: Vulkan, Relative: ggufName, Required: []string{"parakeet-unified-en-0.6b-Q8_0.gguf"},
+		Artifacts: []Artifact{hf(ggufRepo, ggufRev, "parakeet-unified-en-0.6b-Q8_0.gguf",
+			"4b50b6dd862bf6e346929aaf4f5eaacec003bfa3f56462d6c874b41ef2f38795", 731357568)},
+		License: "NVIDIA Open Model License (model); CC-BY-4.0 (GGUF export)", LicenseURL: "https://huggingface.co/" + ggufRepo,
 	},
 }
 

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"gitlab.com/integral-inference/dictatr/internal/config"
 )
 
 func sum(data []byte) string {
@@ -246,5 +248,24 @@ func TestArchivesRejectLinksAndBadHashes(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "kws")); !os.IsNotExist(err) {
 		t.Fatal("rejected archive published")
+	}
+}
+
+func TestVulkanModelIsOptionalAndWhereTheConfigLooks(t *testing.T) {
+	for _, m := range Select(Core, Meeting) {
+		if m.Group == Vulkan {
+			t.Fatalf("%s installs by default", m.ID)
+		}
+	}
+	gpu := Select(Vulkan)
+	if len(gpu) != 1 {
+		t.Fatalf("vulkan models: %v", gpu)
+	}
+	m := gpu[0]
+	if want := config.Default().ASR.FinalGGUF; "models/"+m.Relative+"/"+m.Required[0] != want {
+		t.Fatalf("installs %s/%s, config reads %s", m.Relative, m.Required[0], want)
+	}
+	if _, err := Verify(t.TempDir(), Vulkan); err == nil || !strings.Contains(err.Error(), "dictatr models install --vulkan") {
+		t.Fatalf("vulkan verify: %v", err)
 	}
 }

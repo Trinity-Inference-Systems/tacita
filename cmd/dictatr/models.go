@@ -21,12 +21,16 @@ func cmdModels(args []string) error {
 	action := args[0]
 	fs := flag.NewFlagSet("models "+action, flag.ContinueOnError)
 	meeting := fs.Bool("meeting", false, "include the optional speaker-labelling models")
+	vulkan := fs.Bool("vulkan", false, "include the GGUF model for asr.engine = \"vulkan\" (builds made with scripts/install --vulkan)")
 	if err := fs.Parse(args[1:]); err != nil {
 		return exitCode(2)
 	}
 	groups := []models.Group{models.Core}
 	if *meeting {
 		groups = append(groups, models.Meeting)
+	}
+	if *vulkan {
+		groups = append(groups, models.Vulkan)
 	}
 	root := paths.ModelsDir()
 	var found map[string]string
