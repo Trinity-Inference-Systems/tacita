@@ -204,6 +204,17 @@ func (d *Daemon) startTracker() {
 	d.tracker = voice.NewTracker(emb, p)
 }
 
+// warmVoice starts loading the speaker model when a voice is set up, so the
+// first dictation after starting has voice checks too. Loop only.
+func (d *Daemon) warmVoice() {
+	if !d.cfg().Dictation.FilterBackground || d.voiceProfile() == nil {
+		return
+	}
+	if path, err := d.voiceModelPath(); err == nil {
+		d.voiceModel.get(path)
+	}
+}
+
 // dropBackground removes the words other people said and logs what was
 // measured: how many voice checks ran, how your words scored, the words
 // least like your voice and what was dropped.

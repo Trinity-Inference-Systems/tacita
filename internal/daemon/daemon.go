@@ -246,6 +246,7 @@ func (d *Daemon) SourceError() error {
 func (d *Daemon) Run(ctx context.Context) error {
 	defer d.closeSource()
 	d.loadEngines()
+	d.warmVoice()
 	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 	for !d.quit {
