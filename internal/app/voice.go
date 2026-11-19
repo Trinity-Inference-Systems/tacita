@@ -96,7 +96,7 @@ func (a *App) apiEnrollVoice(w http.ResponseWriter, r *http.Request) {
 			publish(map[string]any{"error": "speaker model unavailable: " + m.err.Error(), "models": true})
 			return
 		}
-		p, err := voice.Enroll(m.emb, samples, a.cfg().Meeting.EmbeddingModel, req.Device)
+		p, err := voice.Enroll(m.emb, samples, a.cfg().Meeting.EmbeddingModel, micName(req.Device))
 		if err == nil {
 			err = p.Save(paths.VoiceProfile())
 		}
@@ -108,4 +108,19 @@ func (a *App) apiEnrollVoice(w http.ResponseWriter, r *http.Request) {
 		publish(map[string]any{"done": true, "created": float64(p.Created.Unix())})
 	}()
 	writeJSON(w, 200, map[string]any{"ok": true, "seconds": enrollSeconds})
+}
+
+// micName names the microphone a recording used: the chosen device, or
+// the system default at the time, so Settings can notice a later change.
+func micName(device string) string {
+	if device != "" {
+		return device
+	}
+	devs, _ := audio.InputDevices()
+	for _, d := range devs {
+		if d.IsDefault {
+			return d.Name
+		}
+	}
+	return ""
 }

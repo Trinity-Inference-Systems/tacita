@@ -271,8 +271,10 @@ async function loadPage(page) {
       S.maps = { vocabulary: v.entries || {}, snippets: s.entries || {}, words: w.entries || {} };
       S.mapWarnings = { vocabulary: (v.error ? [v.error] : []).concat(v.warnings || []), snippets: s.error ? [s.error] : [], words: w.error ? [w.error] : [] };
       S.voice = { ...(S.voice || {}), info: voice };
+      if (!S.devices) S.devices = await api("GET", "/api/devices").catch(() => []);
     } else if (page === "overview" || page === "system") {
       if (!S.devices) S.devices = await api("GET", "/api/devices").catch(() => []);
+      if (page === "overview") S.voice = { ...(S.voice || {}), info: await api("GET", "/api/voice").catch(() => ({})) };
     }
   } catch (e) {
     toast(e.message, "error");
@@ -382,6 +384,7 @@ function overview() {
       button("Keyboard Settings", () => reveal("keyboard"), { small: true })));
   }
   const allDone = steps.every((s) => s.querySelector(".check.done"));
+  const voiceStep = voiceSetupStep();
 
   return page("Overview", null,
     h("div", { class: "hero" },
@@ -393,6 +396,7 @@ function overview() {
           "Hover the pill for dictation and meeting notes.")),
       h("div", { class: "hero-art" }, h("img", { src: previewURL("hover-dictate"), alt: "Dictatr pill with dictation and meeting buttons", draggable: false }))),
     !allDone && group("Get started", steps, null, "checklist"),
+    voiceStep && group("Recommended", [voiceStep], null, "checklist"),
     h("div", { class: "how" },
       howCard("#0a84ff", I.mic, "Dictate", mac && S.config.hotkeys.fn_hold ? "Hold fn and speak; release to paste. Or click the mic on the pill." : "Press the shortcut, speak, press again to paste."),
       howCard("#ff375f", I.rec, "Meeting notes", "Click the record button on the pill. Stop to get a speaker-labelled transcript" + (S.config.meeting.summary_model ? " and summary." : ".")),
@@ -761,7 +765,11 @@ function voiceGroup() {
     } else {
       let detail = "About 30 seconds of reading on the microphone you dictate with. Only a voice summary is kept, never the audio.";
       if (v.processing) detail = "Learning your voice…";
-      else if (info.enrolled) detail = "Set up " + new Date(info.created * 1000).toLocaleDateString() + (info.device ? " with " + info.device : "") + ". Words in other voices are left out.";
+      else if (info.enrolled) {
+        const change = voiceMicChange();
+        detail = change ? `Set up with ${change.was}, but you now dictate with ${change.now}. Set it up again on this microphone so other people's words keep being left out.`
+          : "Set up " + new Date(info.created * 1000).toLocaleDateString() + (info.device ? " with " + info.device : "") + ". Words in other voices are left out.";
+      }
       else if (info.error) detail = info.error;
       const controls = [];
       if (v.models) controls.push(button(S.installing ? "Downloading…" : "Download speaker model", () => installModels("meeting"), { small: true, disabled: S.installing }));
@@ -771,6 +779,36 @@ function voiceGroup() {
     }
   }
   return group("Other people's voices", rows);
+}
+
+// currentMicName is the microphone dictation uses: the chosen one, or the
+// system default.
+function currentMicName() {
+  if (S.config.audio.device) return S.config.audio.device;
+  const def = (S.devices || []).find((d) => d.default);
+  return def ? def.name : "";
+}
+
+// voiceMicChange reports a voice set up on a microphone other than the one
+// dictation now uses; a voice sounds different through another microphone.
+function voiceMicChange() {
+  const info = (S.voice && S.voice.info) || {};
+  const now = currentMicName();
+  return info.enrolled && info.device && now && info.device !== now ? { was: info.device, now } : null;
+}
+
+// voiceSetupStep is the Overview's optional step: set up your voice, or set
+// it up again after a microphone change.
+function voiceSetupStep() {
+  if (!S.config.dictation.filter_background) return null;
+  const info = (S.voice && S.voice.info) || {};
+  const change = voiceMicChange();
+  if (info.enrolled && !change) return null;
+  const detail = change
+    ? `Your voice was set up with ${change.was}; you now dictate with ${change.now}. Set it up again so other people's words keep being left out.`
+    : "Optional. Read aloud for 30 seconds so Dictatr can leave out words other people nearby say while you dictate.";
+  return row([h("span", { class: "check" }, svg(I.check)), "Your voice"], detail,
+    button(change ? "Set up again" : "Set up…", async () => { await go("dictation"); startVoiceSetup(); }, { small: true }));
 }
 
 async function startVoiceSetup() {
@@ -808,7 +846,7 @@ async function voiceEvent(d) {
     S.voice = { ...S.voice, recording: false, processing: false, error: "", models: false, info: await api("GET", "/api/voice").catch(() => ({})) };
     toast("Voice set up");
   }
-  if (S.page === "dictation") render();
+  if (S.page === "dictation" || S.page === "overview") render();
 }
 
 // ---- pages: meetings -----------------------------------------------------------------------------
