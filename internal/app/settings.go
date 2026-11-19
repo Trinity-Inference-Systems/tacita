@@ -188,6 +188,9 @@ func (a *App) routes(s *settingsServer) http.Handler {
 	api("POST /api/control", a.apiControl)
 	api("POST /api/overlay/reset-position", a.apiResetPosition)
 	api("POST /api/mic/test", a.apiMicTest)
+	api("GET /api/voice", a.apiVoice)
+	api("POST /api/voice/enroll", a.apiEnrollVoice)
+	api("DELETE /api/voice", a.apiDeleteVoice)
 	api("GET /api/events", a.apiEvents)
 	return mux
 }

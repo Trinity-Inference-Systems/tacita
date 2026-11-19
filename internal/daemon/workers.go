@@ -16,6 +16,7 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/phonetic"
 	"gitlab.com/integral-inference/dictatr/internal/text"
 	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/dictatr/internal/voice"
 )
 
 func stripLeading(t, phrase string) string { return text.StripLeadingPhrase(t, phrase) }
@@ -51,15 +52,19 @@ type pasteItem struct {
 	again     bool // paste the last delivered text (paste_last)
 }
 
-// finishDictation completes the session's transcript, cleans and polishes
-// it once (a raw dictation only drops its wake and end phrases), saves the
-// commit for recovery and queues a single paste. saved is the whole
-// dictation's audio when the user opted into the test set, else nil.
-func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, wake bool, samples, saved []float32,
-	mode string, submit bool) {
+// finishDictation completes the session's transcript, drops words other
+// people nearby said, cleans and polishes it once (a raw dictation only
+// drops its wake and end phrases), saves the commit for recovery and
+// queues a single paste. saved is the whole dictation's audio when the user
+// opted into the test set, else nil.
+func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, tracker *voice.Tracker, wake bool,
+	samples, saved []float32, mode string, submit bool) {
 	toks, err := stream.Finish()
 	if errors.Is(err, transcript.ErrCancelled) {
 		return
+	}
+	if tracker != nil && err == nil {
+		toks = d.dropBackground(toks, tracker.Wait())
 	}
 	d.mu.Lock()
 	if d.token != token {

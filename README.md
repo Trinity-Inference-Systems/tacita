@@ -12,7 +12,8 @@ Speech recognition runs on your machine with [sherpa-onnx](https://github.com/k2
 - **Fast, accurate transcripts.** Dictatr transcribes while you talk, a sentence at a time with the sentences before it as context, so long dictations and pauses mid-thought come out as one coherent text and little is left to do when you stop.
 - **Live preview.** A small pill on the edge of the screen shows a waveform of your voice and your last few words as you speak.
 - **Hands-free.** Say "hey voice", dictate, then say "voice send". Dictatr pastes the text and presses Return, which is handy for chat and AI prompts.
-- **Meeting notes.** Record a conversation and get a Markdown transcript with timestamps and labelled speakers. A language model of your choice can add a summary.
+- **Meeting notes.** Record a conversation and get a Markdown transcript with timestamps and labelled speakers. A language model of your choice can add a summary. Optionally the other side of a call is transcribed from the computer's own audio.
+- **Your voice only.** With your voice set up, words other people nearby say while you dictate are left out.
 - **Collaborative drafts.** Several people can talk around one microphone. Dictatr pastes an editable draft labelled by speaker.
 - **Cleanup.**
   - Your own vocabulary, plus a list of names and terms that Dictatr matches by sound, so a word it mishears still comes out spelled your way.
@@ -263,6 +264,17 @@ Settings › Dictation has three lists:
 **Spoken punctuation and commands** are off by default. With them on, say "comma", "period" or "full stop", "question mark", "exclamation mark", "colon", "semicolon", "open quote", "close quote", "open paren", "close paren", "new line" or "new paragraph". Say "literal" first to get the word itself ("literal comma"). They are off by default because the words then always become punctuation: "the trial period ended" turns into "the trial. Ended".
 
 With AI polish on, Dictatr checks the polished text: if it lost a spelling from Vocabulary or Words, or a line break you dictated, Dictatr pastes the cleaned text without the polish.
+
+### Other people talking nearby
+
+Dictatr leaves out words that someone near you said while you dictated (Settings › Dictation › **Leave out other people's voices**, on by default; `filter_background` under `[dictation]`).
+
+- **Without setup** it drops only words that were both much quieter than you and that the recognizer was unsure of. That catches faint chatter; a clearly audible neighbour mostly gets through.
+- **With your voice set up** (Settings › Dictation › **Set up my voice**: read a short passage for 30 seconds) it also checks, every half second while you talk, whether the voice sounds like yours. Words in another voice that are also quieter than you or uncertain are dropped. Only a voice summary is saved (`voice.json` in the data folder), never the audio. The check uses the meeting speaker model; Settings offers to download it if it is missing.
+
+Your own words stay whenever the signals disagree. The checks run while you talk, so finishing a dictation waits for at most one half-second check (about 15 ms). With a voice set up the speaker model uses about 100 MB more memory; without one nothing extra is loaded.
+
+On recordings of meeting participants with other people's speech mixed in, the voice check removed 82% of the background words when the other voice was 12 dB quieter and 71% at 6 dB, and dropped none of the speaker's words when no one else talked. Around the other voice it costs a few of the speaker's own words: about 2% more of them were lost, against an error rate that fell from 50% to 18% (see `experiments/README.md`, "Background voices"). Someone talking at the same moment as you, as loud as you, can still get through; a microphone close to your mouth helps most.
 
 ### Meeting notes and collaborative drafts
 

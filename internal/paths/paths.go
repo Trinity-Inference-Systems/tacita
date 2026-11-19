@@ -78,6 +78,10 @@ func RecoveryDir() string { return filepath.Join(DataDir(), "recovery") }
 // MeetingsDir holds meeting recordings and transcripts.
 func MeetingsDir() string { return filepath.Join(DataDir(), "meetings") }
 
+// VoiceProfile is the enrolled voice that tells your dictation apart from
+// people talking nearby.
+func VoiceProfile() string { return filepath.Join(DataDir(), "voice.json") }
+
 // HistoryFile is the JSONL log of successfully inserted dictations.
 func HistoryFile() string { return filepath.Join(DataDir(), "history.jsonl") }
 

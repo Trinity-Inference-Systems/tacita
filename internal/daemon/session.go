@@ -127,7 +127,7 @@ func (d *Daemon) decoder() transcript.Decoder {
 		toks, err := refiner.Recognize(audio.Normalized(samples))
 		out := make([]transcript.Token, len(toks))
 		for i, t := range toks {
-			out[i] = transcript.Token{Text: t.Text, Start: t.Start}
+			out[i] = transcript.Token{Text: t.Text, Start: t.Start, LogProb: t.LogProb}
 		}
 		return out, err
 	}
@@ -149,7 +149,12 @@ func (d *Daemon) startTranscript(token int64, mode string, wake bool) {
 	}
 	d.stream = transcript.New(d.decoder(), opts)
 	if mode == config.ModeDictation {
-		d.stream.Append(d.turn.Audio(), false)
+		onset := d.turn.Audio()
+		d.stream.Append(onset, false)
+		d.startTracker()
+		if d.tracker != nil {
+			d.tracker.Add(onset, false)
+		}
 	}
 	d.wakeSession = wake
 	d.quiet, d.longPaused = 0, false
@@ -218,6 +223,9 @@ func (d *Daemon) listen(samples []float32) {
 	speech := e.VAD.IsSpeech()
 	if d.stream != nil {
 		d.stream.Append(samples, speech)
+		if d.tracker != nil {
+			d.tracker.Add(samples, speech)
+		}
 		if speech {
 			d.quiet, d.longPaused = 0, false
 		} else if d.quiet++; !d.longPaused && float64(d.quiet*blockSamples)/audio.SampleRate >= longPause {
@@ -455,8 +463,13 @@ func (d *Daemon) finishSession(turnAudio []float32, submit bool) {
 		mode = rawMode
 	}
 	d.stream = nil
+	tracker := d.tracker
+	d.tracker = nil
+	if tracker != nil {
+		tracker.Flush()
+	}
 	saved := d.takeSaveAudio()
-	d.submit(func() { d.finishDictation(token, stream, wake, turnAudio, saved, mode, submit) })
+	d.submit(func() { d.finishDictation(token, stream, tracker, wake, turnAudio, saved, mode, submit) })
 }
 
 func (d *Daemon) finishMeetingSession() {
@@ -525,6 +538,10 @@ func (d *Daemon) cancelCapture() {
 	if c := d.system; c != nil {
 		d.system = nil
 		c.discard(d.log)
+	}
+	if d.tracker != nil {
+		d.tracker.Close()
+		d.tracker = nil
 	}
 	d.mu.Lock()
 	for _, p := range d.processing {

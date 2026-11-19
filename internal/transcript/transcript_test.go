@@ -255,8 +255,8 @@ func TestCancelDiscardsTheTranscript(t *testing.T) {
 func TestContextRepunctuatesTheCut(t *testing.T) {
 	// A window that ends at a pause sees no continuation and closes the
 	// sentence; the next window's context shows it went on.
-	toks := []Token{{" w1", 0.2}, {" w2", 0.5}, {",", 0.6}, {" w3", 1.4}}
-	s := &Stream{final: []Token{{" w1", 0.2}, {" w2", 0.5}, {".", 0.6}}}
+	toks := []Token{{Text: " w1", Start: 0.2}, {Text: " w2", Start: 0.5}, {Text: ",", Start: 0.6}, {Text: " w3", Start: 1.4}}
+	s := &Stream{final: []Token{{Text: " w1", Start: 0.2}, {Text: " w2", Start: 0.5}, {Text: ".", Start: 0.6}}}
 	if got := Text(s.joinBoundary(toks, 1.0)); got != "w3" {
 		t.Fatalf("fresh tokens %q", got)
 	}

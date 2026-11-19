@@ -109,6 +109,10 @@ type Dictation struct {
 	// so they can be corrected into a personal test set. Off by default.
 	SaveAudio  bool   `toml:"save_audio"`
 	TestsetDir string `toml:"testset_dir"` // "" = data dir testset/
+	// FilterBackground leaves out words other people nearby said while
+	// you dictated: quiet words the recognizer was unsure of and, with
+	// your voice set up, words in another voice.
+	FilterBackground bool `toml:"filter_background"`
 }
 
 type Meeting struct {
@@ -226,7 +230,7 @@ func Default() *Config {
 			Numbers: true},
 		Exec:      Exec{AutoPaste: true},
 		Turn:      Turn{MaxSec: 20, FrontDrop: 0.1, TailS: 1.0},
-		Dictation: Dictation{KeepHistory: true, RecoveryTTL: 86400, SessionMaxS: 3600},
+		Dictation: Dictation{KeepHistory: true, RecoveryTTL: 86400, SessionMaxS: 3600, FilterBackground: true},
 		Meeting: Meeting{Mode: ModeDictation,
 			SegmentationModel: "models/sherpa-onnx-pyannote-segmentation-3-0/model.int8.onnx",
 			EmbeddingModel:    "models/nemo_en_titanet_small.onnx"},

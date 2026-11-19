@@ -113,11 +113,12 @@ func (s *fakeStreaming) Finalize(float64) string { return s.final }
 // times. It records the script blocks of each decoded window; gate (when
 // set) holds each call until closed.
 type fakeRefiner struct {
-	mu    sync.Mutex
-	texts []string
-	calls int
-	turns [][]int
-	gate  chan struct{}
+	mu     sync.Mutex
+	texts  []string
+	unsure map[int]bool // runs whose words come with low confidence
+	calls  int
+	turns  [][]int
+	gate   chan struct{}
 }
 
 func (r *fakeRefiner) Recognize(samples []float32) ([]speech.Token, error) {
@@ -151,10 +152,14 @@ func (r *fakeRefiner) Recognize(samples []float32) ([]speech.Token, error) {
 		}
 		words := strings.Fields(r.texts[s.run-1])
 		step := float64(s.to-s.from) / audio.SampleRate / float64(len(words))
+		var lp float32
+		if r.unsure[s.run] {
+			lp = -2
+		}
 		for i, w := range words {
 			at := float64(s.from)/audio.SampleRate + (float64(i)+0.5)*step
 			body := strings.TrimRight(w, ".,?!")
-			out = append(out, speech.Token{Text: " " + body, Start: at})
+			out = append(out, speech.Token{Text: " " + body, Start: at, LogProb: lp})
 			for _, p := range w[len(body):] {
 				out = append(out, speech.Token{Text: string(p), Start: at + 0.01})
 			}
@@ -325,10 +330,14 @@ func silence(n int) []step { return blocks(n, nil) }
 
 // talk is speech louder than audio.Normalized's target, so the windows
 // holding it reach the recognizer unscaled with their block ids intact.
-func talk(n int) []step {
+func talk(n int) []step { return talkAt(n, 0.75) }
+
+// talkAt is speech at amplitude amp; it reaches the recognizer unscaled
+// only in windows that also hold louder talk.
+func talkAt(n int, amp float32) []step {
 	return blocks(n, func(b []float32) {
 		for i := range b {
-			b[i] = 0.75 * float32(1-2*(i%2))
+			b[i] = amp * float32(1-2*(i%2))
 		}
 	})
 }
@@ -497,6 +506,28 @@ func TestManualStopPastesOnceWithoutEnterAfterCleanup(t *testing.T) {
 	}
 	if hist := h.historyTexts(); len(hist) != 1 || hist[0] != "HexT first. second." {
 		t.Errorf("history %q", hist)
+	}
+}
+
+func TestQuietUnsureBackgroundTalkIsLeftOut(t *testing.T) {
+	h := newHarness(t, nil)
+	h.ref.texts = []string{"ship the report today.", "lunch is downstairs."}
+	h.ref.unsure = map[int]bool{2: true}
+	// Someone across the room speaks 16 dB below the speaker.
+	h.run(silence(3), []step{h.send("push")}, talk(10), silence(4), talkAt(6, 0.12), silence(3),
+		[]step{h.send("push")}, silence(2))
+
+	if got := h.ins.all(); len(got) != 1 || got[0].text != "ship the report today." {
+		t.Fatalf("pastes %+v", got)
+	}
+
+	h = newHarness(t, func(c *config.Config) { c.Dictation.FilterBackground = false })
+	h.ref.texts = []string{"ship the report today.", "lunch is downstairs."}
+	h.ref.unsure = map[int]bool{2: true}
+	h.run(silence(3), []step{h.send("push")}, talk(10), silence(4), talkAt(6, 0.12), silence(3),
+		[]step{h.send("push")}, silence(2))
+	if got := h.ins.all(); len(got) != 1 || got[0].text != "ship the report today. lunch is downstairs." {
+		t.Fatalf("filter off: pastes %+v", got)
 	}
 }
 

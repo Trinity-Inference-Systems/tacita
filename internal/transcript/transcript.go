@@ -25,9 +25,12 @@ const SampleRate = 16000
 
 // Token is one recognized piece. Text starts with a space when it begins a
 // word; Start is its emission time in seconds from the start of the audio.
+// LogProb is the recognizer's log-probability of the piece (0 when the
+// engine reports none).
 type Token struct {
-	Text  string
-	Start float64
+	Text    string
+	Start   float64
+	LogProb float32
 }
 
 // Decoder recognizes one window; token times are relative to samples[0].

@@ -29,6 +29,7 @@ Experiment code and results behind the dictation and meeting changes on `team-ma
   - `-hyp FILE` (oracle and stream) writes each item's reference and hypothesis as JSON lines; oracle lines also carry tokens and log-probabilities.
   - `-threads`, `-spin`, `-mempattern` and `-blank` set the ONNX Runtime options and the blank penalty.
 - **evaldaemon** (`go build -o /tmp/evaldaemon ./experiments/evaldaemon && /tmp/evaldaemon -speed 1 -n 8 -out e2e.jsonl -log e2e.log`) replays dictations through the real daemon and engines. It starts with the push command, stops 0.3 s after the audio and captures the paste, then reports WER and the time from Stop to paste. `-press-offset` and `-release-offset` move the press and release relative to the speech found in the audio, `-pre-roll` and `-release-tail` override the config, and `-baseline` pairs a run with an earlier one. `EVAL_VOCAB` and `EVAL_WORDS` load a custom-word and a Words file, and `EVAL_GGUF` selects the Vulkan engine. The previous pipeline was measured with the same program built in a worktree at `e1daa14` (`/tmp/dictatr-old`).
+- **bgvoice** (`go run ./experiments/bgvoice -step build|run|score [-sweep]`) measures the background-voice filter (`internal/voice`). `build` mixes AMI headset segments of 12 participants into 96 "dictations" (two per participant, four conditions each) and writes 30 s enrollment recordings from another meeting; `run` transcribes each the way the daemon does with a `voice.Tracker` beside it and caches tokens and measurements under `data/bgvoice/cache`; `score` scores the filter from the cache, `-sweep` searches the thresholds, `OPTS='{"NotYou":0.25}'` overrides the defaults and `EXPLAIN=1` lists the speaker's own words the filter removed.
 - **evalmeeting** (`go build -o /tmp/evalmeeting ./experiments/evalmeeting && /tmp/evalmeeting -manifest data/meeting-bench/meetings/manifest.json -n 6`) transcribes each meeting with `transcript.Stream` (cached as `*.tokens.json`; `-speed` paces it) and diarizes it. It reports:
   - DER: 10 ms frames, 0.25 s collar, overlap scored, greedy one-to-one speaker mapping.
   - Word speaker accuracy: words inside a single reference speaker turn whose label maps to that speaker.
@@ -277,6 +278,24 @@ Whisper WER; differences are int8 minus the variant with the paired 95% interval
 - **The int8 loss exists only on raw, quiet input,** caused by the quantized convolutions (`rqconv` keeps it). The daemon's level normalization already removes it, so fp32 gains nothing in production and costs 1.2 GB and ~30% more time. Not shipped.
 - **`rqpw` is about twice as fast at the same accuracy:** on the dictation path in real time with spinning and memory pattern off, release-to-text p50/p90 0.219/0.329 s against 0.405/0.610 s and 0.342 against 0.489 CPU-s per audio-s, for ~200 MB more peak RSS (1,836 against 1,638 MB). It passes `--gate 0.5,0.1` on all three normalized sets; the only interval that excludes zero is plain WER on normalized FLEURS, −0.15 [−0.28, −0.02]. The slow part of the installed int8 is `ConvInteger`.
 - **Shipped as the default final model** (`final_en` in the model catalog, folder `parakeet-unified-en-0.6b-int8-pw`). The files are in this project's GitLab package registry, pinned by SHA-256, with the NVIDIA Open Model License and the `NOTICE.txt` its redistribution clause asks for; the license allows distributing derivative models. Until a user downloads it, the daemon keeps using the previous int8 export. Not yet measured on AVX2-only x86 or on arm64.
+
+### Background voices (`bgvoice`)
+
+Does dropping words someone else said help, and what does it cost the speaker? Set: the 12 AMI test-set participants with the most headset speech; two dictations each of four consecutive segments (2.5–10 s) from meetings other than the enrollment one, 0.8 s apart, and about 30 s of enrollment from the meeting with the most of their speech. Other people's segments (2–5 s, other meeting series) are reverberated (synthetic room, RT60 0.4 s) and mixed in: `gap-12` and `gap-6` put one in each pause, 12 and 6 dB below the speaker's active level; `over-12` lays one over every other segment, 12 dB down. Headset recordings also carry their own crosstalk. Transcribed with the shipped recognizer, VAD and `transcript.Stream` (no pacing, every voice check run), on orthanc.
+
+WER against the speaker's own words (about 1,340 per condition), plain normalization:
+
+| Filter | clean | gap-12 | gap-6 | over-12 |
+| --- | --- | --- | --- | --- |
+| off | 10.4% (S59 D66 I14) | 50.0% (S113 D39 I517) | 60.0% (S131 D78 I594) | 18.8% (S90 D106 I56) |
+| loudness + confidence | 10.4% (S59 D66 I14) | 49.7% (S113 D39 I513) | 59.8% (S131 D78 I591) | 18.8% (S89 D107 I56) |
+| loudness + confidence + voice (shipped) | 10.4% (S59 D66 I14) | 18.0% (S87 D62 I92) | 28.0% (S110 D94 I171) | 16.4% (S82 D116 I21) |
+
+- **The voice check does the work.** Background words (insertions) fall by 82% at −12 dB and 71% at −6 dB; on clean speech not one word changes. The price is next to the other voice: 10–23 more of the speaker's words deleted per condition (up to 1.7%), mostly at the change of voice, where a 1.5 s check hears both.
+- **Loudness and confidence alone barely help:** a voice 12 dB down, reverberant, is still recognized with confidence, so "quiet and unsure" seldom holds. They matter in combination: without them the voice rules leave 23.8% on `gap-12` instead of 18.0%.
+- **Thresholds** (`voice.DefaultOptions`): the sweep's best configuration that adds no error on clean speech. Allowing 15 extra clean errors (`NotYou` 0.25) reaches 16.4% on `gap-12`, not worth losing the speaker's words. The thresholds were chosen on this same set; a held-out set of real dictations with background talk (`dictation.save_audio`) would confirm them.
+- **Pause gating dropped:** treating audio the voice check calls foreign as silence while recording (so it neither holds back a pause nor gets decoded) lost 7 of the speaker's words on clean speech (10.4% → 11.1%) and removed no more background. Not shipped.
+- **Cost:** a 1.5 s check takes 15.7 ms on one thread (TitaNet-S fp32, this laptop), one every 0.5 s of speech; the filter takes 46 µs for a 150-word dictation. The model adds 107 MB RSS, loaded only while a voice is set up. A dynamically quantized int8 TitaNet-S needs 59 MB but takes 48.6 ms per check; not used.
 
 ## GPU path: transcribe.cpp (Vulkan) vs sherpa-onnx (CPU)
 

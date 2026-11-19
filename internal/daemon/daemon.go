@@ -25,6 +25,7 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/meeting"
 	"gitlab.com/integral-inference/dictatr/internal/recovery"
 	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/dictatr/internal/voice"
 )
 
 // blockSamples is the capture block (100 ms).
@@ -70,6 +71,9 @@ type Options struct {
 	// OpenSystem opens the computer's audio output for a meeting with
 	// meeting.system_audio on; nil where it cannot be recorded.
 	OpenSystem func(cfg *config.Config) (SystemSource, error)
+	// OpenVoiceModel loads the speaker model for voice checks (default:
+	// speech.NewSpeakerEmbedder; tests replace it).
+	OpenVoiceModel func(model string) (voice.Embedder, error)
 	// RecordPath records the next session's audio to a WAV (diagnostics).
 	RecordPath string
 	// OnStatus is called after state changes (may be nil).
@@ -123,6 +127,10 @@ type Daemon struct {
 	quiet         int                // blocks since the VAD last heard speech
 	longPaused    bool               // this silence already finalized the transcript
 	quit          bool
+	tracker       *voice.Tracker // this dictation's background-voice measurements
+	profile       cachedProfile
+
+	voiceModel *voiceModel // speaker model for voice checks; shared with Settings
 
 	// Shared with workers; guarded by mu.
 	mu             sync.Mutex
@@ -154,6 +162,7 @@ func New(o Options) *Daemon {
 		d.log = nopLogger{}
 	}
 	d.setConfig(o.Config)
+	d.voiceModel = newVoiceModel(o.OpenVoiceModel, d.log)
 	d.wg.Add(2)
 	go d.worker()
 	go d.pasteLoop()
@@ -664,4 +673,5 @@ func (d *Daemon) Close() {
 	if d.engines != nil {
 		d.engines.Close()
 	}
+	d.voiceModel.close()
 }

@@ -266,9 +266,11 @@ async function loadPage(page) {
     } else if (page === "meetings") {
       [S.meetings, S.systemDevices] = await Promise.all([api("GET", "/api/meetings"), api("GET", "/api/system-devices").catch(() => [])]);
     } else if (page === "dictation") {
-      const [v, s, w] = await Promise.all([api("GET", "/api/maps/vocabulary"), api("GET", "/api/maps/snippets"), api("GET", "/api/maps/words")]);
+      const [v, s, w, voice] = await Promise.all([api("GET", "/api/maps/vocabulary"), api("GET", "/api/maps/snippets"), api("GET", "/api/maps/words"),
+        api("GET", "/api/voice").catch(() => ({}))]);
       S.maps = { vocabulary: v.entries || {}, snippets: s.entries || {}, words: w.entries || {} };
       S.mapWarnings = { vocabulary: (v.error ? [v.error] : []).concat(v.warnings || []), snippets: s.error ? [s.error] : [], words: w.error ? [w.error] : [] };
+      S.voice = { ...(S.voice || {}), info: voice };
     } else if (page === "overview" || page === "system") {
       if (!S.devices) S.devices = await api("GET", "/api/devices").catch(() => []);
     }
@@ -668,6 +670,7 @@ function dictation() {
   }
   return page("Dictation", "Where finished text goes and how it is cleaned up.",
     group("When you finish", finish),
+    voiceGroup(),
     group("Cleanup", [
       row("Clean up text", "Fix custom words, drop filler like “um” and “uh”, and repair glued words — all on this computer.",
         toggle(c.polish.deterministic, (v) => saveQuiet("polish", "deterministic", v))),
@@ -733,6 +736,79 @@ async function testLLM(cfg) {
   }
   S.llm.busy = false;
   render();
+}
+
+// ---- voice setup -------------------------------------------------------------------------------
+
+const VOICE_PASSAGE = "I'm setting up my voice so dictation can tell me apart from the people around me. " +
+  "Most days I write emails, notes and messages, and now and then a longer document about plans for the week. " +
+  "If someone nearby starts talking while I speak, their words should stay out of my text. " +
+  "I'll keep reading at my usual pace and volume, the way I normally talk to my computer. " +
+  "Numbers like twenty-five or nineteen eighty-nine, a name or two, and quick questions are part of everyday speech, so they belong here as well. " +
+  "Is that enough? I'll just keep going until the bar fills up.";
+
+function voiceGroup() {
+  const c = S.config;
+  const v = S.voice || {};
+  const info = v.info || {};
+  const rows = [row("Leave out other people's voices",
+    "Drops words someone else said while you dictated: quiet words the recognizer was unsure of and, once your voice is set up, words in another voice. Your own words stay when in doubt.",
+    toggle(c.dictation.filter_background, (x) => saveQuiet("dictation", "filter_background", x)))];
+  if (c.dictation.filter_background) {
+    if (v.recording) {
+      rows.push(row("Read this aloud", h("span", { class: "selectable" }, VOICE_PASSAGE),
+        h("div", { class: "meter", id: "voice-meter" }, h("i", { style: { width: Math.round((v.progress || 0) * 100) + "%" } }))));
+    } else {
+      let detail = "About 30 seconds of reading on the microphone you dictate with. Only a voice summary is kept, never the audio.";
+      if (v.processing) detail = "Learning your voice…";
+      else if (info.enrolled) detail = "Set up " + new Date(info.created * 1000).toLocaleDateString() + (info.device ? " with " + info.device : "") + ". Words in other voices are left out.";
+      else if (info.error) detail = info.error;
+      const controls = [];
+      if (v.models) controls.push(button(S.installing ? "Downloading…" : "Download speaker model", () => installModels("meeting"), { small: true, disabled: S.installing }));
+      controls.push(button(info.enrolled ? "Set up again" : "Set up my voice", startVoiceSetup, { small: true, kind: info.enrolled ? "" : "primary", disabled: v.processing }));
+      if (info.enrolled) controls.push(button("Remove", removeVoice, { kind: "plain", small: true }));
+      rows.push(row("Your voice", detail, controls, { error: v.error || null }));
+    }
+  }
+  return group("Other people's voices", rows);
+}
+
+async function startVoiceSetup() {
+  S.voice = { ...(S.voice || {}), recording: true, progress: 0, error: "", models: false, processing: false };
+  render();
+  try {
+    await api("POST", "/api/voice/enroll", { device: S.config.audio.device });
+  } catch (e) {
+    S.voice = { ...S.voice, recording: false, error: e.message };
+    render();
+  }
+}
+
+async function removeVoice() {
+  try {
+    S.voice = { ...(S.voice || {}), info: await api("DELETE", "/api/voice"), error: "" };
+  } catch (e) {
+    toast(e.message, "error");
+  }
+  render();
+}
+
+async function voiceEvent(d) {
+  S.voice = S.voice || {};
+  if (d.level !== undefined) {
+    if (!S.voice.recording) return;
+    S.voice.progress = d.progress;
+    const bar = document.querySelector("#voice-meter > i");
+    if (bar) bar.style.width = Math.round(Math.min(1, d.progress) * 100) + "%";
+    return;
+  }
+  if (d.processing) S.voice = { ...S.voice, recording: false, processing: true };
+  if (d.error) S.voice = { ...S.voice, recording: false, processing: false, error: d.error, models: !!d.models };
+  if (d.done) {
+    S.voice = { ...S.voice, recording: false, processing: false, error: "", models: false, info: await api("GET", "/api/voice").catch(() => ({})) };
+    toast("Voice set up");
+  }
+  if (S.page === "dictation") render();
 }
 
 // ---- pages: meetings -----------------------------------------------------------------------------
@@ -1029,6 +1105,8 @@ function connectEvents() {
       const bar = document.querySelector("#mic-meter > i");
       if (bar && !d.done && !d.error) bar.style.width = Math.round(d.level * 100) + "%";
       else if (S.page === "overview") render();
+    } else if (ev.type === "voice") {
+      voiceEvent(ev.data);
     }
   };
   es.onerror = () => {
