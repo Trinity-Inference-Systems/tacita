@@ -3,9 +3,9 @@ package app
 import (
 	"errors"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/daemon"
-	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/daemon"
+	"gitlab.com/integral-inference/tacita/internal/platform"
 )
 
 // escapeWanted reports whether the bare Escape key should cancel: only

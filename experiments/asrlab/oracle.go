@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/audio"
 )
 
 var punct = regexp.MustCompile(`[^\p{L}\p{N}' ]+`)

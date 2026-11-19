@@ -64,7 +64,7 @@ type Vulkan struct {
 // the first decode.
 func NewVulkan(cfg VulkanConfig) (*Vulkan, error) {
 	if info, err := os.Stat(cfg.Model); err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
-		return nil, fmt.Errorf("GGUF model missing: %s; run dictatr models install --vulkan", cfg.Model)
+		return nil, fmt.Errorf("GGUF model missing: %s; run tacita models install --vulkan", cfg.Model)
 	}
 	return &Vulkan{cfg: cfg}, nil
 }

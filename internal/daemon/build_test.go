@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/speech"
 )
 
 type lines []string

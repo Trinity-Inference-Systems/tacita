@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/testset"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/testset"
 )
 
 func testsetLines(t *testing.T, dir string) []testset.Record {

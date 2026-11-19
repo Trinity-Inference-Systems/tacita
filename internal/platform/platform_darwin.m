@@ -16,7 +16,7 @@
 
 static volatile int mainLoopRunning = 0;
 
-void dictatr_set_main_loop_running(int running) { mainLoopRunning = running; }
+void tacita_set_main_loop_running(int running) { mainLoopRunning = running; }
 
 static void onMain(dispatch_block_t block) {
   if ([NSThread isMainThread] || !mainLoopRunning) {
@@ -28,7 +28,7 @@ static void onMain(dispatch_block_t block) {
 
 // ---- focus ---------------------------------------------------------------
 
-char *dictatr_focus_identity(int *reason) {
+char *tacita_focus_identity(int *reason) {
   *reason = 0;
   if (!AXIsProcessTrusted()) {
     *reason = 1;
@@ -72,7 +72,7 @@ static BOOL sameFocus(const char *expected) {
     return YES;
   }
   int reason = 0;
-  char *now = dictatr_focus_identity(&reason);
+  char *now = tacita_focus_identity(&reason);
   BOOL same = now != NULL && strcmp(now, expected) == 0;
   free(now);
   return same;
@@ -121,7 +121,7 @@ static void postKey(CGKeyCode code, CGEventFlags flags) {
   if (src) CFRelease(src);
 }
 
-int dictatr_key(int chord) {
+int tacita_key(int chord) {
   if (!AXIsProcessTrusted()) {
     return 3;
   }
@@ -145,7 +145,7 @@ int dictatr_key(int chord) {
 
 // ---- clipboard -----------------------------------------------------------
 
-int dictatr_copy(const char *text) {
+int tacita_copy(const char *text) {
   NSString *str = [NSString stringWithUTF8String:text];
   __block int rc = 0;
   onMain(^{
@@ -158,7 +158,7 @@ int dictatr_copy(const char *text) {
   return rc;
 }
 
-int dictatr_paste(const char *text, const char *expected) {
+int tacita_paste(const char *text, const char *expected) {
   if (!AXIsProcessTrusted()) {
     return 3;
   }
@@ -201,7 +201,7 @@ int dictatr_paste(const char *text, const char *expected) {
   if (!sameFocus(expected)) {
     return 1;
   }
-  dictatr_key(2);
+  tacita_key(2);
   usleep(120000);
   onMain(^{
     NSPasteboard *board = [NSPasteboard generalPasteboard];
@@ -237,7 +237,7 @@ static OSStatus onHotkey(EventHandlerCallRef next, EventRef event, void *userDat
       hk.signature != 'dtrh') {
     return eventNotHandledErr;
   }
-  dictatrHotkeyEvent((int)hk.id, GetEventKind(event) == kEventHotKeyPressed ? 1 : 0);
+  tacitaHotkeyEvent((int)hk.id, GetEventKind(event) == kEventHotKeyPressed ? 1 : 0);
   return noErr;
 }
 
@@ -277,7 +277,7 @@ static BOOL namedKeycode(const char *key, UInt32 *code) {
   return NO;
 }
 
-int dictatr_hotkey_register(int id, const char *key, int mods) {
+int tacita_hotkey_register(int id, const char *key, int mods) {
   if (id < 0 || id >= 16) {
     return -1;
   }
@@ -314,7 +314,7 @@ int dictatr_hotkey_register(int id, const char *key, int mods) {
   return rc;
 }
 
-void dictatr_hotkeys_clear(void) {
+void tacita_hotkeys_clear(void) {
   onMain(^{
     for (int i = 0; i < 16; i++) {
       if (hotkeyRefs[i] != NULL) {
@@ -325,7 +325,7 @@ void dictatr_hotkeys_clear(void) {
   });
 }
 
-int dictatr_hotkey_escape(int id, int on) {
+int tacita_hotkey_escape(int id, int on) {
   if (id < 0 || id >= 16) {
     return -1;
   }
@@ -368,17 +368,17 @@ static void onFnEvent(NSEvent *event) {
                             NSEventModifierFlagShift)) != 0;
     if (down && !fnHeld && !others) {
       fnHeld = YES;
-      dictatrFnEvent(1);
+      tacitaFnEvent(1);
     } else if (!down && fnHeld) {
       fnHeld = NO;
-      dictatrFnEvent(0);
+      tacitaFnEvent(0);
     }
   } else if (event.type == NSEventTypeKeyDown && fnHeld) {
-    dictatrFnEvent(2);  // fn+key is a keyboard shortcut, not dictation
+    tacitaFnEvent(2);  // fn+key is a keyboard shortcut, not dictation
   }
 }
 
-void dictatr_fn_monitor_start(void) {
+void tacita_fn_monitor_start(void) {
   onMain(^{
     if (fnGlobalMonitor != nil) {
       return;
@@ -396,7 +396,7 @@ void dictatr_fn_monitor_start(void) {
   });
 }
 
-void dictatr_fn_monitor_stop(void) {
+void tacita_fn_monitor_stop(void) {
   onMain(^{
     if (fnGlobalMonitor != nil) {
       [NSEvent removeMonitor:fnGlobalMonitor];
@@ -410,7 +410,7 @@ void dictatr_fn_monitor_stop(void) {
   });
 }
 
-int dictatr_fn_usage_type(void) {
+int tacita_fn_usage_type(void) {
   CFPropertyListRef value = CFPreferencesCopyAppValue(CFSTR("AppleFnUsageType"), CFSTR("com.apple.HIToolbox"));
   if (value == NULL) {
     return -1;
@@ -427,7 +427,7 @@ int dictatr_fn_usage_type(void) {
 
 static NSMutableDictionary<NSString *, NSSound *> *sounds;
 
-void dictatr_sound_register(const char *name, const void *wav, int len) {
+void tacita_sound_register(const char *name, const void *wav, int len) {
   NSString *key = [NSString stringWithUTF8String:name];
   NSData *data = [NSData dataWithBytes:wav length:(NSUInteger)len];
   onMain(^{
@@ -441,7 +441,7 @@ void dictatr_sound_register(const char *name, const void *wav, int len) {
   });
 }
 
-void dictatr_sound_play(const char *name) {
+void tacita_sound_play(const char *name) {
   NSString *key = [NSString stringWithUTF8String:name];
   dispatch_block_t play = ^{
     NSSound *sound = sounds[key];
@@ -459,7 +459,7 @@ void dictatr_sound_play(const char *name) {
 
 // ---- permissions ---------------------------------------------------------
 
-int dictatr_mic_status(void) {
+int tacita_mic_status(void) {
   switch ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio]) {
     case AVAuthorizationStatusNotDetermined:
       return 0;
@@ -473,17 +473,17 @@ int dictatr_mic_status(void) {
   return 0;
 }
 
-void dictatr_mic_request(void) {
+void tacita_mic_request(void) {
   [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio
                            completionHandler:^(BOOL granted){
                            }];
 }
 
-int dictatr_screen_capture_allowed(void) { return CGPreflightScreenCaptureAccess() ? 1 : 0; }
+int tacita_screen_capture_allowed(void) { return CGPreflightScreenCaptureAccess() ? 1 : 0; }
 
-void dictatr_screen_capture_request(void) { CGRequestScreenCaptureAccess(); }
+void tacita_screen_capture_request(void) { CGRequestScreenCaptureAccess(); }
 
-int dictatr_ax_trusted(int prompt) {
+int tacita_ax_trusted(int prompt) {
   if (prompt) {
     NSDictionary *opts = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt : @YES};
     return AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)opts) ? 1 : 0;
@@ -491,19 +491,19 @@ int dictatr_ax_trusted(int prompt) {
   return AXIsProcessTrusted() ? 1 : 0;
 }
 
-void dictatr_open_url(const char *url) {
+void tacita_open_url(const char *url) {
   NSURL *u = [NSURL URLWithString:[NSString stringWithUTF8String:url]];
   if (u != nil) {
     [[NSWorkspace sharedWorkspace] openURL:u];
   }
 }
 
-void dictatr_reveal(const char *path) {
+void tacita_reveal(const char *path) {
   NSURL *u = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
   [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[ u ]];
 }
 
-void dictatr_open_path(const char *path) {
+void tacita_open_path(const char *path) {
   [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:path]]];
 }
 
@@ -513,7 +513,7 @@ static BOOL inAppBundle(void) {
   return [[NSBundle mainBundle].bundlePath hasSuffix:@".app"] && [NSBundle mainBundle].bundleIdentifier != nil;
 }
 
-int dictatr_login_item_status(void) {
+int tacita_login_item_status(void) {
   if (@available(macOS 13.0, *)) {
     if (!inAppBundle()) {
       return -1;
@@ -530,10 +530,10 @@ int dictatr_login_item_status(void) {
   return -1;
 }
 
-char *dictatr_login_item_set(int enabled) {
+char *tacita_login_item_set(int enabled) {
   if (@available(macOS 13.0, *)) {
     if (!inAppBundle()) {
-      return strdup("Start at login needs the installed Dictatr app");
+      return strdup("Start at login needs the installed Tacita app");
     }
     NSError *error = nil;
     BOOL ok = enabled ? [[SMAppService mainAppService] registerAndReturnError:&error]

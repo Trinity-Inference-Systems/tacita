@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/phonetic"
+	"gitlab.com/integral-inference/tacita/internal/phonetic"
 )
 
 // Known holds the user's known words: the Words list (words.json, written

@@ -1,7 +1,7 @@
-// Resources linked into dictatr.exe and "Dictatr App.exe" by
+// Resources linked into tacita.exe and "Tacita App.exe" by
 // scripts/build-windows, which fills in the __VERSION*__ placeholders.
-1 ICON "dictatr.ico"
-1 24 "dictatr.manifest"
+1 ICON "tacita.ico"
+1 24 "tacita.manifest"
 
 1 VERSIONINFO
 FILEVERSION __VERSIONC__
@@ -17,11 +17,11 @@ BEGIN
     BLOCK "040904b0"
     BEGIN
       VALUE "CompanyName", "Integral Inference Incorporated and Trinity Inference Systems Incorporated"
-      VALUE "FileDescription", "Dictatr"
+      VALUE "FileDescription", "Tacita"
       VALUE "FileVersion", "__VERSION__"
-      VALUE "InternalName", "dictatr"
+      VALUE "InternalName", "tacita"
       VALUE "LegalCopyright", "Copyright (c) 2026 Integral Inference Incorporated and Trinity Inference Systems Incorporated. MIT License."
-      VALUE "ProductName", "Dictatr"
+      VALUE "ProductName", "Tacita"
       VALUE "ProductVersion", "__VERSION__"
     END
   END

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"gitlab.com/integral-inference/dictatr/internal/text"
+	"gitlab.com/integral-inference/tacita/internal/text"
 )
 
 // SpeechLine is one transcribed, speaker-labelled interval.

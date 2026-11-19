@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 // A microphone near speakers hears the other side of a call a moment after

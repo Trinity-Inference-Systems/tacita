@@ -47,7 +47,7 @@ const clusterThreshold = 1.0
 func NewDiarizer(segmentation, embedding string, threads int) (*Diarizer, error) {
 	for _, p := range []string{segmentation, embedding} {
 		if info, err := os.Stat(p); err != nil || !info.Mode().IsRegular() {
-			return nil, errors.New("speaker models missing; run dictatr models install --meeting")
+			return nil, errors.New("speaker models missing; run tacita models install --meeting")
 		}
 	}
 	cfg := so.OfflineSpeakerDiarizationConfig{
@@ -73,8 +73,8 @@ func (d *Diarizer) impl() unsafe.Pointer {
 	return *(*unsafe.Pointer)(unsafe.Pointer(d.sd))
 }
 
-//export dictatrDiarizeProgress
-func dictatrDiarizeProgress(done, total C.int32_t, arg unsafe.Pointer) C.int32_t {
+//export tacitaDiarizeProgress
+func tacitaDiarizeProgress(done, total C.int32_t, arg unsafe.Pointer) C.int32_t {
 	_, _ = done, total
 	cancelled := cgo.Handle(uintptr(arg)).Value().(func() bool)
 	if cancelled() {
@@ -94,13 +94,13 @@ func (d *Diarizer) Process(samples []float32, cancelled func() bool) ([]Region, 
 	}
 	h := cgo.NewHandle(cancelled)
 	defer h.Delete()
-	var segs *C.dictatr_segment
+	var segs *C.tacita_segment
 	var count C.int32_t
-	rc := C.dictatr_diarize(d.impl(), (*C.float)(unsafe.Pointer(&samples[0])), C.int32_t(len(samples)),
+	rc := C.tacita_diarize(d.impl(), (*C.float)(unsafe.Pointer(&samples[0])), C.int32_t(len(samples)),
 		C.uintptr_t(h), &segs, &count)
 	if cancelled() {
 		if segs != nil {
-			C.dictatr_free_segments(segs)
+			C.tacita_free_segments(segs)
 		}
 		return nil, ErrCancelled
 	}
@@ -110,7 +110,7 @@ func (d *Diarizer) Process(samples []float32, cancelled func() bool) ([]Region, 
 	if segs == nil || count == 0 {
 		return nil, nil
 	}
-	defer C.dictatr_free_segments(segs)
+	defer C.tacita_free_segments(segs)
 	raw := unsafe.Slice(segs, int(count))
 	out := make([]Region, len(raw))
 	for i, s := range raw {

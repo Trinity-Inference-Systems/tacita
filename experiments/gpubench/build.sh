@@ -45,7 +45,7 @@ fetch parakeet-tdt-0.6b-v3-gguf 85ac09ea12fc4b1112fa76810059364bc6adc9de parakee
     5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7
 
 # Control: sherpa-onnx's unquantized (fp32) export of TDT v2, linked under
-# the int8 file names dictatr's loader expects.
+# the int8 file names tacita's loader expects.
 F=$G/models/sherpa-v2-fp32
 if [[ ! -e $F/encoder.weights ]]; then
     uvx --from huggingface_hub hf download csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2 \

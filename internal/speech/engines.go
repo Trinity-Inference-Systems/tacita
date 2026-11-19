@@ -1,4 +1,4 @@
-// Package speech wraps the sherpa-onnx engines dictatr uses: Silero VAD,
+// Package speech wraps the sherpa-onnx engines tacita uses: Silero VAD,
 // the wake/end keyword spotter, the streaming preview recognizer, the
 // authoritative offline Parakeet recognizer and offline speaker diarization.
 package speech
@@ -16,7 +16,7 @@ import (
 
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 const sampleRate = 16000
@@ -56,7 +56,7 @@ func (o EngineOptions) ortConfig() string {
 	if b.Len() == 0 {
 		return ""
 	}
-	return "# ONNX Runtime session options written by dictatr (sherpa-onnx provider config)\n" + b.String()
+	return "# ONNX Runtime session options written by tacita (sherpa-onnx provider config)\n" + b.String()
 }
 
 // Provider returns the sherpa-onnx provider string for o: "cpu", or
@@ -104,7 +104,7 @@ func requireFiles(dir string, names ...string) error {
 		}
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("model files missing in %s: %s; run dictatr models install",
+		return fmt.Errorf("model files missing in %s: %s; run tacita models install",
 			dir, strings.Join(missing, ", "))
 	}
 	return nil
@@ -137,7 +137,7 @@ const vadWindow = 512
 // NewVAD loads the detector.
 func NewVAD(c VADConfig) (*VAD, error) {
 	if info, err := os.Stat(c.Model); err != nil || info.Size() == 0 {
-		return nil, fmt.Errorf("VAD model not found: %s; run dictatr models install", c.Model)
+		return nil, fmt.Errorf("VAD model not found: %s; run tacita models install", c.Model)
 	}
 	cfg := so.VadModelConfig{
 		SileroVad: so.SileroVadModelConfig{

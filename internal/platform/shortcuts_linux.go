@@ -10,7 +10,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/config"
 )
 
 // Global shortcuts through the XDG GlobalShortcuts portal (GNOME 48+, KDE
@@ -64,7 +64,7 @@ type shortcutPortal struct {
 
 var portalShortcuts shortcutPortal
 
-// usable probes once whether the portal can bind shortcuts for dictatr
+// usable probes once whether the portal can bind shortcuts for tacita
 // (interface present and app id accepted).
 func (s *shortcutPortal) usable() bool {
 	s.mu.Lock()
@@ -177,7 +177,7 @@ func (s *shortcutPortal) register(keys config.ParsedHotkeys, handler func(Hotkey
 			// Hyprland's portal assigns no keys (users bind them with its
 			// global dispatcher), so only assigned keys replace GNOME's.
 			if GNOMESession() && anyTrigger(triggers) {
-				// The desktop now owns the keys; Dictatr's own GNOME
+				// The desktop now owns the keys; Tacita's own GNOME
 				// keybindings would fire every action twice.
 				if err := RemoveGNOMEShortcuts(); err != nil {
 					portalLog("old GNOME shortcuts not removed: %v", err)

@@ -9,7 +9,7 @@
 set -euo pipefail
 B=data/gpu/bin
 G=data/gpu/models
-S=$HOME/.local/share/dictatr/models
+S=$HOME/.local/share/tacita/models
 R=experiments/results/gpu
 FLEURS=data/dictation-bench/utt/manifest.json
 DICT=data/dictation-bench/dict/manifest.json
@@ -60,7 +60,7 @@ done
 for e in sherpa-unified sherpa-v2 vk-unified vk-v2 vk-v3 cpu-unified cpu-v2; do
     run "oracle-dict-$e" "$e" -mode oracle -repeat 3 "$DICT"
 done
-# Dictatr's incremental transcript.Stream, each decode awaited (speed 0).
+# Tacita's incremental transcript.Stream, each decode awaited (speed 0).
 for e in sherpa-unified sherpa-v2 vk-unified vk-v2 cpu-unified; do
     run "stream0-dict-$e" "$e" -mode stream -speed 0 -repeat 3 "$DICT"
 done

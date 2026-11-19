@@ -98,9 +98,9 @@ release:
   script:
     - apk add --no-cache curl jq
     - version="${CI_COMMIT_TAG#v}"
-    - registry="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/dictatr/$version"
+    - registry="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/tacita/$version"
     - cd dist
-    - find . -maxdepth 1 -type f -name 'dictatr*' | sed 's|^\./||' | sort > files
+    - find . -maxdepth 1 -type f -name 'tacita*' | sed 's|^\./||' | sort > files
     - xargs sha256sum < files > SHA256SUMS
     - echo SHA256SUMS >> files
     - cat SHA256SUMS
@@ -111,8 +111,8 @@ release:
         links="$(printf '%s' "$links" | jq -c --arg name "$f" --arg url "$registry/$f" \
           '. + [{name: $name, url: $url, direct_asset_path: ("/" + $name), link_type: "package"}]')"
       done < files
-      jq -n --arg tag "$CI_COMMIT_TAG" --arg name "Dictatr $version" \
-        --arg description "${CI_COMMIT_TAG_MESSAGE:-Dictatr $version}" --argjson links "$links" \
+      jq -n --arg tag "$CI_COMMIT_TAG" --arg name "Tacita $version" \
+        --arg description "${CI_COMMIT_TAG_MESSAGE:-Tacita $version}" --argjson links "$links" \
         '{tag_name: $tag, name: $name, description: $description, assets: {links: $links}}' > release.json
       curl --fail-with-body -sS -w '\n' -H "JOB-TOKEN: $CI_JOB_TOKEN" -H "Content-Type: application/json" \
         --data @release.json "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases"

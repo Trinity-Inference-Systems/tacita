@@ -22,9 +22,9 @@ const (
 	portalRequest  = "org.freedesktop.portal.Request"
 	portalSession  = "org.freedesktop.portal.Session"
 	portalRegistry = "org.freedesktop.host.portal.Registry"
-	// portalAppID names dictatr.desktop; the portal only accepts an app id
+	// portalAppID names tacita.desktop; the portal only accepts an app id
 	// whose launcher is installed.
-	PortalAppID = "dictatr"
+	PortalAppID = "tacita"
 )
 
 // errPortalCancelled is a portal request the user dismissed.
@@ -33,13 +33,13 @@ var errPortalCancelled = errors.New("cancelled")
 // portalLog reports asynchronous portal outcomes on the app's stderr log.
 func portalLog(format string, args ...any) { log.Printf("desktop portal: "+format, args...) }
 
-// portal is a private session-bus connection registered as the dictatr app.
+// portal is a private session-bus connection registered as the tacita app.
 type portal struct {
 	conn *dbus.Conn
 	obj  dbus.BusObject
 }
 
-// openPortal connects and registers dictatr's app id. Host apps have none
+// openPortal connects and registers tacita's app id. Host apps have none
 // unless they register before any other portal call on the connection:
 // GlobalShortcuts refuses apps without one, and RemoteDesktop grants are
 // stored per app id, so every connection registers the same one.
@@ -51,7 +51,7 @@ func openPortal() (*portal, error) {
 	p := &portal{conn: conn, obj: conn.Object(portalBus, portalPath)}
 	if err := p.obj.Call(portalRegistry+".Register", 0, PortalAppID, map[string]dbus.Variant{}).Err; err != nil {
 		conn.Close()
-		return nil, fmt.Errorf("desktop portal refused app id %q (needs xdg-desktop-portal 1.19+ and dictatr.desktop installed): %w", PortalAppID, err)
+		return nil, fmt.Errorf("desktop portal refused app id %q (needs xdg-desktop-portal 1.19+ and tacita.desktop installed): %w", PortalAppID, err)
 	}
 	return p, nil
 }
@@ -71,7 +71,7 @@ func (p *portal) version(iface string) uint32 {
 func portalToken() string {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
-	return "dictatr_" + hex.EncodeToString(b)
+	return "tacita_" + hex.EncodeToString(b)
 }
 
 // requestPath is the Request object the portal creates for handle token.

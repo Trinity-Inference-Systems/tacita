@@ -10,7 +10,7 @@ import (
 
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/audio"
 )
 
 type tok struct {
@@ -182,7 +182,7 @@ func simulate(dir, manifest, method string, threads, limit int, p simParams) {
 	if limit > 0 && limit < len(items) {
 		items = items[:limit]
 	}
-	vadModel := os.ExpandEnv("$HOME/.local/share/dictatr/models/silero_vad_v5.onnx")
+	vadModel := os.ExpandEnv("$HOME/.local/share/tacita/models/silero_vad_v5.onnx")
 	rec := newRec(dir, threads, method, "", 0)
 	var errs, words, decodes int
 	var decodedSec, audioSec float64

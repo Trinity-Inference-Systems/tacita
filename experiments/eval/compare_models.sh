@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Decode the same test sets with Parakeet Unified and Parakeet TDT v2 (the
-# int8 sherpa-onnx exports dictatr installs) and keep every hypothesis for
+# int8 sherpa-onnx exports tacita installs) and keep every hypothesis for
 # eval/wer_normalized.py. Each pair runs side by side, four threads each.
 # Qwen3-ASR 1.7B, when downloaded to data/english-bench/models, is decoded
 # on the subsets only: it is about ten times slower.
@@ -9,7 +9,7 @@
 #   experiments/eval/compare_models.sh /tmp/asrlab
 set -euo pipefail
 LAB=${1:?usage: compare_models.sh ASRLAB_BINARY}
-M="$HOME/.local/share/dictatr/models"
+M="$HOME/.local/share/tacita/models"
 declare -A MODEL=(
     [unified]="$M/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
     [v2]="$M/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"

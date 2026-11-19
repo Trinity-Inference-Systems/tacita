@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/speech"
 )
 
 func render(lines []SpeechLine) string {

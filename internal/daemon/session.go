@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/meeting"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/meeting"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 // shortTurn bounds turns that need recognized words to count (seconds).

@@ -36,7 +36,7 @@ func (d *Daemon) Print(name string) *PrintRequest {
 	case d.ctl <- command{name: name, print: r}:
 	default:
 		d.log.Printf("control queue full; dropped %s", name)
-		r.result <- Printed{Err: errors.New("dictatr is busy; try again")}
+		r.result <- Printed{Err: errors.New("tacita is busy; try again")}
 	}
 	return r
 }

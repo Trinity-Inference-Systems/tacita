@@ -1,4 +1,4 @@
-// Package config loads, validates and edits ~/.config/dictatr/config.toml.
+// Package config loads, validates and edits ~/.config/tacita/config.toml.
 //
 // TOML sections mirror the structs below (e.g. [vad] threshold = 0.5). Missing
 // keys keep their defaults; unknown keys are reported as warnings. Editing is
@@ -18,7 +18,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 type VAD struct {
@@ -158,7 +158,7 @@ type Overlay struct {
 	Enabled bool `toml:"enabled"`
 }
 
-// Config is the complete dictatr configuration.
+// Config is the complete tacita configuration.
 type Config struct {
 	VAD       VAD       `toml:"vad"`
 	KWS       KWS       `toml:"kws"`
@@ -197,7 +197,7 @@ const (
 
 // FinalENFallback names the model to use while the default final model is
 // not installed yet: the previous default, which an update leaves on disk
-// until `dictatr models install` fetches the new one. "" for any other
+// until `tacita models install` fetches the new one. "" for any other
 // final model.
 func (c *Config) FinalENFallback() string {
 	if c.ASR.FinalEN != defaultFinalENModel {

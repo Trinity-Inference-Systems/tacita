@@ -28,7 +28,7 @@ import (
 	"sync"
 	"unsafe"
 
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 // rotate replaces the session after every decode, inside the timed call, as

@@ -1,6 +1,6 @@
 # Evaluation harness
 
-Experiment code and results behind the dictation and meeting changes on `team-main` (commits `31fd9f5` to `e1dc926`), the recognizer comparison below, and the accuracy, speed and tooling round that followed the research run in `runs/20261102-dictation-wer` (known words matched by sound, numbers, capture edges, ONNX Runtime options, the optional Vulkan recognizer and the measured rejections), kept for review. None of it is part of the product build. The programs load the installed models from `~/.local/share/dictatr/models` and read benchmark audio from `data/`, which is not committed (FLEURS and AMI are CC BY 4.0; GigaSpeech has its own terms); the scripts below rebuild it. Everything ran on a Ryzen 7 8845H with other work running, so latencies are indicative unless a section says a run had the machine to itself.
+Experiment code and results behind the dictation and meeting changes on `team-main` (commits `31fd9f5` to `e1dc926`), the recognizer comparison below, and the accuracy, speed and tooling round that followed the research run in `runs/20261102-dictation-wer` (known words matched by sound, numbers, capture edges, ONNX Runtime options, the optional Vulkan recognizer and the measured rejections), kept for review. None of it is part of the product build. The programs load the installed models from `~/.local/share/tacita/models` and read benchmark audio from `data/`, which is not committed (FLEURS and AMI are CC BY 4.0; GigaSpeech has its own terms); the scripts below rebuild it. Everything ran on a Ryzen 7 8845H with other work running, so latencies are indicative unless a section says a run had the machine to itself.
 
 ## Data
 
@@ -28,7 +28,7 @@ Experiment code and results behind the dictation and meeting changes on `team-ma
   - `-mode probe|speed WAV...` prints recognizer output and speed.
   - `-hyp FILE` (oracle and stream) writes each item's reference and hypothesis as JSON lines; oracle lines also carry tokens and log-probabilities.
   - `-threads`, `-spin`, `-mempattern` and `-blank` set the ONNX Runtime options and the blank penalty.
-- **evaldaemon** (`go build -o /tmp/evaldaemon ./experiments/evaldaemon && /tmp/evaldaemon -speed 1 -n 8 -out e2e.jsonl -log e2e.log`) replays dictations through the real daemon and engines. It starts with the push command, stops 0.3 s after the audio and captures the paste, then reports WER and the time from Stop to paste. `-press-offset` and `-release-offset` move the press and release relative to the speech found in the audio, `-pre-roll` and `-release-tail` override the config, and `-baseline` pairs a run with an earlier one. `EVAL_VOCAB` and `EVAL_WORDS` load a custom-word and a Words file, and `EVAL_GGUF` selects the Vulkan engine. The previous pipeline was measured with the same program built in a worktree at `e1daa14` (`/tmp/dictatr-old`).
+- **evaldaemon** (`go build -o /tmp/evaldaemon ./experiments/evaldaemon && /tmp/evaldaemon -speed 1 -n 8 -out e2e.jsonl -log e2e.log`) replays dictations through the real daemon and engines. It starts with the push command, stops 0.3 s after the audio and captures the paste, then reports WER and the time from Stop to paste. `-press-offset` and `-release-offset` move the press and release relative to the speech found in the audio, `-pre-roll` and `-release-tail` override the config, and `-baseline` pairs a run with an earlier one. `EVAL_VOCAB` and `EVAL_WORDS` load a custom-word and a Words file, and `EVAL_GGUF` selects the Vulkan engine. The previous pipeline was measured with the same program built in a worktree at `e1daa14` (`/tmp/tacita-old`).
 - **bgvoice** (`go run ./experiments/bgvoice -step build|run|score [-sweep]`) measures the background-voice filter (`internal/voice`). `build` mixes AMI headset segments of 12 participants into 96 "dictations" (two per participant, four conditions each) and writes 30 s enrollment recordings from another meeting; `run` transcribes each the way the daemon does with a `voice.Tracker` beside it and caches tokens and measurements under `data/bgvoice/cache`; `score` scores the filter from the cache, `-sweep` searches the thresholds, `OPTS='{"NotYou":0.25}'` overrides the defaults and `EXPLAIN=1` lists the speaker's own words the filter removed.
 - **evalmeeting** (`go build -o /tmp/evalmeeting ./experiments/evalmeeting && /tmp/evalmeeting -manifest data/meeting-bench/meetings/manifest.json -n 6`) transcribes each meeting with `transcript.Stream` (cached as `*.tokens.json`; `-speed` paces it) and diarizes it. It reports:
   - DER: 10 ms frames, 0.25 s collar, overlap scored, greedy one-to-one speaker mapping.
@@ -103,7 +103,7 @@ Clustering threshold for TitaNet-small embeddings (sherpa-onnx complete linkage)
 
 ### Recognizers: Parakeet Unified against TDT v2 (`results/models`)
 
-Both models are the int8 sherpa-onnx exports dictatr installs, greedy decoding, scored with `eval/wer_normalized.py` ("whisper" normalization). A negative difference favours Unified. `scores.txt` has every pair, both normalizations and the error types; `*.jsonl.gz` hold every hypothesis. The GigaSpeech files leave out the reference transcripts, which GigaSpeech's terms do not allow republishing: score them with `--refs data/english-bench/open-asr/gigaspeech_cleaned-wav/manifest.json` after rebuilding that export.
+Both models are the int8 sherpa-onnx exports tacita installs, greedy decoding, scored with `eval/wer_normalized.py` ("whisper" normalization). A negative difference favours Unified. `scores.txt` has every pair, both normalizations and the error types; `*.jsonl.gz` hold every hypothesis. The GigaSpeech files leave out the reference transcripts, which GigaSpeech's terms do not allow republishing: score them with `--refs data/english-bench/open-asr/gigaspeech_cleaned-wav/manifest.json` after rebuilding that export.
 
 | Speech | Set | Unified | v2 | Unified − v2 (95% interval) |
 | --- | --- | --- | --- | --- |
@@ -300,13 +300,13 @@ WER against the speaker's own words (about 1,340 per condition), plain normaliza
 
 ## GPU path: transcribe.cpp (Vulkan) vs sherpa-onnx (CPU)
 
-Hex runs the same Parakeet models as GGUF files on transcribe.cpp (ggml) with Metal or Vulkan. This section measures that path against dictatr's sherpa-onnx int8 recognizers on one machine and the same audio, before any product change. Files are in `results/gpu`.
+Hex runs the same Parakeet models as GGUF files on transcribe.cpp (ggml) with Metal or Vulkan. This section measures that path against tacita's sherpa-onnx int8 recognizers on one machine and the same audio, before any product change. Files are in `results/gpu`.
 
 ### Setup
 
 - **Machine:** Ryzen 7 8845H (8 cores), Radeon 780M integrated GPU (2 GB carve-out, Mesa 26.0.8 RADV, Vulkan 1.4), 28 GB RAM, Ubuntu 26.04.
 - **transcribe.cpp:** v0.4.1 (`4d7c1ccefd39e5a9ea36cca5f8fefc6dcc14b99b`, MIT), the release Hex pins (Hex adds one patch that only trims which Vulkan shaders are built). It is built the way Hex's Linux release is (`scripts/build-linux.sh` there): shared, `GGML_NATIVE=OFF` (AVX2 CPU kernels), no system BLAS. There is one build with Vulkan and one CPU-only build.
-- **Threads:** 4 for every engine, dictatr's default `asr.threads`.
+- **Threads:** 4 for every engine, tacita's default `asr.threads`.
 - **Audio:** the 24 dictations (`data/dictation-bench/dict`) and the 647 FLEURS utterances (`data/dictation-bench/utt`) from Data above.
 
 | Model | Source | sha256 |
@@ -323,7 +323,7 @@ Hex runs the same Parakeet models as GGUF files on transcribe.cpp (ggml) with Me
 **gpubench** (`experiments/gpubench`) loads one engine (sherpa-onnx through `internal/speech`, or transcribe.cpp through its C API with `-tags tcpp`) and runs one mode:
 
 - `oracle` decodes each clip whole. This is the release-to-text of a recognizer without streaming. An item's latency is the median of round-robin passes (three for the dictations, one for FLEURS).
-- `stream` drives dictatr's `transcript.Stream` with the production options and the engine as its decoder, using asrlab's loop (VAD, pauses, Stop 0.3 s after the audio). It times `Finish`, which is the production release-to-text. `stream0` awaits each decode, as `SPEED=0` does; `stream1` paces the audio in real time. Its sherpa Unified run reproduces asrlab's 9.58% plain and 8.09% normalized WER.
+- `stream` drives tacita's `transcript.Stream` with the production options and the engine as its decoder, using asrlab's loop (VAD, pauses, Stop 0.3 s after the audio). It times `Finish`, which is the production release-to-text. `stream0` awaits each decode, as `SPEED=0` does; `stream1` paces the audio in real time. Its sherpa Unified run reproduces asrlab's 9.58% plain and 8.09% normalized WER.
 - `native` feeds 100 ms blocks to transcribe.cpp's own buffered stream for Unified English, with Hex's default of 5.6 s left context, 1.04 s chunk and 1.04 s right context. It times Finish from the end of the input. Hex's pause cap does not apply, because the inserted pauses are at most 1.4 s.
 
 Each run records:
@@ -402,13 +402,13 @@ With the daemon's decode-window level normalization (`-norm`, which is `audio.No
   - **Whole recordings:** only whole 31–68 s recordings still differ, at 6.41% against 4.60%: sherpa-onnx makes 52 deletions against 19. The production stream decodes windows of at most 15 s, so this difference does not reach a dictation.
 - **The Vulkan and CPU builds of transcribe.cpp give near-identical transcripts:** 3.48% against 3.47% on FLEURS. Unified's transcripts are identical for all 24 dictations and for 634 of the 647 FLEURS utterances.
 - **The v2, v3 and fp32 rows predate normalization.** Read them as unnormalized comparisons only. The fp32 control (4.09% against int8's 4.58% on FLEURS) shows int8 sensitivity on raw input; it says nothing about levelled input, which was not run for v2.
-- **Hex's buffered stream is less accurate than dictatr's windowing:** 7.16% against 4.18% for the levelled `transcript.Stream` on the same file (interval +1.08, +5.41), with 73 deletions against 14. It was fed the raw audio, since a stream has no window to level, and transcribe.cpp did not need the level above. Its Finish takes 0.14 s on Vulkan, no faster than `transcript.Stream` on Vulkan (0.15 s p50, 0.20 s p90). It decodes 0.08–0.13 s per second of audio on Vulkan, 7–10 times the whole-clip cost. On the CPU it keeps up (blocks at most 0.30 s late), but it occupies 1.4 cores for as long as the dictation lasts.
+- **Hex's buffered stream is less accurate than tacita's windowing:** 7.16% against 4.18% for the levelled `transcript.Stream` on the same file (interval +1.08, +5.41), with 73 deletions against 14. It was fed the raw audio, since a stream has no window to level, and transcribe.cpp did not need the level above. Its Finish takes 0.14 s on Vulkan, no faster than `transcript.Stream` on Vulkan (0.15 s p50, 0.20 s p90). It decodes 0.08–0.13 s per second of audio on Vulkan, 7–10 times the whole-clip cost. On the CPU it keeps up (blocks at most 0.30 s late), but it occupies 1.4 cores for as long as the dictation lasts.
 - **Latency on Vulkan:**
   - A whole FLEURS sentence takes 0.13 s against 0.37 s with sherpa-onnx. A 46 s dictation takes 0.53 s against 1.96 s.
   - In the production stream, release-to-text drops from p50 0.33 s and p90 0.51 s to 0.15 s and 0.20 s.
   - transcribe.cpp on the CPU (AVX2, no BLAS, as Hex ships it) decodes about 1.45× slower than sherpa-onnx. In the real-time stream on the CPU, release-to-text rises to p50 0.48 s and p90 0.81 s, against 0.33 s and 0.51 s.
 - **CPU use:** Vulkan needs 0.012–0.015 CPU seconds per second of audio for whole clips, against 0.18 for sherpa-onnx. In the real-time stream it needs 0.09 against 0.51. That leaves the cores and the battery to other work.
-- **Memory:** dictatr holds about 2 GB resident.
+- **Memory:** tacita holds about 2 GB resident.
   - **sherpa-onnx:** a process with only the int8 recognizer peaks at 1.8 GB RSS in the stream and 2.7 GB for whole 68 s recordings, all of it anonymous memory.
   - **transcribe.cpp on Vulkan:** process RSS of 0.3–0.8 GB, plus 0.7–1.2 GB of GTT and at most 0.16 GB of VRAM. The 697 MiB of weights live in GTT, outside the RSS. On this integrated GPU both GTT and the carve-out are system memory. For Unified the total is 1.3–1.6 GB against 1.8–2.7 GB, 0.3–1.25 GB less.
   - **Growth over time:** with transcribe.cpp the anonymous RSS grew from 0.05 GB after load to 0.69 GB over the 647 FLEURS decodes, but 390 MiB of that is the audio gpubench loads up front: the library itself levels off at about 250 MB (`results/vulkan`). Hex's session rotation (a fresh session after every decode, `-rotate`) does not help (288 MB). The shipped engine keeps one session and calls `malloc_trim` after 1 s without a decode, which holds it at 108–119 MB between dictations with no measurable decode cost.
@@ -420,7 +420,7 @@ With the daemon's decode-window level normalization (`-norm`, which is `audio.No
 
 ### Recommendation
 
-Adopt transcribe.cpp only as an optional Vulkan decoder behind `transcript.Stream`, not as dictatr's default recognizer runtime. Keep sherpa-onnx on the CPU. This is now shipped as `asr.engine = "vulkan"` in builds made with `scripts/install --vulkan` (`results/vulkan`): through the real daemon in real time, 24 dictations gave 4.14% against sherpa-onnx's 4.32% whisper WER (−0.19 [−0.56, +0.19], a tie) and stop-to-paste p50/p90 of 0.08/0.19 s against 0.30/0.55 s. A GGUF that fails to load or decode falls back to sherpa-onnx.
+Adopt transcribe.cpp only as an optional Vulkan decoder behind `transcript.Stream`, not as tacita's default recognizer runtime. Keep sherpa-onnx on the CPU. This is now shipped as `asr.engine = "vulkan"` in builds made with `scripts/install --vulkan` (`results/vulkan`): through the real daemon in real time, 24 dictations gave 4.14% against sherpa-onnx's 4.32% whisper WER (−0.19 [−0.56, +0.19], a tie) and stop-to-paste p50/p90 of 0.08/0.19 s against 0.30/0.55 s. A GGUF that fails to load or decode falls back to sherpa-onnx.
 
 - **Accuracy:** no reason to switch. With the daemon's level normalization, sherpa-onnx's int8 Unified matches the GGUF Q8_0 file in the stream and on FLEURS.
 - **On a working Vulkan driver the gain is speed and footprint:**

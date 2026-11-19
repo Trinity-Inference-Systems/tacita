@@ -17,14 +17,14 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/history"
-	"gitlab.com/integral-inference/dictatr/internal/insert"
-	"gitlab.com/integral-inference/dictatr/internal/meeting"
-	"gitlab.com/integral-inference/dictatr/internal/paths"
-	"gitlab.com/integral-inference/dictatr/internal/recovery"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/history"
+	"gitlab.com/integral-inference/tacita/internal/insert"
+	"gitlab.com/integral-inference/tacita/internal/meeting"
+	"gitlab.com/integral-inference/tacita/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/recovery"
+	"gitlab.com/integral-inference/tacita/internal/speech"
 )
 
 // ---- fakes ------------------------------------------------------------------
@@ -384,7 +384,7 @@ func newHarness(t *testing.T, mutate func(*config.Config)) *harness {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("XDG_DATA_HOME", "")
-	t.Setenv("DICTATR_CONFIG", "")
+	t.Setenv("TACITA_CONFIG", "")
 	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
 	t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local"))
 	cfg := config.Default()

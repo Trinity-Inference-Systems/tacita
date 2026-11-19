@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/llm"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/llm"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 // ErrCancelled reports that the user discarded the session mid-processing.
@@ -122,7 +122,7 @@ func (p *Processor) CheckModels() error {
 	}
 	for _, path := range []string{p.Segmentation, p.Embedding} {
 		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
-			return errors.New("speaker models missing; run dictatr models install --meeting")
+			return errors.New("speaker models missing; run tacita models install --meeting")
 		}
 	}
 	return nil

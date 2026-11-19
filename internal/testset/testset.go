@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 // Index is the JSONL file inside a test-set directory.

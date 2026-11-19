@@ -11,7 +11,7 @@
 #   go build -o /tmp/gpubench ./experiments/gpubench && experiments/gpubench/speed.sh
 set -euo pipefail
 G=${GPUBENCH:-/tmp/gpubench}
-S=$HOME/.local/share/dictatr/models
+S=$HOME/.local/share/tacita/models
 R=experiments/results/speed
 FLEURS=data/dictation-bench/utt/manifest.json
 DICT=data/dictation-bench/dict/manifest.json

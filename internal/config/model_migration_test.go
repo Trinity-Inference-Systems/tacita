@@ -17,7 +17,7 @@ func TestBuiltInFinalModelsMigrateWithoutChangingCustomPaths(t *testing.T) {
 		}
 	}
 
-	const custom = "/opt/dictatr/custom-asr"
+	const custom = "/opt/tacita/custom-asr"
 	cfg, err := Parse("[asr]\nfinal_en = \"" + custom + "\"\n")
 	if err != nil {
 		t.Fatal(err)

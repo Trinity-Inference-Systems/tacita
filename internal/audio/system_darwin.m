@@ -9,20 +9,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern void dictatrSystemAudioData(uintptr_t handle, float *samples, int frames);
-extern void dictatrSystemAudioStopped(uintptr_t handle);
+extern void tacitaSystemAudioData(uintptr_t handle, float *samples, int frames);
+extern void tacitaSystemAudioStopped(uintptr_t handle);
 
 static const double kTargetRate = 16000;
 
 API_AVAILABLE(macos(13.0))
-@interface DictatrSystemAudio : NSObject <SCStreamOutput, SCStreamDelegate>
+@interface TacitaSystemAudio : NSObject <SCStreamOutput, SCStreamDelegate>
 @property(nonatomic) uintptr_t handle;
 @property(nonatomic, strong) dispatch_queue_t queue;
 @property(nonatomic, strong) SCStream *stream;
 - (void)close;
 @end
 
-@implementation DictatrSystemAudio {
+@implementation TacitaSystemAudio {
 	BOOL _closed; // touched only on _queue
 	float *_mono;
 	float *_out;
@@ -115,7 +115,7 @@ API_AVAILABLE(macos(13.0))
 			out = _out;
 		}
 		if (outFrames > 0) {
-			dictatrSystemAudioData(_handle, out, (int)outFrames);
+			tacitaSystemAudioData(_handle, out, (int)outFrames);
 		}
 	}
 	if (block != NULL) {
@@ -127,7 +127,7 @@ API_AVAILABLE(macos(13.0))
 - (void)stream:(SCStream *)stream didStopWithError:(NSError *)error {
 	dispatch_async(_queue, ^{
 		if (!self->_closed) {
-			dictatrSystemAudioStopped(self->_handle);
+			tacitaSystemAudioStopped(self->_handle);
 		}
 	});
 }
@@ -143,12 +143,12 @@ API_AVAILABLE(macos(13.0))
 static char *copyError(NSString *message) { return strdup(message.UTF8String); }
 
 static NSString *const kPermissionHint =
-	@"allow Screen & System Audio Recording for Dictatr in System Settings › Privacy & Security, then start the meeting again";
+	@"allow Screen & System Audio Recording for Tacita in System Settings › Privacy & Security, then start the meeting again";
 
-void *dictatr_system_audio_start(uintptr_t handle, char **err) {
+void *tacita_system_audio_start(uintptr_t handle, char **err) {
 	if (@available(macOS 13.0, *)) {
 		if (!CGPreflightScreenCaptureAccess()) {
-			CGRequestScreenCaptureAccess(); // lists Dictatr in Privacy & Security
+			CGRequestScreenCaptureAccess(); // lists Tacita in Privacy & Security
 			*err = copyError(kPermissionHint);
 			return NULL;
 		}
@@ -173,16 +173,16 @@ void *dictatr_system_audio_start(uintptr_t handle, char **err) {
 		                                                  excludingWindows:@[]];
 		SCStreamConfiguration *cfg = [[SCStreamConfiguration alloc] init];
 		cfg.capturesAudio = YES;
-		cfg.excludesCurrentProcessAudio = YES; // not Dictatr's own cues
+		cfg.excludesCurrentProcessAudio = YES; // not Tacita's own cues
 		cfg.sampleRate = (NSInteger)kTargetRate;
 		cfg.channelCount = 1;
 		cfg.width = 2;
 		cfg.height = 2;
 		cfg.minimumFrameInterval = CMTimeMake(1, 1);
 
-		DictatrSystemAudio *capture = [[DictatrSystemAudio alloc] init];
+		TacitaSystemAudio *capture = [[TacitaSystemAudio alloc] init];
 		capture.handle = handle;
-		capture.queue = dispatch_queue_create("dictatr.system-audio", DISPATCH_QUEUE_SERIAL);
+		capture.queue = dispatch_queue_create("tacita.system-audio", DISPATCH_QUEUE_SERIAL);
 		SCStream *stream = [[SCStream alloc] initWithFilter:filter configuration:cfg delegate:capture];
 		capture.stream = stream;
 		NSError *addErr = nil;
@@ -215,9 +215,9 @@ void *dictatr_system_audio_start(uintptr_t handle, char **err) {
 	return NULL;
 }
 
-void dictatr_system_audio_stop(void *ptr) {
+void tacita_system_audio_stop(void *ptr) {
 	if (@available(macOS 13.0, *)) {
-		DictatrSystemAudio *capture = CFBridgingRelease(ptr);
+		TacitaSystemAudio *capture = CFBridgingRelease(ptr);
 		[capture close];
 		dispatch_semaphore_t sem = dispatch_semaphore_create(0);
 		[capture.stream stopCaptureWithCompletionHandler:^(NSError *e) {

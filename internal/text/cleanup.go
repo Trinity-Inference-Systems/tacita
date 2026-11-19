@@ -18,7 +18,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gitlab.com/integral-inference/dictatr/internal/phonetic"
+	"gitlab.com/integral-inference/tacita/internal/phonetic"
 )
 
 // Standalone English fillers; never substrings of real words.

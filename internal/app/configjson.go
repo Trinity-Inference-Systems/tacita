@@ -5,7 +5,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/config"
 )
 
 // configMap presents a configuration with its TOML key names, so Settings

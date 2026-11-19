@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/speech"
 )
 
 // live feeds the streaming preview recognizer each item's audio in the

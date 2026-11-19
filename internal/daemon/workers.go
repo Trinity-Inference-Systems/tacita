@@ -8,15 +8,15 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/insert"
-	"gitlab.com/integral-inference/dictatr/internal/llm"
-	"gitlab.com/integral-inference/dictatr/internal/meeting"
-	"gitlab.com/integral-inference/dictatr/internal/phonetic"
-	"gitlab.com/integral-inference/dictatr/internal/text"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
-	"gitlab.com/integral-inference/dictatr/internal/voice"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/insert"
+	"gitlab.com/integral-inference/tacita/internal/llm"
+	"gitlab.com/integral-inference/tacita/internal/meeting"
+	"gitlab.com/integral-inference/tacita/internal/phonetic"
+	"gitlab.com/integral-inference/tacita/internal/text"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/voice"
 )
 
 func stripLeading(t, phrase string) string { return text.StripLeadingPhrase(t, phrase) }

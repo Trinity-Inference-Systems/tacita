@@ -22,19 +22,19 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/control"
-	"gitlab.com/integral-inference/dictatr/internal/llm"
-	"gitlab.com/integral-inference/dictatr/internal/meeting"
-	"gitlab.com/integral-inference/dictatr/internal/models"
-	"gitlab.com/integral-inference/dictatr/internal/overlay"
-	"gitlab.com/integral-inference/dictatr/internal/paths"
-	"gitlab.com/integral-inference/dictatr/internal/platform"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/text"
-	"gitlab.com/integral-inference/dictatr/internal/ui"
-	"gitlab.com/integral-inference/dictatr/internal/version"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/control"
+	"gitlab.com/integral-inference/tacita/internal/llm"
+	"gitlab.com/integral-inference/tacita/internal/meeting"
+	"gitlab.com/integral-inference/tacita/internal/models"
+	"gitlab.com/integral-inference/tacita/internal/overlay"
+	"gitlab.com/integral-inference/tacita/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/platform"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/text"
+	"gitlab.com/integral-inference/tacita/internal/ui"
+	"gitlab.com/integral-inference/tacita/internal/version"
 )
 
 //go:embed web
@@ -762,7 +762,7 @@ func (a *App) apiOverlayPreview(w http.ResponseWriter, r *http.Request) {
 	dark := q.Get("dark") != "0"
 	var list overlay.List
 	overlay.RenderScenario(*scenario, oc, dark, ui.Measurer{}, &list)
-	tmp, err := os.CreateTemp("", "dictatr-preview-*.png")
+	tmp, err := os.CreateTemp("", "tacita-preview-*.png")
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err)
 		return

@@ -23,8 +23,8 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/phonetic"
-	"gitlab.com/integral-inference/dictatr/internal/text"
+	"gitlab.com/integral-inference/tacita/internal/phonetic"
+	"gitlab.com/integral-inference/tacita/internal/text"
 )
 
 type record map[string]any

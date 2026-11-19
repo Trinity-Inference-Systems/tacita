@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/audio"
 )
 
 func TestDefaultOptionsNeedNoConfigFile(t *testing.T) {

@@ -2,10 +2,10 @@
 # rewrites each Exec line to the installed binary's absolute path.
 [Desktop Entry]
 Type=Application
-Name=Dictatr
+Name=Tacita
 Comment=Local dictation, meeting notes and collaborative drafts
-Exec=dictatr start
-Icon=dictatr
+Exec=tacita start
+Icon=tacita
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 StartupNotify=false
@@ -13,8 +13,8 @@ Actions=settings;quit;
 
 [Desktop Action settings]
 Name=Settings
-Exec=dictatr settings
+Exec=tacita settings
 
 [Desktop Action quit]
-Name=Quit Dictatr
-Exec=dictatr stop
+Name=Quit Tacita
+Exec=tacita stop

@@ -3,13 +3,13 @@
 // ---- bootstrap: token, api, events ----------------------------------------------
 
 const params = new URLSearchParams(location.hash.replace(/^#/, ""));
-const injected = window.__DICTATR__ || {};
+const injected = window.__TACITA__ || {};
 if (params.get("token")) {
-  sessionStorage.setItem("dictatr-token", params.get("token"));
+  sessionStorage.setItem("tacita-token", params.get("token"));
   params.delete("token");
   history.replaceState(null, "", "#" + params.toString());
 }
-const TOKEN = injected.token || sessionStorage.getItem("dictatr-token") || "";
+const TOKEN = injected.token || sessionStorage.getItem("tacita-token") || "";
 
 async function api(method, path, body) {
   const res = await fetch(path, {
@@ -170,7 +170,7 @@ function row(title, detail, control, opts = {}) {
     control && h("div", { class: "row-control" }, control));
 }
 
-// fnSideEffect describes what macOS does on a 🌐 press besides Dictatr
+// fnSideEffect describes what macOS does on a 🌐 press besides Tacita
 // (AppleFnUsageType; -1 means unset, where macOS picks emoji or input source).
 function fnSideEffect(action) {
   return { 1: "switches the input source", 2: "opens the emoji picker", 3: "starts macOS Dictation" }[action] ||
@@ -392,9 +392,9 @@ function overview() {
         h("div", { class: "hero-state" }, h("span", { class: "dot " + tone }), label),
         h("h2", { class: "hero-title" }, st && st.blocking ? "A couple of steps and you're ready" : "Talk instead of typing"),
         h("p", { class: "hero-text" },
-          "The pill on the right edge of your screen is Dictatr. ", trigger, " anywhere to dictate — release and the text appears at your cursor. ",
+          "The pill on the right edge of your screen is Tacita. ", trigger, " anywhere to dictate — release and the text appears at your cursor. ",
           "Hover the pill for dictation and meeting notes.")),
-      h("div", { class: "hero-art" }, h("img", { src: previewURL("hover-dictate"), alt: "Dictatr pill with dictation and meeting buttons", draggable: false }))),
+      h("div", { class: "hero-art" }, h("img", { src: previewURL("hover-dictate"), alt: "Tacita pill with dictation and meeting buttons", draggable: false }))),
     !allDone && group("Get started", steps, null, "checklist"),
     voiceStep && group("Recommended", [voiceStep], null, "checklist"),
     h("div", { class: "how" },
@@ -418,7 +418,7 @@ function microphoneGroup() {
   if (S.mic.error) note = S.mic.error;
   else if (S.mic.peak !== null) note = S.mic.peak > 0.55 ? "Sounds good." : S.mic.peak > 0.25 ? "A little quiet — move closer or raise input volume." : "Very quiet — check the input device and macOS input volume.";
   return group("Microphone", [
-    row("Input device", "Dictatr listens only to this microphone.", select(opts, current, (v) => saveQuiet("audio", "device", v))),
+    row("Input device", "Tacita listens only to this microphone.", select(opts, current, (v) => saveQuiet("audio", "device", v))),
     row("Test", h("span", { id: "mic-note" }, note), [meter, button(S.mic.testing ? "Listening…" : "Test microphone", testMic, { small: true, disabled: S.mic.testing })]),
   ]);
 }
@@ -567,7 +567,7 @@ function linuxShortcutsFooter() {
   const d = desktopInfo();
   if (!d) return null;
   if (d.gnome_apply && !d.portal.available) {
-    return h("span", {}, button("Apply GNOME shortcuts", applyDesktopShortcuts, { small: true }), "  Registers these keys with GNOME (replacing earlier Dictatr entries).");
+    return h("span", {}, button("Apply GNOME shortcuts", applyDesktopShortcuts, { small: true }), "  Registers these keys with GNOME (replacing earlier Tacita entries).");
   }
   if (d.portal.available && !d.portal.active && !d.portal.pending) {
     return h("span", {}, button("Register with the desktop", applyDesktopShortcuts, { small: true }), "  Your desktop asks you to confirm the keys once.");
@@ -585,7 +585,7 @@ function linuxDesktopGroups() {
   if (!d) return null;
   const out = [];
   const portal = d.portal;
-  if (portal.pending) out.push(banner("", "warn", "Confirm the shortcuts", "Your desktop is asking whether Dictatr may use these keys."));
+  if (portal.pending) out.push(banner("", "warn", "Confirm the shortcuts", "Your desktop is asking whether Tacita may use these keys."));
   else if (portal.error) out.push(banner("danger", "warn", "The desktop didn't register the shortcuts", portal.error));
   const compositor = COMPOSITORS[d.kind];
   // Hyprland's portal registers shortcuts without keys; its global binds below assign them.
@@ -602,7 +602,7 @@ function linuxDesktopGroups() {
     const commands = d.commands.map((c) => c.command + "    # " + c.title).join("\n");
     out.push(group(compositor ? "Bind keys in " + compositor : "Bind keys in your desktop",
       snippets.map((s) => snippetRow(s.title, s.text)).concat(snippetRow("Commands", commands)),
-      hyprGlobal ? "Hyprland passes both the press and the release of a global bind to Dictatr, so holding the start shortcut records until you let go. " +
+      hyprGlobal ? "Hyprland passes both the press and the release of a global bind to Tacita, so holding the start shortcut records until you let go. " +
         "Without the desktop portal, use the exec binds instead: ptt on press, ptt-stop on release." :
         "For hold to talk, bind ptt to the key press and ptt-stop to its release; a tap binding uses push."));
   }
@@ -709,8 +709,8 @@ function dictation() {
       mapEditor("snippets", "Say", "Insert exactly", ["my address", "221B Baker Street, London"]),
       h("p", { class: "section-note" }, "Say a snippet keyword on its own (up to two extra words) to paste the exact text, unpolished.")),
     h("section", { class: "section" }, h("h3", { class: "section-title" }, "Words"),
-      mapEditor("words", "Word", "Sounds like (optional)", ["Dictatr", "dictator"]),
-      h("p", { class: "section-note" }, "Names and terms you use. Dictatr fixes words that sound like these; add how it tends to mishear one if it keeps missing.")),
+      mapEditor("words", "Word", "Sounds like (optional)", ["Tacita", "dictator"]),
+      h("p", { class: "section-note" }, "Names and terms you use. Tacita fixes words that sound like these; add how it tends to mishear one if it keeps missing.")),
     group("Testing", [
       row("Save dictations for testing", "Keeps each dictation's audio and text to measure accuracy later. Audio stays on this computer.",
         [toggle(c.dictation.save_audio, (v) => saveQuiet("dictation", "save_audio", v)),
@@ -824,7 +824,7 @@ function voiceSetupStep() {
   if (info.enrolled && !change) return null;
   const detail = change
     ? `Your voice was set up with ${change.was}; you now dictate with ${change.now}. Set it up again so other people's words keep being left out.`
-    : "Optional. Read aloud for 30 seconds so Dictatr can leave out words other people nearby say while you dictate.";
+    : "Optional. Read aloud for 30 seconds so Tacita can leave out words other people nearby say while you dictate.";
   return row([h("span", { class: "check" }, svg(I.check)), "Your voice"], detail,
     button(change ? "Set up again…" : "Set up…", () => go("dictation"), { small: true }));
 }
@@ -909,7 +909,7 @@ function systemAudioGroup() {
     "Also records what this computer plays, so the other side of a call is transcribed and labelled Remote speaker. It stays on its own channel: what the microphone picks up from your speakers isn't transcribed twice.",
     toggle(c.meeting.system_audio, (v) => saveQuiet("meeting", "system_audio", v)))];
   if (c.meeting.system_audio) {
-    rows.push(row("Record from", mac ? "Needs Screen & System Audio Recording permission (see System). Dictatr's own sounds are left out." : null,
+    rows.push(row("Record from", mac ? "Needs Screen & System Audio Recording permission (see System). Tacita's own sounds are left out." : null,
       select(opts, current, (v) => saveQuiet("meeting", "system_device", v))));
   }
   return group("Audio", rows);
@@ -1093,8 +1093,8 @@ function system() {
       [badge(...(tone[p.state] || [p.state])), p.state !== "granted" && p.action === "request" ? button("Allow…", () => requestPermission(p.id), { small: true }) : null,
         p.state !== "granted" && p.action === "settings" ? button("Open Settings", () => requestPermission(p.id), { small: true }) : null]))),
     group("Startup", [
-      row("Open at login", login.supported ? (login.approval ? "Approve Dictatr in System Settings › General › Login Items." : "Starts quietly in the menu bar.") :
-        isMac() ? "Available in the installed Dictatr app." : "Install the dictatr systemd user unit to enable this.",
+      row("Open at login", login.supported ? (login.approval ? "Approve Tacita in System Settings › General › Login Items." : "Starts quietly in the menu bar.") :
+        isMac() ? "Available in the installed Tacita app." : "Install the tacita systemd user unit to enable this.",
         toggle(login.enabled, async (v) => {
           try {
             S.boot.login = await api("PUT", "/api/login", { enabled: v });
@@ -1113,7 +1113,7 @@ function system() {
     group("Data on this computer", ["config", "data", "logs", "testset"].map((k) => row({ config: "Settings file", data: "Data", logs: "Log", testset: "Saved test dictations" }[k],
       h("span", { class: "path selectable" }, S.boot.paths[k]), button("Show", () => reveal(k), { kind: "plain", small: true })))),
     group("About", [
-      row("Dictatr", "Version " + S.boot.version + " · " + (isMac() ? "macOS" : "Linux"), null),
+      row("Tacita", "Version " + S.boot.version + " · " + (isMac() ? "macOS" : "Linux"), null),
       row("Speech engine", "sherpa-onnx with NVIDIA Parakeet Unified English (transcription), X-ASR (live preview), Silero VAD and a Zipformer wake-word model.", null),
     ]));
 }
@@ -1188,7 +1188,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
 
 async function main() {
   if (!TOKEN) {
-    document.getElementById("content").replaceChildren(h("div", { class: "loading" }, "Open Settings from the Dictatr menu."));
+    document.getElementById("content").replaceChildren(h("div", { class: "loading" }, "Open Settings from the Tacita menu."));
     return;
   }
   try {

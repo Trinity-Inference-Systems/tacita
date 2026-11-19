@@ -29,10 +29,10 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
-	"gitlab.com/integral-inference/dictatr/internal/voice"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/voice"
 )
 
 const rate = audio.SampleRate
@@ -567,7 +567,7 @@ func main() {
 	out := flag.String("out", "data/bgvoice", "work directory")
 	speakers := flag.Int("speakers", 12, "speakers")
 	dicts := flag.Int("dicts", 2, "dictations per speaker")
-	models := flag.String("models", filepath.Join(os.Getenv("HOME"), ".local/share/dictatr/models"), "model directory")
+	models := flag.String("models", filepath.Join(os.Getenv("HOME"), ".local/share/tacita/models"), "model directory")
 	threads := flag.Int("threads", 4, "recognizer threads")
 	sweep := flag.Bool("sweep", false, "score: sweep thresholds")
 	flag.Parse()

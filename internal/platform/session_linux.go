@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 // sessionDisplayVars name the display server and desktop. session.env sets
@@ -32,8 +32,8 @@ var sessionPreferenceVars = []string{
 	"LC_IDENTIFICATION",
 }
 
-// SessionEnvFile is where `dictatr start` leaves its session's variables
-// for the systemd unit (EnvironmentFile=-%t/dictatr/session.env). The
+// SessionEnvFile is where `tacita start` leaves its session's variables
+// for the systemd unit (EnvironmentFile=-%t/tacita/session.env). The
 // runtime directory is emptied at logout, so the file never outlives the
 // session that wrote it.
 func SessionEnvFile() string { return filepath.Join(paths.RuntimeDir(), "session.env") }
@@ -64,7 +64,7 @@ func WriteSessionEnv() error {
 // EnvironmentFile syntax.
 func sessionEnv(lookup func(string) (string, bool)) []byte {
 	var b strings.Builder
-	b.WriteString("# Written by `dictatr start` for the systemd unit: the session to show Dictatr in.\n")
+	b.WriteString("# Written by `tacita start` for the systemd unit: the session to show Tacita in.\n")
 	usable := func(k string) (string, bool) {
 		v, ok := lookup(k)
 		if !ok || strings.ContainsAny(v, "\r\n") {
@@ -78,7 +78,7 @@ func sessionEnv(lookup func(string) (string, bool)) []byte {
 			// The cookie only authenticates DISPLAY. A caller with a display
 			// but no cookie (a shell that never inherited it) leaves the
 			// manager's value, which the desktop keeps current; clearing it
-			// would lock Dictatr out of XWayland.
+			// would lock Tacita out of XWayland.
 			if d, _ := usable("DISPLAY"); d != "" {
 				continue
 			}

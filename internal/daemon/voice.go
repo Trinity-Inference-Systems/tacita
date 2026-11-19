@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/paths"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
-	"gitlab.com/integral-inference/dictatr/internal/voice"
+	"gitlab.com/integral-inference/tacita/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/voice"
 )
 
 // voiceModel holds the speaker model behind voice checks. It loads off the

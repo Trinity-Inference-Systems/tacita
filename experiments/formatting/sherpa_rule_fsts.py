@@ -6,7 +6,7 @@
 as applying it to the recognizer's output afterwards?
 
 Decodes the FLEURS utterances whose raw reference contains a digit with the installed
-Parakeet Unified int8 model (greedy, as dictatr), once plain and once with
+Parakeet Unified int8 model (greedy, as tacita), once plain and once with
 rule_fsts="<wetext en/itn tagger.fst>,<verbalizer.fst>", and compares the ITN output with
 wetext.Normalizer(lang="en", operator="itn") applied to the plain output.
 Writes one JSON line per utterance (wav, ref = raw reference, hyp = plain, itn = rule_fsts
@@ -29,7 +29,7 @@ import soundfile as sf
 from wetext import Normalizer
 
 MODEL = os.path.expanduser(
-    "~/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming")
+    "~/.local/share/tacita/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming")
 FSTS = resources.files("wetext") / "fsts" / "en" / "itn"
 
 

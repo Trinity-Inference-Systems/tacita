@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/phonetic"
+	"gitlab.com/integral-inference/tacita/internal/phonetic"
 )
 
 func TestSplitSoundsLike(t *testing.T) {

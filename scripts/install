@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Build and install Dictatr for the current user. Nothing is started,
-# enabled or downloaded: run `dictatr models install` and `dictatr start`
+# Build and install Tacita for the current user. Nothing is started,
+# enabled or downloaded: run `tacita models install` and `tacita start`
 # afterwards.
 #
-#   macOS: ~/Applications/Dictatr.app and ~/.local/bin/dictatr (a link
+#   macOS: ~/Applications/Tacita.app and ~/.local/bin/tacita (a link
 #          to the app's binary).
-#   Linux: ~/.local/lib/dictatr/ (binary and speech runtime libraries) and
-#          ~/.local/bin/dictatr. --desktop also installs the launcher, icon,
+#   Linux: ~/.local/lib/tacita/ (binary and speech runtime libraries) and
+#          ~/.local/bin/tacita. --desktop also installs the launcher, icon,
 #          GNOME focus extension (not enabled) and systemd user units (not
 #          enabled; an existing unit is replaced only when unedited).
 #          --vulkan also builds transcribe.cpp with Vulkan (cached under
-#          ~/.cache/dictatr) and links it in for asr.engine = "vulkan"; it
+#          ~/.cache/tacita) and links it in for asr.engine = "vulkan"; it
 #          needs git, cmake, a C++ compiler, glslc and the Vulkan headers.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN_DIR="${HOME}/.local/bin"
 # The template's ExecStart, rewritten to the installed binary.
-UNIT_EXEC='ExecStart=/usr/bin/dictatr run'
-# sha256 of each dictatr.service template earlier versions installed, with
+UNIT_EXEC='ExecStart=/usr/bin/tacita run'
+# sha256 of each tacita.service template earlier versions installed, with
 # ExecStart as in the template. An installed unit matching one (or the
 # current template) was never edited, so it is safe to replace.
 SHIPPED_UNITS=(
@@ -42,8 +42,8 @@ done
 cd "$ROOT"
 
 running() {
-    if [[ -x "$BIN_DIR/dictatr" ]] && "$BIN_DIR/dictatr" status >/dev/null 2>&1; then
-        printf 'Dictatr is running; quit it first: dictatr stop\n' >&2
+    if [[ -x "$BIN_DIR/tacita" ]] && "$BIN_DIR/tacita" status >/dev/null 2>&1; then
+        printf 'Tacita is running; quit it first: tacita stop\n' >&2
         exit 1
     fi
 }
@@ -54,8 +54,8 @@ install_macos() {
         exit 2
     fi
     running
-    local staging app="${HOME}/Applications/Dictatr.app"
-    staging="$(mktemp -d "${TMPDIR:-/tmp}/dictatr-build.XXXXXX")"
+    local staging app="${HOME}/Applications/Tacita.app"
+    staging="$(mktemp -d "${TMPDIR:-/tmp}/tacita-build.XXXXXX")"
     trap "rm -rf '$staging'" EXIT
     scripts/build-macos-app "$staging" >/dev/null
     mkdir -p "${HOME}/Applications" "$BIN_DIR"
@@ -63,11 +63,11 @@ install_macos() {
     if [[ -e "$app" ]]; then
         mv "$app" "$app.previous"
     fi
-    ditto "$staging/Dictatr.app" "$app"
+    ditto "$staging/Tacita.app" "$app"
     rm -rf "$app.previous"
-    ln -sfn "$app/Contents/MacOS/dictatr" "$BIN_DIR/dictatr"
+    ln -sfn "$app/Contents/MacOS/tacita" "$BIN_DIR/tacita"
     printf 'Installed %s\n' "$app"
-    printf 'Command line: %s -> the app binary\n' "$BIN_DIR/dictatr"
+    printf 'Command line: %s -> the app binary\n' "$BIN_DIR/tacita"
 }
 
 # build_transcribe builds transcribe.cpp as Hex's Linux release does
@@ -75,7 +75,7 @@ install_macos() {
 # $tcpp_prefix with its libraries finding each other through $ORIGIN. The
 # build is cached outside the checkout and reused.
 build_transcribe() {
-    local cache="${XDG_CACHE_HOME:-$HOME/.cache}/dictatr/transcribe.cpp-$TCPP_TAG" tool
+    local cache="${XDG_CACHE_HOME:-$HOME/.cache}/tacita/transcribe.cpp-$TCPP_TAG" tool
     tcpp_prefix="$cache/prefix"
     [[ -e $tcpp_prefix/.complete ]] && return
     for tool in git cmake c++ glslc; do
@@ -111,8 +111,8 @@ build_transcribe() {
 
 install_linux() {
     running
-    local lib="${HOME}/.local/lib/dictatr" staging tags=()
-    staging="$(mktemp -d "${TMPDIR:-/tmp}/dictatr-build.XXXXXX")"
+    local lib="${HOME}/.local/lib/tacita" staging tags=()
+    staging="$(mktemp -d "${TMPDIR:-/tmp}/tacita-build.XXXXXX")"
     trap "rm -rf '$staging'" EXIT
     if [[ $vulkan == 1 ]]; then
         build_transcribe
@@ -123,37 +123,37 @@ install_linux() {
     local version
     version="$(scripts/version --stamp)"
     CGO_ENABLED=1 go build -trimpath "${tags[@]}" \
-        -ldflags "-s -w -X gitlab.com/integral-inference/dictatr/internal/version.Version=$version -extldflags '-Wl,-rpath,\$ORIGIN/lib'" \
-        -o "$staging/dictatr" ./cmd/dictatr
+        -ldflags "-s -w -X gitlab.com/integral-inference/tacita/internal/version.Version=$version -extldflags '-Wl,-rpath,\$ORIGIN/lib'" \
+        -o "$staging/tacita" ./cmd/tacita
     mkdir -p "$staging/lib"
     # The speech runtime libraries the binary links, from the module cache.
-    ldd "$staging/dictatr" | awk '$3 ~ /sherpa-onnx-go-linux/ {print $3}' | while read -r so; do
+    ldd "$staging/tacita" | awk '$3 ~ /sherpa-onnx-go-linux/ {print $3}' | while read -r so; do
         cp -L "$so" "$staging/lib/"
     done
     if [[ $vulkan == 1 ]]; then
         # libtranscribe and the ggml libraries it loads, under their sonames.
-        LD_LIBRARY_PATH="$tcpp_prefix/lib" ldd "$staging/dictatr" |
+        LD_LIBRARY_PATH="$tcpp_prefix/lib" ldd "$staging/tacita" |
             awk -v d="$tcpp_prefix/lib/" 'index($3, d) == 1 {print $3}' | while read -r so; do
             cp -L "$so" "$staging/lib/"
         done
-        if ldd "$staging/dictatr" | grep 'not found' >&2; then
+        if ldd "$staging/tacita" | grep 'not found' >&2; then
             printf 'the Vulkan build is missing libraries\n' >&2
             exit 1
         fi
     fi
     mkdir -p "$lib" "$BIN_DIR"
     rm -rf "$lib/lib" "$lib/licenses"
-    install -m 755 "$staging/dictatr" "$lib/dictatr"
+    install -m 755 "$staging/tacita" "$lib/tacita"
     cp -r "$staging/lib" "$lib/lib"
-    scripts/copy-licenses "$staging/dictatr" "$lib/licenses"
+    scripts/copy-licenses "$staging/tacita" "$lib/licenses"
     if [[ $vulkan == 1 ]]; then
         local src="${tcpp_prefix%/prefix}/src"
         cp "$src/LICENSE" "$lib/licenses/transcribe.cpp-LICENSE.txt"
         cp "$src/THIRD-PARTY-LICENSES.md" "$lib/licenses/transcribe.cpp-THIRD-PARTY-LICENSES.md"
         cp "$src/ggml/LICENSE" "$lib/licenses/ggml-LICENSE.txt"
     fi
-    ln -sfn "$lib/dictatr" "$BIN_DIR/dictatr"
-    printf 'Installed %s (linked from %s)\n' "$lib/dictatr" "$BIN_DIR/dictatr"
+    ln -sfn "$lib/tacita" "$BIN_DIR/tacita"
+    printf 'Installed %s (linked from %s)\n' "$lib/tacita" "$BIN_DIR/tacita"
     if [[ $desktop == 1 ]]; then
         install_desktop
     fi
@@ -162,33 +162,33 @@ install_linux() {
 install_desktop() {
     local apps="${HOME}/.local/share/applications"
     local icons="${HOME}/.local/share/icons/hicolor/512x512/apps"
-    local ext="${HOME}/.local/share/gnome-shell/extensions/gnome_focus@dictatr"
+    local ext="${HOME}/.local/share/gnome-shell/extensions/gnome_focus@tacita"
     local units="${HOME}/.config/systemd/user"
     mkdir -p "$apps" "$icons" "$ext" "$units"
     # Desktop launches may not have ~/.local/bin on PATH.
     while IFS= read -r line || [[ -n $line ]]; do
         case "$line" in
-            Exec=dictatr*) printf 'Exec="%s"%s\n' "$BIN_DIR/dictatr" "${line#Exec=dictatr}" ;;
+            Exec=tacita*) printf 'Exec="%s"%s\n' "$BIN_DIR/tacita" "${line#Exec=tacita}" ;;
             *) printf '%s\n' "$line" ;;
         esac
-    done < packaging/linux/dictatr.desktop > "$apps/dictatr.desktop"
-    install -m 644 packaging/linux/dictatr.png "$icons/dictatr.png"
-    install -m 644 "packaging/linux/gnome_focus@dictatr/metadata.json" "$ext/metadata.json"
-    install -m 644 "packaging/linux/gnome_focus@dictatr/extension.js" "$ext/extension.js"
-    printf 'GNOME focus extension installed but NOT enabled: gnome-extensions enable gnome_focus@dictatr\n'
+    done < packaging/linux/tacita.desktop > "$apps/tacita.desktop"
+    install -m 644 packaging/linux/tacita.png "$icons/tacita.png"
+    install -m 644 "packaging/linux/gnome_focus@tacita/metadata.json" "$ext/metadata.json"
+    install -m 644 "packaging/linux/gnome_focus@tacita/extension.js" "$ext/extension.js"
+    printf 'GNOME focus extension installed but NOT enabled: gnome-extensions enable gnome_focus@tacita\n'
     if [[ ! -e "$units/ydotoold.service" && ! -L "$units/ydotoold.service" ]]; then
         install -m 644 packaging/linux/ydotoold.service "$units/ydotoold.service"
         printf 'Unit installed but NOT enabled: %s\n' "$units/ydotoold.service"
     else
         printf 'Existing unit kept: %s\n' "$units/ydotoold.service"
     fi
-    install_unit "$units/dictatr.service"
+    install_unit "$units/tacita.service"
 }
 
 # unit_exec prints the template's ExecStart for the installed binary,
 # escaped for systemd.
 unit_exec() {
-    local exe="$BIN_DIR/dictatr"
+    local exe="$BIN_DIR/tacita"
     exe=${exe//\\/\\\\}
     exe=${exe//\"/\\\"}
     exe=${exe//%/%%}
@@ -213,7 +213,7 @@ swap_line() {
 unit_unedited() {
     local sum current known
     sum="$(swap_line "$(unit_exec)" "$UNIT_EXEC" < "$1" | sha256sum)"
-    current="$(sha256sum < packaging/linux/dictatr.service)"
+    current="$(sha256sum < packaging/linux/tacita.service)"
     for known in "${SHIPPED_UNITS[@]}" "${current%% *}"; do
         [[ ${sum%% *} == "$known" ]] && return 0
     done
@@ -221,8 +221,8 @@ unit_unedited() {
 }
 
 install_unit() {
-    local target="$1" new="$staging/dictatr.service"
-    swap_line "$UNIT_EXEC" "$(unit_exec)" < packaging/linux/dictatr.service > "$new"
+    local target="$1" new="$staging/tacita.service"
+    swap_line "$UNIT_EXEC" "$(unit_exec)" < packaging/linux/tacita.service > "$new"
     if [[ ! -e $target && ! -L $target ]]; then
         install -m 644 "$new" "$target"
         printf 'Unit installed but NOT enabled: %s\n' "$target"
@@ -235,7 +235,7 @@ install_unit() {
     else
         printf 'Existing unit kept (changed locally): %s\n' "$target"
         printf '  To update it, move it aside and run scripts/install --desktop again; keep\n'
-        printf '  local changes in a drop-in instead: systemctl --user edit dictatr\n'
+        printf '  local changes in a drop-in instead: systemctl --user edit tacita\n'
         return
     fi
     if command -v systemctl >/dev/null; then
@@ -249,9 +249,9 @@ case "$(uname -s)" in
     *) printf 'unsupported system %s\n' "$(uname -s)" >&2; exit 2 ;;
 esac
 if [[ $vulkan == 1 ]]; then
-    printf 'Next: dictatr models install --vulkan   (about 1.5 GB, checked with SHA-256)\n'
+    printf 'Next: tacita models install --vulkan   (about 1.5 GB, checked with SHA-256)\n'
     printf '      set [asr] engine = "vulkan" in config.toml (sherpa-onnx stays the fallback)\n'
 else
-    printf 'Next: dictatr models install [--meeting]   (about 860 MB, checked with SHA-256)\n'
+    printf 'Next: tacita models install [--meeting]   (about 860 MB, checked with SHA-256)\n'
 fi
-printf '      dictatr start\n'
+printf '      tacita start\n'

@@ -6,10 +6,10 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/llm"
-	"gitlab.com/integral-inference/dictatr/internal/meeting"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/llm"
+	"gitlab.com/integral-inference/tacita/internal/meeting"
+	"gitlab.com/integral-inference/tacita/internal/speech"
 )
 
 // NewEngines bundles engines with a release function.
@@ -120,7 +120,7 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 
 // installedFinalDir keeps dictation on the previous default final model
 // while the current default is not installed: updating replaces the
-// default, but its download waits for `dictatr models install`.
+// default, but its download waits for `tacita models install`.
 func installedFinalDir(cfg *config.Config, dir string, resolve func(string) (string, error),
 	installed func(string) bool, logger Logger) string {
 	prev := cfg.FinalENFallback()
@@ -128,7 +128,7 @@ func installedFinalDir(cfg *config.Config, dir string, resolve func(string) (str
 		return dir
 	}
 	if p, err := resolve(prev); err == nil && installed(p) {
-		logger.Printf("final model %s is not installed; using %s until `dictatr models install` fetches it", dir, p)
+		logger.Printf("final model %s is not installed; using %s until `tacita models install` fetches it", dir, p)
 		return p
 	}
 	return dir

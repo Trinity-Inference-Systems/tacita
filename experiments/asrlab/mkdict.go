@@ -11,7 +11,7 @@ import (
 
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/audio"
 )
 
 type utt struct {

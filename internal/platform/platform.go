@@ -1,4 +1,4 @@
-// Package platform adapts dictatr to the desktop: focused-window identity,
+// Package platform adapts tacita to the desktop: focused-window identity,
 // clipboard paste, global shortcuts, sounds, privacy permissions, login
 // items and file reveal. macOS uses AppKit/Accessibility/Carbon through cgo;
 // Linux (GNOME) uses the session bus and the wl-clipboard/ydotool tools.

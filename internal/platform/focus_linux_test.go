@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/insert"
+	"gitlab.com/integral-inference/tacita/internal/insert"
 )
 
 // swayTree is `swaymsg -t get_tree -r` from headless Sway 1.12 with foot
-// focused, trimmed to the fields Dictatr reads.
+// focused, trimmed to the fields Tacita reads.
 const swayTree = `{"id":1,"type":"root","nodes":[{"id":2147483647,"type":"output","nodes":[{"id":2147483646,"type":"workspace","nodes":[],"window":null,"name":"__i3_scratch","focused":false,"floating_nodes":[]}],"name":"__i3","focused":false,"floating_nodes":[]},{"id":3,"type":"output","nodes":[{"id":4,"type":"workspace","nodes":[{"id":5,"type":"con","floating_nodes":[],"window":null,"name":"foot","focused":true,"app_id":"foot","nodes":[]}],"floating_nodes":[],"focused":false,"name":"1"}],"floating_nodes":[],"name":"HEADLESS-1","focused":false}],"name":"root","focused":false,"floating_nodes":[]}`
 
 func TestCompositorFocusIdentifiesTheWindow(t *testing.T) {

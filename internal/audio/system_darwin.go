@@ -7,8 +7,8 @@ package audio
 #cgo LDFLAGS: -framework ScreenCaptureKit -framework CoreMedia -framework CoreGraphics -framework Foundation
 #include <stdlib.h>
 #include <stdint.h>
-void *dictatr_system_audio_start(uintptr_t handle, char **err);
-void dictatr_system_audio_stop(void *capture);
+void *tacita_system_audio_start(uintptr_t handle, char **err);
+void tacita_system_audio_stop(void *capture);
 */
 import "C"
 
@@ -18,14 +18,14 @@ import (
 	"unsafe"
 )
 
-// openDefaultSystem records everything the Mac plays, except Dictatr's own
+// openDefaultSystem records everything the Mac plays, except Tacita's own
 // cues, through ScreenCaptureKit. macOS asks for Screen & System Audio
 // Recording permission on first use.
 func openDefaultSystem() (*System, error) {
 	s := &System{}
 	h := cgo.NewHandle(s)
 	var cerr *C.char
-	capture := C.dictatr_system_audio_start(C.uintptr_t(h), &cerr)
+	capture := C.tacita_system_audio_start(C.uintptr_t(h), &cerr)
 	if capture == nil {
 		h.Delete()
 		msg := "cannot start system audio capture"
@@ -37,14 +37,14 @@ func openDefaultSystem() (*System, error) {
 	}
 	s.release = func() {
 		// Returns once no sample callback can run, so the handle is unused.
-		C.dictatr_system_audio_stop(capture)
+		C.tacita_system_audio_stop(capture)
 		h.Delete()
 	}
 	return s, nil
 }
 
-//export dictatrSystemAudioData
-func dictatrSystemAudioData(handle C.uintptr_t, samples *C.float, frames C.int) {
+//export tacitaSystemAudioData
+func tacitaSystemAudioData(handle C.uintptr_t, samples *C.float, frames C.int) {
 	if frames <= 0 {
 		return
 	}
@@ -52,7 +52,7 @@ func dictatrSystemAudioData(handle C.uintptr_t, samples *C.float, frames C.int) 
 	s.push(unsafe.Slice((*float32)(unsafe.Pointer(samples)), int(frames)))
 }
 
-//export dictatrSystemAudioStopped
-func dictatrSystemAudioStopped(handle C.uintptr_t) {
+//export tacitaSystemAudioStopped
+func tacitaSystemAudioStopped(handle C.uintptr_t) {
 	cgo.Handle(handle).Value().(*System).stop()
 }

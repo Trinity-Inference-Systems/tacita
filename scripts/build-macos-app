@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Build "Dictatr.app": the dictatr binary, the speech runtime libraries it
+# Build "Tacita.app": the tacita binary, the speech runtime libraries it
 # links, the icon and Info.plist. Signs with the first Developer ID
 # Application identity in the keychain (override with CODESIGN_IDENTITY;
 # "-" signs ad hoc). Also zips the app for release (Homebrew cask) as
-# dictatr-<version>-macos-<arch>.zip beside it. Never launches the app.
+# tacita-<version>-macos-<arch>.zip beside it. Never launches the app.
 #
 # usage: scripts/build-macos-app [output-dir]      (default: build/)
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${1:-$ROOT/build}"
-APP="$OUT/Dictatr.app"
+APP="$OUT/Tacita.app"
 SHORT_VERSION="$("$ROOT/scripts/version")"
 cd "$ROOT"
 
@@ -29,22 +29,22 @@ version="$(scripts/version --stamp)"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
 CGO_ENABLED=1 go build -trimpath \
-    -ldflags "-s -w -X gitlab.com/integral-inference/dictatr/internal/version.Version=$version" \
-    -o "$APP/Contents/MacOS/dictatr" ./cmd/dictatr
+    -ldflags "-s -w -X gitlab.com/integral-inference/tacita/internal/version.Version=$version" \
+    -o "$APP/Contents/MacOS/tacita" ./cmd/tacita
 libs="$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-macos)/lib/$triple"
 cp "$libs/libsherpa-onnx-c-api.dylib" "$libs/libonnxruntime.dylib" "$APP/Contents/Frameworks/"
 chmod 644 "$APP/Contents/Frameworks/"*.dylib
 
 # Load the bundled libraries only: drop the module-cache search paths.
 while read -r rpath; do
-    install_name_tool -delete_rpath "$rpath" "$APP/Contents/MacOS/dictatr"
-done < <(otool -l "$APP/Contents/MacOS/dictatr" | awk '/cmd LC_RPATH/ {getline; getline; print $2}')
-install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/dictatr"
+    install_name_tool -delete_rpath "$rpath" "$APP/Contents/MacOS/tacita"
+done < <(otool -l "$APP/Contents/MacOS/tacita" | awk '/cmd LC_RPATH/ {getline; getline; print $2}')
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/tacita"
 
 sed -e "s/__SHORT_VERSION__/$SHORT_VERSION/" -e "s/__BUILD__/$build/" \
     packaging/macos/Info.plist > "$APP/Contents/Info.plist"
-cp packaging/macos/Dictatr.icns "$APP/Contents/Resources/"
-scripts/copy-licenses "$APP/Contents/MacOS/dictatr" "$APP/Contents/Resources/Licenses"
+cp packaging/macos/Tacita.icns "$APP/Contents/Resources/"
+scripts/copy-licenses "$APP/Contents/MacOS/tacita" "$APP/Contents/Resources/Licenses"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 identity="${CODESIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null |
@@ -61,7 +61,7 @@ for lib in "$APP/Contents/Frameworks/"*.dylib; do
 done
 "${sign[@]}" --entitlements packaging/macos/entitlements.plist "$APP"
 codesign --verify --deep --strict "$APP"
-zip="$OUT/dictatr-$SHORT_VERSION-macos-$(uname -m).zip"
+zip="$OUT/tacita-$SHORT_VERSION-macos-$(uname -m).zip"
 rm -f "$zip"
 ditto -c -k --keepParent "$APP" "$zip"
 printf '%s\n' "$APP" "$zip"

@@ -18,14 +18,14 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/history"
-	"gitlab.com/integral-inference/dictatr/internal/llm"
-	"gitlab.com/integral-inference/dictatr/internal/meeting"
-	"gitlab.com/integral-inference/dictatr/internal/recovery"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
-	"gitlab.com/integral-inference/dictatr/internal/voice"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/history"
+	"gitlab.com/integral-inference/tacita/internal/llm"
+	"gitlab.com/integral-inference/tacita/internal/meeting"
+	"gitlab.com/integral-inference/tacita/internal/recovery"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/voice"
 )
 
 // blockSamples is the capture block (100 ms).
@@ -458,7 +458,7 @@ func (d *Daemon) loadEngines() {
 			d.log.Printf("final ASR unavailable: %v", err)
 		}
 	})
-	d.log.Printf("dictatr daemon ready")
+	d.log.Printf("tacita daemon ready")
 	d.opts.Overlay.State("idle")
 	d.opts.Overlay.Ready(true)
 	d.notify()
@@ -517,7 +517,7 @@ func (d *Daemon) handle(c command) {
 		} else {
 			d.opts.Overlay.State("off")
 		}
-		d.log.Printf("dictatr %s", map[bool]string{true: "on", false: "off"}[enabled])
+		d.log.Printf("tacita %s", map[bool]string{true: "on", false: "off"}[enabled])
 		d.notify()
 		return
 	case "paste_last":
@@ -593,7 +593,7 @@ func (d *Daemon) handle(c command) {
 		if state == Listening || state == Parsing {
 			d.cancelCapture()
 			d.opts.Cues.Play("idle")
-			d.log.Printf("dictatr session cancelled")
+			d.log.Printf("tacita session cancelled")
 		}
 	}
 }

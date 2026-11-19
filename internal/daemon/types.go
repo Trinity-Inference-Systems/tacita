@@ -1,8 +1,8 @@
 package daemon
 
 import (
-	"gitlab.com/integral-inference/dictatr/internal/insert"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/insert"
+	"gitlab.com/integral-inference/tacita/internal/speech"
 )
 
 // State is the capture state.

@@ -3,10 +3,10 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const BUS_NAME = 'org.dictatr.Focus1';
-const OBJECT_PATH = '/org/dictatr/Focus1';
+const BUS_NAME = 'org.tacita.Focus1';
+const OBJECT_PATH = '/org/tacita/Focus1';
 const INTERFACE = `<node>
-  <interface name="org.dictatr.Focus1">
+  <interface name="org.tacita.Focus1">
     <method name="GetFocusedWindow">
       <arg type="s" direction="out" name="app"/>
       <arg type="s" direction="out" name="title"/>

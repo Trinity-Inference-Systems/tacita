@@ -21,19 +21,19 @@ typedef int32_t (*progress_fn)(int32_t done, int32_t total, void *arg);
 typedef const void *(*process_fn)(const void *sd, const float *samples, int32_t n,
                                   progress_fn callback, void *arg);
 typedef int32_t (*num_segments_fn)(const void *result);
-typedef const dictatr_segment *(*sort_fn)(const void *result);
-typedef void (*destroy_segment_fn)(const dictatr_segment *segments);
+typedef const tacita_segment *(*sort_fn)(const void *result);
+typedef void (*destroy_segment_fn)(const tacita_segment *segments);
 typedef void (*destroy_result_fn)(const void *result);
 
 // Implemented in Go (diarize.go).
-extern int32_t dictatrDiarizeProgress(int32_t done, int32_t total, void *arg);
+extern int32_t tacitaDiarizeProgress(int32_t done, int32_t total, void *arg);
 
 static int32_t progress(int32_t done, int32_t total, void *arg) {
-  return dictatrDiarizeProgress(done, total, arg);
+  return tacitaDiarizeProgress(done, total, arg);
 }
 
-int dictatr_diarize(const void *sd, const float *samples, int32_t n, uintptr_t handle,
-                dictatr_segment **out, int32_t *count) {
+int tacita_diarize(const void *sd, const float *samples, int32_t n, uintptr_t handle,
+                tacita_segment **out, int32_t *count) {
   *out = NULL;
   *count = 0;
   process_fn process = (process_fn)sym("SherpaOnnxOfflineSpeakerDiarizationProcessWithCallback");
@@ -53,11 +53,11 @@ int dictatr_diarize(const void *sd, const float *samples, int32_t n, uintptr_t h
   }
   int32_t total = num_segments(result);
   if (total > 0) {
-    const dictatr_segment *sorted = sort_by_start(result);
+    const tacita_segment *sorted = sort_by_start(result);
     if (sorted != NULL) {
-      dictatr_segment *copy = (dictatr_segment *)malloc(sizeof(dictatr_segment) * (size_t)total);
+      tacita_segment *copy = (tacita_segment *)malloc(sizeof(tacita_segment) * (size_t)total);
       if (copy != NULL) {
-        memcpy(copy, sorted, sizeof(dictatr_segment) * (size_t)total);
+        memcpy(copy, sorted, sizeof(tacita_segment) * (size_t)total);
         *out = copy;
         *count = total;
       }
@@ -68,4 +68,4 @@ int dictatr_diarize(const void *sd, const float *samples, int32_t n, uintptr_t h
   return 0;
 }
 
-void dictatr_free_segments(dictatr_segment *segments) { free(segments); }
+void tacita_free_segments(tacita_segment *segments) { free(segments); }

@@ -33,7 +33,7 @@ func receive(t *testing.T, conn *net.UnixConn) string {
 func TestNotifyReachesPathAndAbstractSockets(t *testing.T) {
 	for _, addr := range []string{
 		filepath.Join(t.TempDir(), "notify"),
-		fmt.Sprintf("@dictatr-notify-test-%d", os.Getpid()),
+		fmt.Sprintf("@tacita-notify-test-%d", os.Getpid()),
 	} {
 		conn := listen(t, addr)
 		t.Setenv("NOTIFY_SOCKET", addr)

@@ -6,7 +6,7 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 #include "ui_darwin.h"
-#include "dictatr_draw.h"
+#include "tacita_draw.h"
 
 static NSFontWeight fontWeight(uint8_t w) {
   switch (w) {
@@ -25,9 +25,9 @@ static NSFont *fontFor(float size, uint8_t weight, BOOL mono) {
               : [NSFont systemFontOfSize:size weight:fontWeight(weight)];
 }
 
-unsigned long dictatr_op_off_offset(void) { return (unsigned long)offsetof(dictatr_op, off); }
+unsigned long tacita_op_off_offset(void) { return (unsigned long)offsetof(tacita_op, off); }
 
-double dictatr_measure_text(const char *text, int len, float size, int weight, int mono) {
+double tacita_measure_text(const char *text, int len, float size, int weight, int mono) {
   @autoreleasepool {
     NSString *s = [[NSString alloc] initWithBytes:text length:(NSUInteger)len encoding:NSUTF8StringEncoding];
     if (s == nil) return 0;
@@ -50,15 +50,15 @@ static CGPathRef rrectPath(CGRect r, CGFloat radius) {
   return CGPathCreateWithRoundedRect(r, radius, radius, NULL);
 }
 
-static void fillStroke(CGContextRef ctx, CGPathRef path, const dictatr_op *op, CGFloat scale) {
+static void fillStroke(CGContextRef ctx, CGPathRef path, const tacita_op *op, CGFloat scale) {
   CGContextSaveGState(ctx);
-  if (op->flags & DICTATR_SHADOW) {
+  if (op->flags & TACITA_SHADOW) {
     CGColorRef sc = color(op->shadow);
     // Shadow geometry is in device space (unaffected by the flipped CTM).
     CGContextSetShadowWithColor(ctx, CGSizeMake(0, -op->shadow_dy * scale), op->shadow_blur * scale, sc);
     CGColorRelease(sc);
   }
-  if (op->flags & DICTATR_FILL) {
+  if (op->flags & TACITA_FILL) {
     CGColorRef fc = color(op->fill);
     CGContextSetFillColorWithColor(ctx, fc);
     CGContextAddPath(ctx, path);
@@ -66,7 +66,7 @@ static void fillStroke(CGContextRef ctx, CGPathRef path, const dictatr_op *op, C
     CGColorRelease(fc);
     CGContextSetShadowWithColor(ctx, CGSizeZero, 0, NULL);
   }
-  if (op->flags & DICTATR_STROKE) {
+  if (op->flags & TACITA_STROKE) {
     CGColorRef stc = color(op->stroke);
     CGContextSetStrokeColorWithColor(ctx, stc);
     CGContextSetLineWidth(ctx, op->line_w);
@@ -85,19 +85,19 @@ static CGPathRef buildPath(const float *p, uint32_t off, uint32_t len) {
   while (i < end) {
     int cmd = (int)p[i++];
     switch (cmd) {
-      case DICTATR_PATH_MOVE:
+      case TACITA_PATH_MOVE:
         CGPathMoveToPoint(path, NULL, p[i], p[i + 1]);
         i += 2;
         break;
-      case DICTATR_PATH_LINE:
+      case TACITA_PATH_LINE:
         CGPathAddLineToPoint(path, NULL, p[i], p[i + 1]);
         i += 2;
         break;
-      case DICTATR_PATH_CUBIC:
+      case TACITA_PATH_CUBIC:
         CGPathAddCurveToPoint(path, NULL, p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
         i += 6;
         break;
-      case DICTATR_PATH_CLOSE:
+      case TACITA_PATH_CLOSE:
         CGPathCloseSubpath(path);
         break;
       default:
@@ -107,7 +107,7 @@ static CGPathRef buildPath(const float *p, uint32_t off, uint32_t len) {
   return path;
 }
 
-static void drawText(const dictatr_op *op, const char *text) {
+static void drawText(const tacita_op *op, const char *text) {
   NSString *s = [[NSString alloc] initWithBytes:text + op->off length:op->len encoding:NSUTF8StringEncoding];
   if (s.length == 0) return;
   NSMutableParagraphStyle *para = [[NSMutableParagraphStyle alloc] init];
@@ -121,7 +121,7 @@ static void drawText(const dictatr_op *op, const char *text) {
                                            : NSLineBreakByTruncatingTail;
   NSColor *c = [NSColor colorWithSRGBRed:op->fill[0] green:op->fill[1] blue:op->fill[2] alpha:op->fill[3]];
   NSDictionary *attrs = @{
-    NSFontAttributeName : fontFor(op->font_size, op->weight, (op->flags & DICTATR_MONO) != 0),
+    NSFontAttributeName : fontFor(op->font_size, op->weight, (op->flags & TACITA_MONO) != 0),
     NSForegroundColorAttributeName : c,
     NSParagraphStyleAttributeName : para,
   };
@@ -133,43 +133,43 @@ static void drawText(const dictatr_op *op, const char *text) {
   [s drawWithRect:r options:opts attributes:attrs context:nil];
 }
 
-void dictatr_replay(void *context, const dictatr_op *ops, int n, const char *text, const float *path,
+void tacita_replay(void *context, const tacita_op *ops, int n, const char *text, const float *path,
                 double scale) {
   CGContextRef ctx = (CGContextRef)context;
   int clips = 0;
   for (int k = 0; k < n; k++) {
-    const dictatr_op *op = &ops[k];
+    const tacita_op *op = &ops[k];
     switch (op->kind) {
-      case DICTATR_RRECT: {
+      case TACITA_RRECT: {
         CGPathRef p = rrectPath(CGRectMake(op->x, op->y, op->w, op->h), op->r);
         fillStroke(ctx, p, op, scale);
         CGPathRelease(p);
         break;
       }
-      case DICTATR_CIRCLE: {
+      case TACITA_CIRCLE: {
         CGPathRef p = CGPathCreateWithEllipseInRect(
             CGRectMake(op->x - op->r, op->y - op->r, 2 * op->r, 2 * op->r), NULL);
         fillStroke(ctx, p, op, scale);
         CGPathRelease(p);
         break;
       }
-      case DICTATR_PATH: {
+      case TACITA_PATH: {
         CGPathRef p = buildPath(path, op->off, op->len);
         fillStroke(ctx, p, op, scale);
         CGPathRelease(p);
         break;
       }
-      case DICTATR_ARC: {
+      case TACITA_ARC: {
         CGMutablePathRef p = CGPathCreateMutable();
         CGPathAddArc(p, NULL, op->x, op->y, op->r, op->a0, op->a1, false);
         fillStroke(ctx, p, op, scale);
         CGPathRelease(p);
         break;
       }
-      case DICTATR_TEXT:
+      case TACITA_TEXT:
         drawText(op, text);
         break;
-      case DICTATR_CLIP_PUSH: {
+      case TACITA_CLIP_PUSH: {
         CGContextSaveGState(ctx);
         CGPathRef p = rrectPath(CGRectMake(op->x, op->y, op->w, op->h), op->r);
         CGContextAddPath(ctx, p);
@@ -178,7 +178,7 @@ void dictatr_replay(void *context, const dictatr_op *ops, int n, const char *tex
         clips++;
         break;
       }
-      case DICTATR_CLIP_POP:
+      case TACITA_CLIP_POP:
         if (clips > 0) {
           CGContextRestoreGState(ctx);
           clips--;
@@ -189,7 +189,7 @@ void dictatr_replay(void *context, const dictatr_op *ops, int n, const char *tex
   while (clips-- > 0) CGContextRestoreGState(ctx);
 }
 
-int dictatr_render_png(const dictatr_op *ops, int n, const char *text, const float *path, int width, int height,
+int tacita_render_png(const tacita_op *ops, int n, const char *text, const float *path, int width, int height,
                    double scale, const float *backdrop, const char *out) {
   @autoreleasepool {
     size_t pw = (size_t)ceil(width * scale), ph = (size_t)ceil(height * scale);
@@ -209,7 +209,7 @@ int dictatr_render_png(const dictatr_op *ops, int n, const char *text, const flo
     NSGraphicsContext *gc = [NSGraphicsContext graphicsContextWithCGContext:ctx flipped:YES];
     [NSGraphicsContext saveGraphicsState];
     [NSGraphicsContext setCurrentContext:gc];
-    dictatr_replay(ctx, ops, n, text, path, scale);
+    tacita_replay(ctx, ops, n, text, path, scale);
     [NSGraphicsContext restoreGraphicsState];
     CGImageRef img = CGBitmapContextCreateImage(ctx);
     CGContextRelease(ctx);

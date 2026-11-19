@@ -8,7 +8,7 @@
 //   - commit: finalized text awaiting insertion; dropped after a paste.
 //   - failed: finalized text that could not be pasted (optionally with audio).
 //
-// Recovery is explicit (`dictatr recover`, Settings, menu). Entries expire
+// Recovery is explicit (`tacita recover`, Settings, menu). Entries expire
 // after the TTL.
 package recovery
 
@@ -23,8 +23,8 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 // Entry is one saved transcript.

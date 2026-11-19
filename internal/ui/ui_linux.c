@@ -40,7 +40,7 @@ static gboolean isDark(void) {
   return darkTheme;
 }
 
-static void appearanceChanged(void) { dictatrAppearance(isDark()); }
+static void appearanceChanged(void) { tacitaAppearance(isDark()); }
 
 static void onSettingChanged(GSettings *s, gchar *key, gpointer data) { appearanceChanged(); }
 
@@ -53,13 +53,13 @@ static void adoptDesktopFont(void) {
   if (name != NULL) {
     PangoFontDescription *fd = pango_font_description_from_string(name);
     const char *family = pango_font_description_get_family(fd);
-    if (family != NULL) dictatr_set_font_family(family);
+    if (family != NULL) tacita_set_font_family(family);
     pango_font_description_free(fd);
     g_free(name);
   }
 }
 
-int dictatr_gtk_init(void) {
+int tacita_gtk_init(void) {
   // Absolute placement and override-redirect need X11; on a Wayland
   // session this uses XWayland, as the GNOME extension's peers do.
   gdk_set_allowed_backends("x11");
@@ -83,13 +83,13 @@ static void place(double offsetY) {
   if (offsetY == placedOffset && wa.y == placedMonitorY) return;
   placedOffset = offsetY;
   placedMonitorY = wa.y;
-  dictatrScreenHeight(wa.height);
+  tacitaScreenHeight(wa.height);
   int x = wa.x + wa.width - canvasW;
   int y = wa.y + wa.height / 2 + (int)lround(offsetY) - canvasH / 2;
   gtk_window_move(GTK_WINDOW(win), x, y);
 }
 
-void dictatr_ui_set_input_rects(const float *rects, int n) {
+void tacita_ui_set_input_rects(const float *rects, int n) {
   if (win == NULL || gtk_widget_get_window(win) == NULL) return;
   cairo_region_t *region = cairo_region_create();
   for (int i = 0; i + 3 < n; i += 4) {
@@ -103,8 +103,8 @@ void dictatr_ui_set_input_rects(const float *rects, int n) {
 
 static gboolean frame(gpointer data) {
   g_atomic_int_set(&framePending, 0);
-  dictatr_frame_info info = {0};
-  dictatrOverlayFrame(&info);
+  tacita_frame_info info = {0};
+  tacitaOverlayFrame(&info);
   gboolean show = overlayEnabled && info.visible;
   if (show) {
     place(info.offset_y);
@@ -125,7 +125,7 @@ static gboolean startFrames(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
-void dictatr_ui_request_frame(void) {
+void tacita_ui_request_frame(void) {
   if (g_atomic_int_compare_and_exchange(&framePending, 0, 1)) g_idle_add(startFrames, NULL);
 }
 
@@ -135,38 +135,38 @@ static gboolean onDraw(GtkWidget *w, cairo_t *cr, gpointer data) {
   cairo_set_source_rgba(cr, 0, 0, 0, 0);
   cairo_paint(cr);
   cairo_restore(cr);
-  dictatrOverlayReplay(cr);
+  tacitaOverlayReplay(cr);
   return TRUE;
 }
 
 static gboolean onButtonPress(GtkWidget *w, GdkEventButton *e, gpointer data) {
   if (e->type != GDK_BUTTON_PRESS) return TRUE;  // ignore double-click synthesis
-  dictatrOverlayMouse(0, e->x, e->y, e->y_root, e->button == 1 ? 0 : 1);
+  tacitaOverlayMouse(0, e->x, e->y, e->y_root, e->button == 1 ? 0 : 1);
   return TRUE;
 }
 
 static gboolean onMotion(GtkWidget *w, GdkEventMotion *e, gpointer data) {
   if (e->state & GDK_BUTTON1_MASK) {
-    dictatrOverlayMouse(1, e->x, e->y, e->y_root, 0);
+    tacitaOverlayMouse(1, e->x, e->y, e->y_root, 0);
   } else {
-    dictatrOverlayPointer(e->x, e->y, 1);
+    tacitaOverlayPointer(e->x, e->y, 1);
   }
   return TRUE;
 }
 
 static gboolean onRelease(GtkWidget *w, GdkEventButton *e, gpointer data) {
-  if (e->button == 1) dictatrOverlayMouse(2, e->x, e->y, e->y_root, 0);
+  if (e->button == 1) tacitaOverlayMouse(2, e->x, e->y, e->y_root, 0);
   return TRUE;
 }
 
 static gboolean onLeave(GtkWidget *w, GdkEventCrossing *e, gpointer data) {
-  if (e->mode == GDK_CROSSING_NORMAL) dictatrOverlayPointer(e->x, e->y, 0);
+  if (e->mode == GDK_CROSSING_NORMAL) tacitaOverlayPointer(e->x, e->y, 0);
   return TRUE;
 }
 
 static void buildOverlay(void) {
   win = gtk_window_new(GTK_WINDOW_POPUP);
-  gtk_window_set_title(GTK_WINDOW(win), "Dictatr");
+  gtk_window_set_title(GTK_WINDOW(win), "Tacita");
   gtk_window_set_decorated(GTK_WINDOW(win), FALSE);
   gtk_window_set_accept_focus(GTK_WINDOW(win), FALSE);
   gtk_window_set_focus_on_map(GTK_WINDOW(win), FALSE);
@@ -187,7 +187,7 @@ static void buildOverlay(void) {
   g_signal_connect(win, "motion-notify-event", G_CALLBACK(onMotion), NULL);
   g_signal_connect(win, "leave-notify-event", G_CALLBACK(onLeave), NULL);
   gtk_widget_realize(win);
-  dictatr_ui_set_input_rects(NULL, 0);
+  tacita_ui_set_input_rects(NULL, 0);
 }
 
 static void watchAppearance(void) {
@@ -208,11 +208,11 @@ static void watchAppearance(void) {
 }
 
 static gboolean ready(gpointer data) {
-  dictatrUIReady();
+  tacitaUIReady();
   return G_SOURCE_REMOVE;
 }
 
-void dictatr_ui_run(int cw, int ch, int overlay) {
+void tacita_ui_run(int cw, int ch, int overlay) {
   canvasW = cw;
   canvasH = ch;
   overlayEnabled = overlay != 0;
@@ -220,7 +220,7 @@ void dictatr_ui_run(int cw, int ch, int overlay) {
   watchAppearance();
   running = TRUE;
   g_idle_add(ready, NULL);
-  dictatr_ui_request_frame();
+  tacita_ui_request_frame();
   gtk_main();
   running = FALSE;
 }
@@ -230,7 +230,7 @@ static gboolean quitIdle(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
-void dictatr_ui_quit(void) { g_idle_add(quitIdle, NULL); }
+void tacita_ui_quit(void) { g_idle_add(quitIdle, NULL); }
 
 static gboolean setOverlayIdle(gpointer data) {
   overlayEnabled = GPOINTER_TO_INT(data);
@@ -239,7 +239,7 @@ static gboolean setOverlayIdle(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
-void dictatr_ui_set_overlay_enabled(int enabled) { g_idle_add(setOverlayIdle, GINT_TO_POINTER(enabled != 0)); }
+void tacita_ui_set_overlay_enabled(int enabled) { g_idle_add(setOverlayIdle, GINT_TO_POINTER(enabled != 0)); }
 
 static gboolean openURIIdle(gpointer data) {
   GError *err = NULL;
@@ -251,19 +251,19 @@ static gboolean openURIIdle(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
-void dictatr_ui_open_uri(const char *uri) { g_idle_add(openURIIdle, g_strdup(uri)); }
+void tacita_ui_open_uri(const char *uri) { g_idle_add(openURIIdle, g_strdup(uri)); }
 
 // ---- menus -------------------------------------------------------------------
 
-static void onMenuActivate(GtkMenuItem *item, gpointer data) { dictatrMenuAction((char *)data); }
+static void onMenuActivate(GtkMenuItem *item, gpointer data) { tacitaMenuAction((char *)data); }
 
-void *dictatr_menu_new(void) {
+void *tacita_menu_new(void) {
   GtkWidget *menu = gtk_menu_new();
   g_object_ref_sink(menu);
   return menu;
 }
 
-void dictatr_menu_add_item(void *menu, const char *title, const char *subtitle, const char *action, int checked,
+void tacita_menu_add_item(void *menu, const char *title, const char *subtitle, const char *action, int checked,
                        int disabled, int header) {
   GtkWidget *item = checked ? gtk_check_menu_item_new() : gtk_menu_item_new();
   if (checked) gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(item), TRUE);
@@ -292,13 +292,13 @@ void dictatr_menu_add_item(void *menu, const char *title, const char *subtitle, 
   gtk_menu_shell_append(GTK_MENU_SHELL(menu), item);
 }
 
-void dictatr_menu_add_separator(void *menu) {
+void tacita_menu_add_separator(void *menu) {
   GtkWidget *sep = gtk_separator_menu_item_new();
   gtk_widget_show(sep);
   gtk_menu_shell_append(GTK_MENU_SHELL(menu), sep);
 }
 
-void *dictatr_menu_add_submenu(void *menu, const char *title) {
+void *tacita_menu_add_submenu(void *menu, const char *title) {
   GtkWidget *item = gtk_menu_item_new_with_label(title);
   GtkWidget *sub = gtk_menu_new();
   gtk_menu_item_set_submenu(GTK_MENU_ITEM(item), sub);
@@ -315,7 +315,7 @@ static gboolean unrefMenu(gpointer menu) {
 
 static void onMenuHidden(GtkWidget *menu, gpointer data) { g_idle_add(unrefMenu, menu); }
 
-void dictatr_menu_popup(void *menu) {
+void tacita_menu_popup(void *menu) {
   GtkWidget *m = GTK_WIDGET(menu);
   g_signal_connect(m, "deactivate", G_CALLBACK(onMenuHidden), NULL);
   GdkEvent *ev = gtk_get_current_event();

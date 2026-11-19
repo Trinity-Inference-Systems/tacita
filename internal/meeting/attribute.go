@@ -4,8 +4,8 @@ import (
 	"math"
 	"strings"
 
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 // word is one recognized word: its pieces, attached punctuation and time.

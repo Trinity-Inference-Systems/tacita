@@ -1,12 +1,12 @@
 # Systemd user unit. Packages install it to /usr/lib/systemd/user;
 # `scripts/install --desktop` installs it to ~/.config/systemd/user with
 # ExecStart pointing at the installed binary. Neither enables it.
-# Start at login once models and audio work: systemctl --user enable dictatr
-# `dictatr start` (the launcher) starts this unit and hands it the session's
-# display variables through %t/dictatr/session.env; `dictatr run` also
+# Start at login once models and audio work: systemctl --user enable tacita
+# `tacita start` (the launcher) starts this unit and hands it the session's
+# display variables through %t/tacita/session.env; `tacita run` also
 # finds the live Wayland display and compositor sockets on its own.
 [Unit]
-Description=Dictatr dictation
+Description=Tacita dictation
 PartOf=graphical-session.target
 After=graphical-session.target
 
@@ -14,8 +14,8 @@ After=graphical-session.target
 # Ready once the control socket answers, before the speech models load.
 Type=notify
 NotifyAccess=main
-EnvironmentFile=-%t/dictatr/session.env
-ExecStart=/usr/bin/dictatr run
+EnvironmentFile=-%t/tacita/session.env
+ExecStart=/usr/bin/tacita run
 Restart=on-failure
 RestartSec=3
 TimeoutStartSec=30

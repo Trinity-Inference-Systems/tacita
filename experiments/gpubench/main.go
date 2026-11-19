@@ -1,7 +1,7 @@
 //go:build linux
 
 // Command gpubench measures transcribe.cpp (ggml on Vulkan or the CPU)
-// against dictatr's sherpa-onnx int8 Parakeet recognizers on the dictation
+// against tacita's sherpa-onnx int8 Parakeet recognizers on the dictation
 // benchmark: accuracy, latency, CPU time and memory (see the GPU section of
 // experiments/README.md). The transcribe.cpp engine needs -tags tcpp and a
 // built libtranscribe; without the tag only the sherpa engine exists.
@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 // engine decodes one window into timed tokens, as transcript.Stream's
@@ -144,10 +144,10 @@ func median(v []float64) float64 {
 
 func main() {
 	eng := flag.String("engine", "sherpa", "sherpa | tcpp (live: the sherpa streaming recognizer)")
-	model := flag.String("model", os.ExpandEnv("$HOME/.local/share/dictatr/models/parakeet-unified-en-0.6b-int8-pw"), "sherpa model directory or GGUF file")
+	model := flag.String("model", os.ExpandEnv("$HOME/.local/share/tacita/models/parakeet-unified-en-0.6b-int8-pw"), "sherpa model directory or GGUF file")
 	backend := flag.String("backend", "vulkan", "tcpp: vulkan | cpu | auto")
 	mode := flag.String("mode", "oracle", "oracle | stream | native | live")
-	threads := flag.Int("threads", 4, "CPU threads (dictatr's default asr.threads is 4)")
+	threads := flag.Int("threads", 4, "CPU threads (tacita's default asr.threads is 4)")
 	count := flag.Int("count", 0, "items to decode (0 = all)")
 	repeat := flag.Int("repeat", 3, "passes over the items, round robin; each item's latency is the median")
 	speed := flag.Float64("speed", 1, "stream, native: pace audio at this multiple of real time (0 = wait for each decode)")

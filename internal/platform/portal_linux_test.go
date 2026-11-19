@@ -15,7 +15,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/config"
 )
 
 // privateBus starts a dbus-daemon that activates no services, so nothing
@@ -170,10 +170,10 @@ func startFakePortal(t *testing.T) *fakePortal {
 		"Start": func(s dbus.Sender, _ dbus.ObjectPath, _ string, opts map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
 			f.mu.Lock()
 			restore, _ := f.selectOpts["restore_token"].Value().(string)
-			silent := restore != "" && f.store[restore] == "dictatr"
+			silent := restore != "" && f.store[restore] == "tacita"
 			delete(f.store, restore)
 			next := f.nextToken
-			f.store[next] = "dictatr"
+			f.store[next] = "tacita"
 			f.mu.Unlock()
 			if silent {
 				f.record("rd.Start")
@@ -259,7 +259,7 @@ func TestRemoteDesktopRestoresGrantAndSendsEvdevKeys(t *testing.T) {
 	desktop(t, "wayland", "GNOME")
 	remoteLinger = 150 * time.Millisecond
 	t.Cleanup(func() { remoteLinger = 3 * time.Second })
-	f.set(func() { f.store["token-1"] = "dictatr" })
+	f.set(func() { f.store["token-1"] = "tacita" })
 	if err := saveRestoreToken("token-1"); err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +279,7 @@ func TestRemoteDesktopRestoresGrantAndSendsEvdevKeys(t *testing.T) {
 	if opts["types"].Value() != keyboardDevice || opts["persist_mode"].Value() != uint32(2) || opts["restore_token"].Value() != "token-1" {
 		t.Fatalf("SelectDevices options %v", opts)
 	}
-	if !slices.Equal(apps, []string{"dictatr"}) || f.called("rd.Start") != 1 || f.called("rd.Start+dialog") != 0 {
+	if !slices.Equal(apps, []string{"tacita"}) || f.called("rd.Start") != 1 || f.called("rd.Start+dialog") != 0 {
 		t.Fatalf("apps %v calls %v: want one silent restore", apps, f.calls)
 	}
 	// The portal's next token replaces the used one, readable only by us.
@@ -356,7 +356,7 @@ func TestGlobalShortcutsDeliverPressAndRelease(t *testing.T) {
 	if !st.Active || len(st.Shortcuts) != 4 || st.Shortcuts[0] != (PortalShortcut{ActionPush, "Press CTRL+ALT+space"}) {
 		t.Fatalf("state %+v", st)
 	}
-	// On GNOME the desktop now owns the keys; Dictatr's own keybindings go.
+	// On GNOME the desktop now owns the keys; Tacita's own keybindings go.
 	if got := state["custom-keybindings"]; got != `["/custom0/"]` {
 		t.Fatalf("GNOME keybindings %s", got)
 	}
@@ -455,7 +455,7 @@ func TestConfirmedShortcutsAreBoundAgain(t *testing.T) {
 
 func TestKeylessPortalIsActiveButNotAssigned(t *testing.T) {
 	// xdg-desktop-portal-hyprland binds shortcuts without keys; Hyprland's
-	// global dispatcher delivers them once hyprland.conf binds dictatr:<id>.
+	// global dispatcher delivers them once hyprland.conf binds tacita:<id>.
 	f := startFakePortal(t)
 	desktop(t, "wayland", "Hyprland")
 	t.Setenv("HYPRLAND_INSTANCE_SIGNATURE", "abc")

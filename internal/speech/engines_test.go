@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/config"
 )
 
 // synth renders text with macOS speech synthesis at 16 kHz mono.
@@ -34,7 +34,7 @@ func installedModels(t *testing.T) *config.Config {
 	cfg := config.Default()
 	for _, p := range []string{cfg.VAD.Model, cfg.KWS.ModelDir, cfg.ASR.Streaming, cfg.ASR.FinalEN} {
 		if _, err := os.Stat(cfg.MustResolve(p)); err != nil {
-			t.Skip("models not installed; run dictatr models install")
+			t.Skip("models not installed; run tacita models install")
 		}
 	}
 	return cfg

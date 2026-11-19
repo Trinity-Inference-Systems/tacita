@@ -4,7 +4,7 @@
 # ///
 """Re-quantize sherpa-onnx's fp32 Parakeet Unified English export with
 ONNX Runtime dynamic quantization, per-channel, int8 weights, MatMul only
-by default, and write it under the file names dictatr's loader expects.
+by default, and write it under the file names tacita's loader expects.
 
 usage: uv run --script experiments/quant/requant.py [--pointwise-matmul] FP32_DIR OUT_DIR [QInt8|QUInt8 [OPS]]
 

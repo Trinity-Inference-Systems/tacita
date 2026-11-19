@@ -20,7 +20,7 @@ type SpeakerEmbedder struct {
 // the recognizers while someone talks and must not compete with them.
 func NewSpeakerEmbedder(model string) (*SpeakerEmbedder, error) {
 	if info, err := os.Stat(model); err != nil || !info.Mode().IsRegular() {
-		return nil, errors.New("speaker model missing; run dictatr models install --meeting")
+		return nil, errors.New("speaker model missing; run tacita models install --meeting")
 	}
 	ex := so.NewSpeakerEmbeddingExtractor(&so.SpeakerEmbeddingExtractorConfig{Model: model, NumThreads: 1, Provider: "cpu"})
 	if ex == nil {

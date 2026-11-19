@@ -17,14 +17,14 @@ import (
 	"sync"
 	"unsafe"
 
-	"gitlab.com/integral-inference/dictatr/internal/overlay"
+	"gitlab.com/integral-inference/tacita/internal/overlay"
 )
 
 func init() {
-	if unsafe.Sizeof(overlay.Op{}) != C.sizeof_dictatr_op ||
-		uint64(unsafe.Offsetof(overlay.Op{}.Off)) != uint64(C.dictatr_op_off_offset()) {
-		panic(fmt.Sprintf("overlay.Op layout (%d bytes) does not match dictatr_op (%d bytes)",
-			unsafe.Sizeof(overlay.Op{}), C.sizeof_dictatr_op))
+	if unsafe.Sizeof(overlay.Op{}) != C.sizeof_tacita_op ||
+		uint64(unsafe.Offsetof(overlay.Op{}.Off)) != uint64(C.tacita_op_off_offset()) {
+		panic(fmt.Sprintf("overlay.Op layout (%d bytes) does not match tacita_op (%d bytes)",
+			unsafe.Sizeof(overlay.Op{}), C.sizeof_tacita_op))
 	}
 }
 
@@ -37,7 +37,7 @@ var (
 // initializes GTK, so the first call must come from the thread that later
 // calls Run.
 func Supported() bool {
-	gtkOnce.Do(func() { gtkOK = C.dictatr_gtk_init() != 0 })
+	gtkOnce.Do(func() { gtkOK = C.tacita_gtk_init() != 0 })
 	return gtkOK
 }
 
@@ -46,7 +46,7 @@ func Supported() bool {
 // item; o.StatusItem is ignored.
 func Run(h Hooks, o Options) {
 	hooks = h
-	C.dictatr_ui_run(C.int(overlay.CanvasW), C.int(overlay.CanvasH), cbool(o.Overlay))
+	C.tacita_ui_run(C.int(overlay.CanvasW), C.int(overlay.CanvasH), cbool(o.Overlay))
 }
 
 func cbool(b bool) C.int {
@@ -57,16 +57,16 @@ func cbool(b bool) C.int {
 }
 
 // Quit stops the GTK loop; Run returns.
-func Quit() { C.dictatr_ui_quit() }
+func Quit() { C.tacita_ui_quit() }
 
 // ReplyTerminate ends the loop after a session-ending quit was handled.
-func ReplyTerminate() { C.dictatr_ui_quit() }
+func ReplyTerminate() { C.tacita_ui_quit() }
 
 // RequestFrame schedules overlay frames until the model stops animating.
-func RequestFrame() { C.dictatr_ui_request_frame() }
+func RequestFrame() { C.tacita_ui_request_frame() }
 
 // SetOverlayEnabled shows or removes the overlay window.
-func SetOverlayEnabled(enabled bool) { C.dictatr_ui_set_overlay_enabled(cbool(enabled)) }
+func SetOverlayEnabled(enabled bool) { C.tacita_ui_set_overlay_enabled(cbool(enabled)) }
 
 // SetStatus has no surface on GNOME (no status area); the pill shows state.
 func SetStatus(string) {}
@@ -74,25 +74,25 @@ func SetStatus(string) {}
 // ShowMenu pops up a context menu at the pointer. It must be called on the
 // UI thread, as overlay actions are.
 func ShowMenu(items []MenuItem, _, _ float32) {
-	m := C.dictatr_menu_new()
+	m := C.tacita_menu_new()
 	buildMenu(m, items)
-	C.dictatr_menu_popup(m)
+	C.tacita_menu_popup(m)
 }
 
 func buildMenu(m unsafe.Pointer, items []MenuItem) {
 	for _, it := range items {
 		if it.Separator {
-			C.dictatr_menu_add_separator(m)
+			C.tacita_menu_add_separator(m)
 			continue
 		}
 		title := C.CString(it.Title)
 		if len(it.Items) > 0 {
-			buildMenu(C.dictatr_menu_add_submenu(m, title), it.Items)
+			buildMenu(C.tacita_menu_add_submenu(m, title), it.Items)
 			C.free(unsafe.Pointer(title))
 			continue
 		}
 		sub, action := C.CString(it.Subtitle), C.CString(it.Action)
-		C.dictatr_menu_add_item(m, title, sub, action, cbool(it.Checked), cbool(it.Disabled), cbool(it.Header))
+		C.tacita_menu_add_item(m, title, sub, action, cbool(it.Checked), cbool(it.Disabled), cbool(it.Header))
 		C.free(unsafe.Pointer(title))
 		C.free(unsafe.Pointer(sub))
 		C.free(unsafe.Pointer(action))
@@ -104,7 +104,7 @@ func buildMenu(m unsafe.Pointer, items []MenuItem) {
 func OpenSettings(url, token string) {
 	cu := C.CString(url + "&token=" + token)
 	defer C.free(unsafe.Pointer(cu))
-	C.dictatr_ui_open_uri(cu)
+	C.tacita_ui_open_uri(cu)
 }
 
 var (
@@ -113,12 +113,12 @@ var (
 	shaped []float32
 )
 
-func listPointers(l *overlay.List) (*C.dictatr_op, *C.char, *C.float) {
-	var ops *C.dictatr_op
+func listPointers(l *overlay.List) (*C.tacita_op, *C.char, *C.float) {
+	var ops *C.tacita_op
 	var text *C.char
 	var path *C.float
 	if len(l.Ops) > 0 {
-		ops = (*C.dictatr_op)(unsafe.Pointer(&l.Ops[0]))
+		ops = (*C.tacita_op)(unsafe.Pointer(&l.Ops[0]))
 	}
 	if len(l.TextBuf) > 0 {
 		text = (*C.char)(unsafe.Pointer(&l.TextBuf[0]))
@@ -129,18 +129,18 @@ func listPointers(l *overlay.List) (*C.dictatr_op, *C.char, *C.float) {
 	return ops, text, path
 }
 
-//export dictatrUIReady
-func dictatrUIReady() {
+//export tacitaUIReady
+func tacitaUIReady() {
 	if hooks.Ready != nil {
 		hooks.Ready()
 	}
 }
 
-// dictatrOverlayFrame advances the model one frame and updates the window's
+// tacitaOverlayFrame advances the model one frame and updates the window's
 // input shape to the pill's interactive areas.
 //
-//export dictatrOverlayFrame
-func dictatrOverlayFrame(info *C.dictatr_frame_info) {
+//export tacitaOverlayFrame
+func tacitaOverlayFrame(info *C.tacita_frame_info) {
 	if hooks.Model == nil {
 		return
 	}
@@ -152,7 +152,7 @@ func dictatrOverlayFrame(info *C.dictatr_frame_info) {
 		if len(rects) > 0 {
 			p = (*C.float)(unsafe.Pointer(&rects[0]))
 		}
-		C.dictatr_ui_set_input_rects(p, C.int(len(rects)))
+		C.tacita_ui_set_input_rects(p, C.int(len(rects)))
 	}
 	info.animating = cbool(f.Animating)
 	info.visible = cbool(f.Visible)
@@ -160,16 +160,16 @@ func dictatrOverlayFrame(info *C.dictatr_frame_info) {
 	info.offset_y = C.double(f.OffsetY)
 }
 
-//export dictatrOverlayReplay
-func dictatrOverlayReplay(cr unsafe.Pointer) {
+//export tacitaOverlayReplay
+func tacitaOverlayReplay(cr unsafe.Pointer) {
 	if len(list.Ops) > 0 {
 		ops, text, path := listPointers(&list)
-		C.dictatr_replay(cr, ops, C.int(len(list.Ops)), text, path)
+		C.tacita_replay(cr, ops, C.int(len(list.Ops)), text, path)
 	}
 }
 
-//export dictatrOverlayPointer
-func dictatrOverlayPointer(x, y C.double, inside C.int) C.int {
+//export tacitaOverlayPointer
+func tacitaOverlayPointer(x, y C.double, inside C.int) C.int {
 	if hooks.Model == nil {
 		return 0
 	}
@@ -177,8 +177,8 @@ func dictatrOverlayPointer(x, y C.double, inside C.int) C.int {
 	return cbool(inside != 0 && hooks.Model.HitTest(float32(x), float32(y)))
 }
 
-//export dictatrOverlayMouse
-func dictatrOverlayMouse(kind C.int, x, y, sy C.double, button C.int) {
+//export tacitaOverlayMouse
+func tacitaOverlayMouse(kind C.int, x, y, sy C.double, button C.int) {
 	m := hooks.Model
 	if m == nil {
 		return
@@ -193,22 +193,22 @@ func dictatrOverlayMouse(kind C.int, x, y, sy C.double, button C.int) {
 	}
 }
 
-//export dictatrMenuAction
-func dictatrMenuAction(action *C.char) {
+//export tacitaMenuAction
+func tacitaMenuAction(action *C.char) {
 	if hooks.MenuAction != nil {
 		hooks.MenuAction(C.GoString(action))
 	}
 }
 
-//export dictatrAppearance
-func dictatrAppearance(dark C.int) {
+//export tacitaAppearance
+func tacitaAppearance(dark C.int) {
 	if hooks.Model != nil {
 		hooks.Model.SetSystemDark(dark != 0)
 	}
 }
 
-//export dictatrScreenHeight
-func dictatrScreenHeight(h C.double) {
+//export tacitaScreenHeight
+func tacitaScreenHeight(h C.double) {
 	if hooks.Model != nil {
 		hooks.Model.SetScreenHeight(float64(h))
 	}
@@ -224,7 +224,7 @@ func (Measurer) TextWidth(s string, size float32, w overlay.Weight, mono bool) f
 	}
 	cs := C.CString(s)
 	defer C.free(unsafe.Pointer(cs))
-	return float32(C.dictatr_measure_text(cs, C.int(len(s)), C.float(size), C.int(w), cbool(mono)))
+	return float32(C.tacita_measure_text(cs, C.int(len(s)), C.float(size), C.int(w), cbool(mono)))
 }
 
 // RenderPNG replays a display list offscreen into a PNG (no display needed).
@@ -233,7 +233,7 @@ func RenderPNG(l *overlay.List, width, height int, scale float64, backdrop overl
 	defer C.free(unsafe.Pointer(cp))
 	ops, text, pathBuf := listPointers(l)
 	bg := [4]C.float{C.float(backdrop[0]), C.float(backdrop[1]), C.float(backdrop[2]), C.float(backdrop[3])}
-	if rc := C.dictatr_render_png(ops, C.int(len(l.Ops)), text, pathBuf, C.int(width), C.int(height),
+	if rc := C.tacita_render_png(ops, C.int(len(l.Ops)), text, pathBuf, C.int(width), C.int(height),
 		C.double(scale), &bg[0], cp); rc != 0 {
 		return errors.New("PNG rendering failed")
 	}

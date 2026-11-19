@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/config"
 )
 
 func isolate(t *testing.T) string {
@@ -18,7 +18,7 @@ func isolate(t *testing.T) string {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("XDG_DATA_HOME", "")
-	t.Setenv("DICTATR_CONFIG", "")
+	t.Setenv("TACITA_CONFIG", "")
 	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
 	t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local"))
 	return home
@@ -48,7 +48,7 @@ func TestWordsMapIsSavedToTheWordsFile(t *testing.T) {
 	if code != 200 || len(out["entries"].(map[string]any)) != 0 {
 		t.Fatalf("empty words: %d %v", code, out)
 	}
-	code, out = mapRequest(t, a, "PUT", "words", `{" Dictatr ": "dictator", "Kubernetes": "", "  ": "x"}`)
+	code, out = mapRequest(t, a, "PUT", "words", `{" Tacita ": "dictator", "Kubernetes": "", "  ": "x"}`)
 	if code != 200 {
 		t.Fatalf("put: %d %v", code, out)
 	}
@@ -60,14 +60,14 @@ func TestWordsMapIsSavedToTheWordsFile(t *testing.T) {
 	if err := json.Unmarshal(data, &saved); err != nil {
 		t.Fatal(err)
 	}
-	if len(saved) != 2 || saved["Dictatr"] != "dictator" || saved["Kubernetes"] != "" {
+	if len(saved) != 2 || saved["Tacita"] != "dictator" || saved["Kubernetes"] != "" {
 		t.Fatalf("words.json = %s", data)
 	}
 	if info, _ := os.Stat(cfg.WordsPath()); info.Mode().Perm() != 0o600 {
 		t.Errorf("words.json mode %v", info.Mode().Perm())
 	}
 	_, out = mapRequest(t, a, "GET", "words", "")
-	if got := out["entries"].(map[string]any); got["Dictatr"] != "dictator" {
+	if got := out["entries"].(map[string]any); got["Tacita"] != "dictator" {
 		t.Fatalf("reload: %v", got)
 	}
 	if code, _ := mapRequest(t, a, "GET", "nope", ""); code != http.StatusNotFound {

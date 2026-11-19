@@ -1,9 +1,9 @@
-// Package ui hosts dictatr's native surfaces: the overlay window (which
+// Package ui hosts tacita's native surfaces: the overlay window (which
 // replays overlay display lists), the macOS menu bar item, context menus
 // and the Settings window.
 package ui
 
-import "gitlab.com/integral-inference/dictatr/internal/overlay"
+import "gitlab.com/integral-inference/tacita/internal/overlay"
 
 // MenuItem describes one native menu entry.
 type MenuItem struct {

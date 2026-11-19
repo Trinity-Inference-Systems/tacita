@@ -10,9 +10,9 @@ import (
 
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 // streamEval drives the production transcript.Stream the way the daemon
@@ -37,7 +37,7 @@ func streamEval(dir, manifest string, speed float64, limit int, opts transcript.
 	if err != nil {
 		panic(err)
 	}
-	vadModel := os.ExpandEnv("$HOME/.local/share/dictatr/models/silero_vad_v5.onnx")
+	vadModel := os.ExpandEnv("$HOME/.local/share/tacita/models/silero_vad_v5.onnx")
 	var decoded atomic.Int64
 	var inflight atomic.Int32
 	level := leveler()

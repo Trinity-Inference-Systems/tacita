@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Point the AUR package (packaging/aur/dictatr-bin: PKGBUILD and .SRCINFO)
-# and the Homebrew cask (packaging/homebrew/Casks/dictatr.rb) at a published
+# Point the AUR package (packaging/aur/tacita-bin: PKGBUILD and .SRCINFO)
+# and the Homebrew cask (packaging/homebrew/Casks/tacita.rb) at a published
 # release: set the version and the SHA-256 of each download from the
 # release's SHA256SUMS. The cask is left alone when the release has no macOS
 # zip. Runs on Linux or macOS; needs curl unless given a local file.
@@ -9,9 +9,9 @@
 #        (default: the SHA256SUMS published with the release)
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REGISTRY="https://gitlab.com/api/v4/projects/integral-inference%2Fdictatr/packages/generic/dictatr"
-AUR="$ROOT/packaging/aur/dictatr-bin"
-CASK="$ROOT/packaging/homebrew/Casks/dictatr.rb"
+REGISTRY="https://gitlab.com/api/v4/projects/integral-inference%2Ftacita/packages/generic/tacita"
+AUR="$ROOT/packaging/aur/tacita-bin"
+CASK="$ROOT/packaging/homebrew/Casks/tacita.rb"
 
 [[ $# -ge 1 && $# -le 2 ]] || { printf 'usage: scripts/update-packaging <version> [SHA256SUMS file or URL]\n' >&2; exit 2; }
 version="${1#v}"
@@ -45,7 +45,7 @@ rewrite() {
 
 program="s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=1/"
 for arch in x86_64 aarch64; do
-    file="dictatr-$version-linux-$arch.tar.gz"
+    file="tacita-$version-linux-$arch.tar.gz"
     hash="$(sum_of "$file")" || { printf 'no SHA-256 for %s in %s\n' "$file" "$from" >&2; exit 1; }
     program="$program; s/^sha256sums_$arch=.*/sha256sums_$arch=('$hash')/"
 done
@@ -82,7 +82,7 @@ rewrite "$AUR/PKGBUILD" "$program"
 ) > "$AUR/.SRCINFO"
 printf 'Updated %s and .SRCINFO\n' "$AUR/PKGBUILD"
 
-file="dictatr-$version-macos-arm64.zip"
+file="tacita-$version-macos-arm64.zip"
 if hash="$(sum_of "$file")"; then
     rewrite "$CASK" "s/^  version \".*\"/  version \"$version\"/; s/^  sha256 .*/  sha256 \"$hash\"/"
     printf 'Updated %s\n' "$CASK"

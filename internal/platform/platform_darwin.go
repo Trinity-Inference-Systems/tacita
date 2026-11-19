@@ -17,15 +17,15 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/insert"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/insert"
 )
 
 const pasteHint = "⌘V"
 
 func probeFocus() string {
 	var reason C.int
-	s := C.dictatr_focus_identity(&reason)
+	s := C.tacita_focus_identity(&reason)
 	if s == nil {
 		return ""
 	}
@@ -36,7 +36,7 @@ func probeFocus() string {
 func pasteChord(string) string { return "cmd+v" }
 
 func pasteBlocked() (string, string) {
-	if C.dictatr_ax_trusted(0) == 1 {
+	if C.tacita_ax_trusted(0) == 1 {
 		return "", ""
 	}
 	return "accessibility", "allow Accessibility to paste"
@@ -48,7 +48,7 @@ func SetMainLoopRunning(running bool) {
 	if running {
 		v = 1
 	}
-	C.dictatr_set_main_loop_running(v)
+	C.tacita_set_main_loop_running(v)
 }
 
 type macBackend struct{}
@@ -67,7 +67,7 @@ func (macBackend) Paste(text, _ string, expected string, _ func() string) error 
 		ce = C.CString(expected)
 		defer C.free(unsafe.Pointer(ce))
 	}
-	switch C.dictatr_paste(ct, ce) {
+	switch C.tacita_paste(ct, ce) {
 	case 0:
 		return nil
 	case 1:
@@ -85,7 +85,7 @@ func (macBackend) Paste(text, _ string, expected string, _ func() string) error 
 func (macBackend) Copy(text string) error {
 	ct := C.CString(text)
 	defer C.free(unsafe.Pointer(ct))
-	if C.dictatr_copy(ct) != 0 {
+	if C.tacita_copy(ct) != 0 {
 		return errors.New("macOS clipboard rejected transcript")
 	}
 	return nil
@@ -103,7 +103,7 @@ func (macBackend) Key(chord string) error {
 	default:
 		return fmt.Errorf("unsupported macOS key chord %q", chord)
 	}
-	if C.dictatr_key(code) != 0 {
+	if C.tacita_key(code) != 0 {
 		return errors.New("macOS Accessibility permission required")
 	}
 	return nil
@@ -120,8 +120,8 @@ var (
 // escapeHotkeyID is Escape's hotkey id, above the configured shortcuts'.
 const escapeHotkeyID = 6
 
-//export dictatrHotkeyEvent
-func dictatrHotkeyEvent(id, pressed C.int) {
+//export tacitaHotkeyEvent
+func tacitaHotkeyEvent(id, pressed C.int) {
 	hotkeyMu.Lock()
 	h, action := hotkeyHandler, hotkeyActions[int(id)]
 	hotkeyMu.Unlock()
@@ -140,7 +140,7 @@ func RegisterHotkeys(keys config.ParsedHotkeys, handler func(HotkeyAction, bool)
 		hk     config.Hotkey
 	}{{1, ActionPush, keys.Push}, {2, ActionToggle, keys.Toggle}, {3, ActionCancel, keys.Cancel},
 		{4, ActionPasteLast, keys.PasteLast}, {5, ActionRaw, keys.Raw}}
-	C.dictatr_hotkeys_clear()
+	C.tacita_hotkeys_clear()
 	actions := map[int]HotkeyAction{escapeHotkeyID: ActionEscape}
 	for _, b := range bindings {
 		if b.hk.Bound() {
@@ -171,7 +171,7 @@ func RegisterHotkeys(keys config.ParsedHotkeys, handler func(HotkeyAction, bool)
 			mods |= 8
 		}
 		ck := C.CString(hk.Key)
-		rc := C.dictatr_hotkey_register(C.int(id), ck, C.int(mods))
+		rc := C.tacita_hotkey_register(C.int(id), ck, C.int(mods))
 		C.free(unsafe.Pointer(ck))
 		switch {
 		case rc == -1:
@@ -196,8 +196,8 @@ const (
 
 var fnHandler func(FnEvent)
 
-//export dictatrFnEvent
-func dictatrFnEvent(kind C.int) {
+//export tacitaFnEvent
+func tacitaFnEvent(kind C.int) {
 	hotkeyMu.Lock()
 	h := fnHandler
 	hotkeyMu.Unlock()
@@ -212,21 +212,21 @@ func StartFnMonitor(handler func(FnEvent)) {
 	hotkeyMu.Lock()
 	fnHandler = handler
 	hotkeyMu.Unlock()
-	C.dictatr_fn_monitor_start()
+	C.tacita_fn_monitor_start()
 }
 
 // StopFnMonitor removes the fn key monitor.
-func StopFnMonitor() { C.dictatr_fn_monitor_stop() }
+func StopFnMonitor() { C.tacita_fn_monitor_stop() }
 
 // FnKeyAction reports the system "Press 🌐 key to" setting (0 = Do Nothing,
 // 1 input source, 2 emoji, 3 dictation, -1 unset).
-func FnKeyAction() int { return int(C.dictatr_fn_usage_type()) }
+func FnKeyAction() int { return int(C.tacita_fn_usage_type()) }
 
 // FnSupported reports whether hold-fn dictation exists on this system.
 const FnSupported = true
 
 // UnregisterHotkeys removes every shortcut (while recording a new one).
-func UnregisterHotkeys() { C.dictatr_hotkeys_clear() }
+func UnregisterHotkeys() { C.tacita_hotkeys_clear() }
 
 // HotkeysNeedRegistration reports whether shortcuts are registered by the
 // app (macOS) rather than by the desktop (GNOME).
@@ -241,7 +241,7 @@ func SetEscapeHotkey(on bool) error {
 	if on {
 		v = 1
 	}
-	if rc := C.dictatr_hotkey_escape(escapeHotkeyID, v); rc != 0 {
+	if rc := C.tacita_hotkey_escape(escapeHotkeyID, v); rc != 0 {
 		if rc == -9878 { // eventHotKeyExistsErr
 			return errors.New("⎋ is already used by another app")
 		}
@@ -259,23 +259,23 @@ func RegisterSound(name string, wav []byte) {
 	}
 	cn := C.CString(name)
 	defer C.free(unsafe.Pointer(cn))
-	C.dictatr_sound_register(cn, unsafe.Pointer(&wav[0]), C.int(len(wav)))
+	C.tacita_sound_register(cn, unsafe.Pointer(&wav[0]), C.int(len(wav)))
 }
 
 // PlaySound plays a registered sound without blocking.
 func PlaySound(name string) {
 	cn := C.CString(name)
 	defer C.free(unsafe.Pointer(cn))
-	C.dictatr_sound_play(cn)
+	C.tacita_sound_play(cn)
 }
 
 // ---- permissions ----
 
-// Permissions reports the privacy grants dictatr needs.
+// Permissions reports the privacy grants tacita needs.
 func Permissions() []Permission {
 	mic := Permission{ID: "microphone", Title: "Microphone", Required: true,
 		Detail: "Hear your voice. Audio never leaves this Mac."}
-	switch C.dictatr_mic_status() {
+	switch C.tacita_mic_status() {
 	case 3:
 		mic.State = "granted"
 	case 0:
@@ -285,14 +285,14 @@ func Permissions() []Permission {
 	}
 	ax := Permission{ID: "accessibility", Title: "Accessibility", Required: true,
 		Detail: "Paste into the app you are using and press Return when you say the end phrase."}
-	if C.dictatr_ax_trusted(0) == 1 {
+	if C.tacita_ax_trusted(0) == 1 {
 		ax.State = "granted"
 	} else {
 		ax.State, ax.Action = "denied", "request"
 	}
 	screen := Permission{ID: "screen", Title: "Screen & System Audio Recording",
-		Detail: "Optional. Lets meeting notes transcribe the other side of a call; Dictatr records only the sound."}
-	if C.dictatr_screen_capture_allowed() == 1 {
+		Detail: "Optional. Lets meeting notes transcribe the other side of a call; Tacita records only the sound."}
+	if C.tacita_screen_capture_allowed() == 1 {
 		screen.State = "granted"
 	} else {
 		screen.State, screen.Action = "optional", "request"
@@ -308,28 +308,28 @@ var axPrompted, screenPrompted atomic.Bool
 func RequestPermission(id string) error {
 	switch id {
 	case "microphone":
-		if C.dictatr_mic_status() == 0 {
-			C.dictatr_mic_request()
+		if C.tacita_mic_status() == 0 {
+			C.tacita_mic_request()
 			return nil
 		}
 		return OpenPermissionSettings(id)
 	case "accessibility":
-		if C.dictatr_ax_trusted(0) == 1 {
+		if C.tacita_ax_trusted(0) == 1 {
 			return nil
 		}
 		if axPrompted.CompareAndSwap(false, true) {
-			// Lists Dictatr in Privacy & Security and offers to open it.
-			C.dictatr_ax_trusted(1)
+			// Lists Tacita in Privacy & Security and offers to open it.
+			C.tacita_ax_trusted(1)
 			return nil
 		}
 		return OpenPermissionSettings(id)
 	case "screen":
-		if C.dictatr_screen_capture_allowed() == 1 {
+		if C.tacita_screen_capture_allowed() == 1 {
 			return nil
 		}
 		if screenPrompted.CompareAndSwap(false, true) {
-			// Lists Dictatr in Privacy & Security; macOS shows its prompt once.
-			C.dictatr_screen_capture_request()
+			// Lists Tacita in Privacy & Security; macOS shows its prompt once.
+			C.tacita_screen_capture_request()
 			return nil
 		}
 		return OpenPermissionSettings(id)
@@ -349,7 +349,7 @@ func OpenPermissionSettings(id string) error {
 	}
 	cu := C.CString("x-apple.systempreferences:com.apple.preference.security?" + pane)
 	defer C.free(unsafe.Pointer(cu))
-	C.dictatr_open_url(cu)
+	C.tacita_open_url(cu)
 	return nil
 }
 
@@ -359,7 +359,7 @@ func OpenPermissionSettings(id string) error {
 func Reveal(path string) error {
 	cp := C.CString(path)
 	defer C.free(unsafe.Pointer(cp))
-	C.dictatr_reveal(cp)
+	C.tacita_reveal(cp)
 	return nil
 }
 
@@ -367,7 +367,7 @@ func Reveal(path string) error {
 func OpenPath(path string) error {
 	cp := C.CString(path)
 	defer C.free(unsafe.Pointer(cp))
-	C.dictatr_open_path(cp)
+	C.tacita_open_path(cp)
 	return nil
 }
 
@@ -375,13 +375,13 @@ func OpenPath(path string) error {
 func OpenURL(url string) error {
 	cu := C.CString(url)
 	defer C.free(unsafe.Pointer(cu))
-	C.dictatr_open_url(cu)
+	C.tacita_open_url(cu)
 	return nil
 }
 
 // LoginItem reports (supported, enabled, needs approval).
 func LoginItem() (bool, bool, bool) {
-	switch C.dictatr_login_item_status() {
+	switch C.tacita_login_item_status() {
 	case 1:
 		return true, true, false
 	case 2:
@@ -398,7 +398,7 @@ func SetLoginItem(enabled bool) error {
 	if enabled {
 		v = 1
 	}
-	if msg := C.dictatr_login_item_set(v); msg != nil {
+	if msg := C.tacita_login_item_set(v); msg != nil {
 		defer C.free(unsafe.Pointer(msg))
 		return errors.New(C.GoString(msg))
 	}

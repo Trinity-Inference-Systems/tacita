@@ -18,10 +18,10 @@ import (
 
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/meeting"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/meeting"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 type segment struct {
@@ -36,7 +36,7 @@ type meetingItem struct {
 	Seconds  float64   `json:"seconds"`
 }
 
-var models = os.ExpandEnv("$HOME/.local/share/dictatr/models")
+var models = os.ExpandEnv("$HOME/.local/share/tacita/models")
 
 // tokensFor runs the production transcript stream over the meeting the way
 // the daemon does and caches the tokens next to the WAV, as

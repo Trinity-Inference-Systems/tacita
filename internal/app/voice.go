@@ -7,9 +7,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/paths"
-	"gitlab.com/integral-inference/dictatr/internal/voice"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/voice"
 )
 
 // enrolling is set while a voice setup records; cancelEnroll stops it

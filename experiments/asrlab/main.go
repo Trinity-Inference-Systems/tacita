@@ -1,5 +1,5 @@
 // Command asrlab builds the synthetic dictation benchmark and measures
-// dictatr's offline recognizer and transcript windowing on it (see
+// tacita's offline recognizer and transcript windowing on it (see
 // experiments/README.md).
 package main
 
@@ -14,9 +14,9 @@ import (
 
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 // qwenLanguage is forced on every stream when the model is Qwen3-ASR, which
@@ -37,7 +37,7 @@ func provider() string {
 
 func newRec(dir string, threads int, method, hotwords string, score float32) *so.OfflineRecognizer {
 	if _, err := os.Stat(filepath.Join(dir, "conv_frontend.onnx")); err == nil {
-		// Qwen3-ASR, measured against Parakeet; dictatr does not use it.
+		// Qwen3-ASR, measured against Parakeet; tacita does not use it.
 		qwenLanguage = "English"
 		cfg := so.OfflineRecognizerConfig{
 			FeatConfig: so.FeatureConfig{SampleRate: 16000, FeatureDim: 128},
@@ -94,7 +94,7 @@ func decode(rec *so.OfflineRecognizer, samples []float32) (*so.OfflineRecognizer
 }
 
 func main() {
-	dir := flag.String("model", os.ExpandEnv("$HOME/.local/share/dictatr/models/parakeet-unified-en-0.6b-int8-pw"), "")
+	dir := flag.String("model", os.ExpandEnv("$HOME/.local/share/tacita/models/parakeet-unified-en-0.6b-int8-pw"), "")
 	mode := flag.String("mode", "probe", "mkdict | oracle | simulate | stream | vad | probe | speed")
 	method := flag.String("method", "greedy_search", "")
 	hot := flag.String("hotwords", "", "hotwords file")

@@ -8,17 +8,17 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/control"
-	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/tacita/internal/control"
+	"gitlab.com/integral-inference/tacita/internal/platform"
 )
 
-// serviceUnit is the systemd user unit that supervises Dictatr;
-// DICTATR_SYSTEMD_UNIT names another (tests use a scratch unit).
+// serviceUnit is the systemd user unit that supervises Tacita;
+// TACITA_SYSTEMD_UNIT names another (tests use a scratch unit).
 func serviceUnit() string {
-	if u := os.Getenv("DICTATR_SYSTEMD_UNIT"); u != "" {
+	if u := os.Getenv("TACITA_SYSTEMD_UNIT"); u != "" {
 		return u
 	}
-	return "dictatr.service"
+	return "tacita.service"
 }
 
 type unitState struct {
@@ -46,7 +46,7 @@ func queryUnit(unit string) (unitState, bool) {
 	return st, true
 }
 
-// activeUnit names the systemd unit when it is running Dictatr, else "".
+// activeUnit names the systemd unit when it is running Tacita, else "".
 func activeUnit() string {
 	unit := serviceUnit()
 	if st, ok := queryUnit(unit); ok && st.active == "active" {
@@ -55,7 +55,7 @@ func activeUnit() string {
 	return ""
 }
 
-// startService runs Dictatr under its systemd user unit when the unit is
+// startService runs Tacita under its systemd user unit when the unit is
 // installed, handing it this session's display variables through
 // session.env. A unit already running on this display makes the pill
 // identify itself; one running on another display restarts into this one.
@@ -70,12 +70,12 @@ func startService() (bool, error) {
 	verb := "start"
 	switch {
 	case running && st.active != "active":
-		return false, nil // a Dictatr outside the unit holds the instance lock
+		return false, nil // a Tacita outside the unit holds the instance lock
 	case running && platform.SameSession(st.pid):
 		_, _ = control.Send("identify", "")
 		return true, nil
 	case running:
-		fmt.Println("Moving Dictatr to this session")
+		fmt.Println("Moving Tacita to this session")
 		verb = "restart"
 	case st.active == "active":
 		verb = "restart" // the unit's process stopped answering
@@ -85,12 +85,12 @@ func startService() (bool, error) {
 	}
 	cmd := exec.Command("systemctl", "--user", verb, "--", unit)
 	cmd.Stderr = os.Stderr
-	// Type=notify: systemctl returns once Dictatr's control socket answers.
+	// Type=notify: systemctl returns once Tacita's control socket answers.
 	if err := cmd.Run(); err != nil {
 		return true, fmt.Errorf("systemctl --user %s %s: %v; see journalctl --user -u %s", verb, unit, err, unit)
 	}
 	if !waitRunning(30 * time.Second) {
-		return true, fmt.Errorf("%s started but Dictatr does not answer; see journalctl --user -u %s", unit, unit)
+		return true, fmt.Errorf("%s started but Tacita does not answer; see journalctl --user -u %s", unit, unit)
 	}
 	return true, nil
 }

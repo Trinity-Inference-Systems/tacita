@@ -9,25 +9,25 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/config"
 )
 
 func TestVulkanNamesTheInstallCommandForAMissingModel(t *testing.T) {
 	_, err := NewVulkan(VulkanConfig{Model: filepath.Join(t.TempDir(), "missing.gguf")})
-	if err == nil || !strings.Contains(err.Error(), "dictatr models install --vulkan") {
+	if err == nil || !strings.Contains(err.Error(), "tacita models install --vulkan") {
 		t.Fatalf("missing model: %v", err)
 	}
 }
 
-// installedGGUF is DICTATR_TEST_GGUF or the installed GGUF model.
+// installedGGUF is TACITA_TEST_GGUF or the installed GGUF model.
 func installedGGUF(t *testing.T) string {
 	t.Helper()
-	path := os.Getenv("DICTATR_TEST_GGUF")
+	path := os.Getenv("TACITA_TEST_GGUF")
 	if path == "" {
 		path = config.Default().MustResolve(config.Default().ASR.FinalGGUF)
 	}
 	if _, err := os.Stat(path); err != nil {
-		t.Skip("GGUF model not installed; run dictatr models install --vulkan or set DICTATR_TEST_GGUF")
+		t.Skip("GGUF model not installed; run tacita models install --vulkan or set TACITA_TEST_GGUF")
 	}
 	return path
 }

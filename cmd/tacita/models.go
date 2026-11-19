@@ -10,8 +10,8 @@ import (
 	"sort"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/models"
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/models"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 func cmdModels(args []string) error {

@@ -1,0 +1,40 @@
+# Maintainer: Integral Inference Incorporated
+# pkgver and sha256sums are filled in by scripts/update-packaging.
+pkgname=tacita-bin
+pkgver=2.1.0
+pkgrel=1
+pkgdesc='Local dictation, meeting notes and collaborative drafts'
+arch=('x86_64' 'aarch64')
+url='https://gitlab.com/integral-inference/tacita'
+license=('MIT')
+depends=('alsa-lib' 'cairo' 'glib2' 'glibc' 'gtk3' 'hicolor-icon-theme' 'libgcc' 'libstdc++'
+         'pango' 'wl-clipboard')
+optdepends=('libpulse: microphone capture through PulseAudio or PipeWire'
+            'wtype: send the paste shortcut on wlroots compositors'
+            'xdg-desktop-portal: global shortcuts and the paste shortcut through the desktop portal'
+            'xdotool: focus check and paste shortcut on X11'
+            'xorg-xprop: focus check on X11'
+            'ydotool: send the paste shortcut (legacy fallback)')
+provides=('tacita')
+conflicts=('tacita' 'dictatr-bin')
+replaces=('dictatr-bin')
+options=('!strip' '!debug')
+_release="https://gitlab.com/api/v4/projects/integral-inference%2Ftacita/packages/generic/tacita/$pkgver"
+source_x86_64=("$_release/tacita-$pkgver-linux-x86_64.tar.gz")
+source_aarch64=("$_release/tacita-$pkgver-linux-aarch64.tar.gz")
+sha256sums_x86_64=('SKIP')
+sha256sums_aarch64=('SKIP')
+
+package() {
+  cd "tacita-$pkgver-linux-$CARCH"
+  install -Dm755 tacita "$pkgdir/usr/lib/tacita/tacita"
+  install -Dm644 -t "$pkgdir/usr/lib/tacita/lib" lib/*.so
+  install -d "$pkgdir/usr/bin"
+  ln -s /usr/lib/tacita/tacita "$pkgdir/usr/bin/tacita"
+  install -Dm644 -t "$pkgdir/usr/share/applications" share/applications/tacita.desktop
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/512x512/apps" share/icons/hicolor/512x512/apps/tacita.png
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" share/systemd/user/tacita.service
+  install -Dm644 -t "$pkgdir/usr/share/gnome-shell/extensions/gnome_focus@tacita" \
+    share/gnome-shell/extensions/gnome_focus@tacita/*
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" licenses/*
+}

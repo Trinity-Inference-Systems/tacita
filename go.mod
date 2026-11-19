@@ -1,4 +1,4 @@
-module gitlab.com/integral-inference/dictatr
+module gitlab.com/integral-inference/tacita
 
 go 1.24.0
 

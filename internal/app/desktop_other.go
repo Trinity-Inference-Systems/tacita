@@ -3,8 +3,8 @@
 package app
 
 import (
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/platform"
 )
 
 // desktop is Linux-only Settings information.

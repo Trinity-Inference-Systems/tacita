@@ -5,11 +5,11 @@ import (
 	"runtime"
 	"strings"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/daemon"
-	"gitlab.com/integral-inference/dictatr/internal/overlay"
-	"gitlab.com/integral-inference/dictatr/internal/platform"
-	"gitlab.com/integral-inference/dictatr/internal/ui"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/daemon"
+	"gitlab.com/integral-inference/tacita/internal/overlay"
+	"gitlab.com/integral-inference/tacita/internal/platform"
+	"gitlab.com/integral-inference/tacita/internal/ui"
 )
 
 var modeTitles = []struct{ mode, title string }{
@@ -47,18 +47,18 @@ func (a *App) statusMenu() []ui.MenuItem {
 	cfg := a.cfg()
 	st := a.daemon.Status()
 	info := a.statusInfo()
-	header := "Dictatr — Ready"
+	header := "Tacita — Ready"
 	switch {
 	case info.Blocking:
-		header = "Dictatr — Setup needed"
+		header = "Tacita — Setup needed"
 	case !st.Enabled:
-		header = "Dictatr — Off"
+		header = "Tacita — Off"
 	case st.State == daemon.Listening && st.Mode != config.ModeDictation:
-		header = "Dictatr — Recording meeting"
+		header = "Tacita — Recording meeting"
 	case st.State == daemon.Listening:
-		header = "Dictatr — Listening"
+		header = "Tacita — Listening"
 	case st.State == daemon.Parsing:
-		header = "Dictatr — Transcribing"
+		header = "Tacita — Transcribing"
 	}
 	items := []ui.MenuItem{{Title: header, Header: true}}
 	pushKey, pushMods := keyEquivalent(cfg.Hotkeys.Push)
@@ -109,7 +109,7 @@ func (a *App) statusMenu() []ui.MenuItem {
 	if runtime.GOOS == "darwin" {
 		settings.Key, settings.Mods = ",", 8 // ⌘, opens settings in every Mac app
 	}
-	items = append(items, ui.Separator, settings, ui.MenuItem{Title: "Quit Dictatr", Action: "quit"})
+	items = append(items, ui.Separator, settings, ui.MenuItem{Title: "Quit Tacita", Action: "quit"})
 	return items
 }
 
@@ -165,7 +165,7 @@ func (a *App) saveSetting(u config.Updates) {
 // applyShortcuts registers the configured global shortcuts (macOS, Windows,
 // Linux desktops with the GlobalShortcuts portal) and the fn hold monitor.
 // Without the portal, GNOME shortcuts are applied explicitly from Settings
-// and other Linux desktops bind `dictatr ctl` commands.
+// and other Linux desktops bind `tacita ctl` commands.
 func (a *App) applyShortcuts() {
 	if a.opts.NoUI || !platform.HotkeysNeedRegistration() {
 		return

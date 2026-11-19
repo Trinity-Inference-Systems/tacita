@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"strings"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/platform"
 )
 
 // desktopInfo tells Settings how this Linux desktop takes global shortcuts:
 // through the GlobalShortcuts portal, as GNOME custom keybindings that
-// Dictatr writes, or as compositor binds the user adds.
+// Tacita writes, or as compositor binds the user adds.
 type desktopInfo struct {
 	Kind       string                        `json:"kind"`
 	Portal     platform.PortalShortcutsState `json:"portal"`

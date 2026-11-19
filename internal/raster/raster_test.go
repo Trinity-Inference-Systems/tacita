@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/image/font/gofont/goregular"
 
-	"gitlab.com/integral-inference/dictatr/internal/overlay"
+	"gitlab.com/integral-inference/tacita/internal/overlay"
 )
 
 var red = overlay.Color{1, 0, 0, 1}

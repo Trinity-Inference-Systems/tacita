@@ -13,13 +13,13 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/app"
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/control"
-	"gitlab.com/integral-inference/dictatr/internal/insert"
-	"gitlab.com/integral-inference/dictatr/internal/paths"
-	"gitlab.com/integral-inference/dictatr/internal/platform"
-	"gitlab.com/integral-inference/dictatr/internal/recovery"
+	"gitlab.com/integral-inference/tacita/internal/app"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/control"
+	"gitlab.com/integral-inference/tacita/internal/insert"
+	"gitlab.com/integral-inference/tacita/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/platform"
+	"gitlab.com/integral-inference/tacita/internal/recovery"
 )
 
 func cmdRun(args []string) error {
@@ -46,9 +46,9 @@ func cmdRun(args []string) error {
 			_, _ = control.Send("settings", "")
 		}
 		if unit := activeUnit(); unit != "" {
-			fmt.Fprintf(os.Stderr, "dictatr is already running as systemd user unit %s (systemctl --user status %s)\n", unit, unit)
+			fmt.Fprintf(os.Stderr, "tacita is already running as systemd user unit %s (systemctl --user status %s)\n", unit, unit)
 		} else {
-			fmt.Fprintln(os.Stderr, "dictatr is already running")
+			fmt.Fprintln(os.Stderr, "tacita is already running")
 		}
 		return nil
 	}
@@ -75,7 +75,7 @@ func installedBundle() string {
 		return b
 	}
 	home, _ := os.UserHomeDir()
-	for _, p := range []string{filepath.Join(home, "Applications", "Dictatr.app"), "/Applications/Dictatr.app"} {
+	for _, p := range []string{filepath.Join(home, "Applications", "Tacita.app"), "/Applications/Tacita.app"} {
 		if _, err := os.Stat(p); err == nil {
 			return p
 		}
@@ -146,7 +146,7 @@ func cmdStart(args []string) error {
 	if len(args) == 0 {
 		if ok, err := startService(); ok {
 			if err == nil {
-				fmt.Println("dictatr is running")
+				fmt.Println("tacita is running")
 			}
 			return err
 		}
@@ -154,16 +154,16 @@ func cmdStart(args []string) error {
 	if control.Running() {
 		// A launcher click gets visible feedback.
 		_, _ = control.Send("identify", "")
-		fmt.Println("dictatr is running")
+		fmt.Println("tacita is running")
 		return nil
 	}
 	if err := launch(args...); err != nil {
 		return err
 	}
 	if !waitRunning(30 * time.Second) {
-		return fmt.Errorf("dictatr did not start; see %s", paths.LogFile())
+		return fmt.Errorf("tacita did not start; see %s", paths.LogFile())
 	}
-	fmt.Println("dictatr is running")
+	fmt.Println("tacita is running")
 	return nil
 }
 
@@ -181,13 +181,13 @@ func cmdStop([]string) error {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	return fmt.Errorf("dictatr did not stop; see %s", paths.LogFile())
+	return fmt.Errorf("tacita did not stop; see %s", paths.LogFile())
 }
 
 func cmdStatus(args []string) error {
 	resp, err := control.Send("status", "")
 	if errors.Is(err, control.ErrNotRunning) {
-		fmt.Println("dictatr is not running")
+		fmt.Println("tacita is not running")
 		return exitCode(3)
 	}
 	if err != nil {
@@ -205,7 +205,7 @@ func cmdStatus(args []string) error {
 	if !st.Daemon.Enabled {
 		on = "off"
 	}
-	fmt.Printf("dictatr %s: %s, mode %s, voice %s, shortcut %s\n", st.Version,
+	fmt.Printf("tacita %s: %s, mode %s, voice %s, shortcut %s\n", st.Version,
 		strings.ToLower(string(st.Daemon.State)), st.Daemon.Mode, on, st.Shortcut)
 	for _, issue := range st.Issues {
 		fmt.Printf("  needs attention: %s\n", issue.Message)
@@ -232,7 +232,7 @@ func cmdSettings(args []string) error {
 		return err
 	}
 	if !waitRunning(30 * time.Second) {
-		return fmt.Errorf("dictatr did not start; see %s", paths.LogFile())
+		return fmt.Errorf("tacita did not start; see %s", paths.LogFile())
 	}
 	return nil
 }
@@ -265,7 +265,7 @@ func cmdRecover([]string) error {
 	return nil
 }
 
-const ctlUsage = "usage: dictatr ctl [--print] start|stop|push|dictate|raw|meeting|collaborative|" +
+const ctlUsage = "usage: tacita ctl [--print] start|stop|push|dictate|raw|meeting|collaborative|" +
 	"ptt|ptt-stop|cancel|toggle|paste-last|reload"
 
 // cmdCtl sends one command. With --print, the session the command finishes
@@ -314,7 +314,7 @@ func cmdShortcuts(args []string) error {
 		return nil
 	}
 	if len(args) != 1 || (args[0] != "apply" && args[0] != "remove" && args[0] != "--register" && args[0] != "--unregister") {
-		return errors.New("usage: dictatr shortcuts apply|remove")
+		return errors.New("usage: tacita shortcuts apply|remove")
 	}
 	if args[0] == "remove" || args[0] == "--unregister" {
 		return removeShortcuts()

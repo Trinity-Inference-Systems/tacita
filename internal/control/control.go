@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 // Request is one command. Print asks for the result of the session the
@@ -44,10 +44,10 @@ type Response struct {
 }
 
 // ErrNotRunning means no daemon answered.
-var ErrNotRunning = errors.New("dictatr is not running")
+var ErrNotRunning = errors.New("tacita is not running")
 
 // ErrAlreadyRunning means another daemon owns the socket.
-var ErrAlreadyRunning = errors.New("dictatr is already running")
+var ErrAlreadyRunning = errors.New("tacita is already running")
 
 // Handler executes one request and returns data to encode (may be nil).
 type Handler func(Request) (any, error)
@@ -167,11 +167,11 @@ func call(r Request, timeout time.Duration) (Response, error) {
 	}
 	line, err := bufio.NewReader(conn).ReadBytes('\n')
 	if err != nil {
-		return Response{}, fmt.Errorf("no reply from dictatr: %w", err)
+		return Response{}, fmt.Errorf("no reply from tacita: %w", err)
 	}
 	var resp Response
 	if err := json.Unmarshal(line, &resp); err != nil {
-		return Response{}, errors.New("malformed reply from dictatr")
+		return Response{}, errors.New("malformed reply from tacita")
 	}
 	if !resp.OK {
 		return resp, errors.New(resp.Error)

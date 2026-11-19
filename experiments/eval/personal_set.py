@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Manage the personal test set that dictatr saves with dictation.save_audio.
+"""Manage the personal test set that tacita saves with dictation.save_audio.
 
 The set is a directory holding audio/<id>.wav and testset.jsonl, one JSON
 object per line with id, wav (relative to the directory), created, seconds,
@@ -20,7 +20,7 @@ usage: uv run --script experiments/eval/personal_set.py [--dir DIR] COMMAND
   manifest OUT.json  asrlab manifest of reviewed items: absolute wav path and
                      reference
 
-DIR defaults to $XDG_DATA_HOME/dictatr/testset (dictation.testset_dir).
+DIR defaults to $XDG_DATA_HOME/tacita/testset (dictation.testset_dir).
 """
 import csv
 import json
@@ -33,7 +33,7 @@ SKIP = "-"
 
 def default_dir():
     data = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
-    return Path(data) / "dictatr/testset"
+    return Path(data) / "tacita/testset"
 
 
 def load(d):

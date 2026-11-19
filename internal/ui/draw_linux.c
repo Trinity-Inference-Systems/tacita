@@ -12,9 +12,9 @@
 
 static char fontFamily[128] = "Sans";
 
-unsigned long dictatr_op_off_offset(void) { return (unsigned long)offsetof(dictatr_op, off); }
+unsigned long tacita_op_off_offset(void) { return (unsigned long)offsetof(tacita_op, off); }
 
-void dictatr_set_font_family(const char *family) {
+void tacita_set_font_family(const char *family) {
   if (family != NULL && family[0] != '\0') {
     strncpy(fontFamily, family, sizeof fontFamily - 1);
     fontFamily[sizeof fontFamily - 1] = '\0';
@@ -49,7 +49,7 @@ static void setupLayout(PangoLayout *layout, const char *text, int len, float si
   pango_layout_set_text(layout, text, len);
 }
 
-double dictatr_measure_text(const char *text, int len, float size, int weight, int mono) {
+double tacita_measure_text(const char *text, int len, float size, int weight, int mono) {
   PangoFontMap *fm = pango_cairo_font_map_get_default();  // per thread
   PangoContext *ctx = pango_font_map_create_context(fm);
   PangoLayout *layout = pango_layout_new(ctx);
@@ -78,8 +78,8 @@ static void rrect(cairo_t *cr, double x, double y, double w, double h, double r)
 static void setColor(cairo_t *cr, const float c[4]) { cairo_set_source_rgba(cr, c[0], c[1], c[2], c[3]); }
 
 // Shape paths for the shadowable ops, grown outward by d.
-static void shapePath(cairo_t *cr, const dictatr_op *op, double d) {
-  if (op->kind == DICTATR_CIRCLE) {
+static void shapePath(cairo_t *cr, const tacita_op *op, double d) {
+  if (op->kind == TACITA_CIRCLE) {
     cairo_new_sub_path(cr);
     cairo_arc(cr, op->x, op->y, op->r + d, 0, 2 * M_PI);
     cairo_close_path(cr);
@@ -90,7 +90,7 @@ static void shapePath(cairo_t *cr, const dictatr_op *op, double d) {
 
 // cairo has no blur: a soft drop shadow is stacked translucent layers that
 // grow by the blur radius, approximating a gaussian falloff.
-static void shadow(cairo_t *cr, const dictatr_op *op) {
+static void shadow(cairo_t *cr, const tacita_op *op) {
   const int layers = 10;
   double blur = op->shadow_blur;
   if (blur <= 0 || op->shadow[3] <= 0) return;
@@ -106,12 +106,12 @@ static void shadow(cairo_t *cr, const dictatr_op *op) {
   cairo_restore(cr);
 }
 
-static void fillStroke(cairo_t *cr, const dictatr_op *op) {
-  if (op->flags & DICTATR_FILL) {
+static void fillStroke(cairo_t *cr, const tacita_op *op) {
+  if (op->flags & TACITA_FILL) {
     setColor(cr, op->fill);
     cairo_fill_preserve(cr);
   }
-  if (op->flags & DICTATR_STROKE) {
+  if (op->flags & TACITA_STROKE) {
     setColor(cr, op->stroke);
     cairo_set_line_width(cr, op->line_w);
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
@@ -127,19 +127,19 @@ static void buildPath(cairo_t *cr, const float *p, uint32_t off, uint32_t len) {
   while (i < end) {
     int cmd = (int)p[i++];
     switch (cmd) {
-      case DICTATR_PATH_MOVE:
+      case TACITA_PATH_MOVE:
         cairo_move_to(cr, p[i], p[i + 1]);
         i += 2;
         break;
-      case DICTATR_PATH_LINE:
+      case TACITA_PATH_LINE:
         cairo_line_to(cr, p[i], p[i + 1]);
         i += 2;
         break;
-      case DICTATR_PATH_CUBIC:
+      case TACITA_PATH_CUBIC:
         cairo_curve_to(cr, p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5]);
         i += 6;
         break;
-      case DICTATR_PATH_CLOSE:
+      case TACITA_PATH_CLOSE:
         cairo_close_path(cr);
         break;
       default:
@@ -148,10 +148,10 @@ static void buildPath(cairo_t *cr, const float *p, uint32_t off, uint32_t len) {
   }
 }
 
-static void drawText(cairo_t *cr, const dictatr_op *op, const char *text) {
+static void drawText(cairo_t *cr, const tacita_op *op, const char *text) {
   if (op->len == 0 || op->w <= 0) return;
   PangoLayout *layout = pango_cairo_create_layout(cr);
-  setupLayout(layout, text + op->off, (int)op->len, op->font_size, op->weight, (op->flags & DICTATR_MONO) != 0);
+  setupLayout(layout, text + op->off, (int)op->len, op->font_size, op->weight, (op->flags & TACITA_MONO) != 0);
   pango_layout_set_width(layout, (int)(op->w * PANGO_SCALE));
   pango_layout_set_alignment(layout, op->align == 1   ? PANGO_ALIGN_CENTER
                                      : op->align == 2 ? PANGO_ALIGN_RIGHT
@@ -181,37 +181,37 @@ static void drawText(cairo_t *cr, const dictatr_op *op, const char *text) {
   g_object_unref(layout);
 }
 
-void dictatr_replay(void *context, const dictatr_op *ops, int n, const char *text, const float *path) {
+void tacita_replay(void *context, const tacita_op *ops, int n, const char *text, const float *path) {
   cairo_t *cr = (cairo_t *)context;
   int clips = 0;
   for (int k = 0; k < n; k++) {
-    const dictatr_op *op = &ops[k];
+    const tacita_op *op = &ops[k];
     switch (op->kind) {
-      case DICTATR_RRECT:
-      case DICTATR_CIRCLE:
-        if (op->flags & DICTATR_SHADOW) shadow(cr, op);
+      case TACITA_RRECT:
+      case TACITA_CIRCLE:
+        if (op->flags & TACITA_SHADOW) shadow(cr, op);
         shapePath(cr, op, 0);
         fillStroke(cr, op);
         break;
-      case DICTATR_PATH:
+      case TACITA_PATH:
         buildPath(cr, path, op->off, op->len);
         fillStroke(cr, op);
         break;
-      case DICTATR_ARC:
+      case TACITA_ARC:
         cairo_new_path(cr);
         cairo_arc(cr, op->x, op->y, op->r, op->a0, op->a1);
         fillStroke(cr, op);
         break;
-      case DICTATR_TEXT:
+      case TACITA_TEXT:
         drawText(cr, op, text);
         break;
-      case DICTATR_CLIP_PUSH:
+      case TACITA_CLIP_PUSH:
         cairo_save(cr);
         rrect(cr, op->x, op->y, op->w, op->h, op->r);
         cairo_clip(cr);
         clips++;
         break;
-      case DICTATR_CLIP_POP:
+      case TACITA_CLIP_POP:
         if (clips > 0) {
           cairo_restore(cr);
           clips--;
@@ -222,7 +222,7 @@ void dictatr_replay(void *context, const dictatr_op *ops, int n, const char *tex
   while (clips-- > 0) cairo_restore(cr);
 }
 
-int dictatr_render_png(const dictatr_op *ops, int n, const char *text, const float *path, int width, int height,
+int tacita_render_png(const tacita_op *ops, int n, const char *text, const float *path, int width, int height,
                    double scale, const float *backdrop, const char *out) {
   int pw = (int)ceil(width * scale), ph = (int)ceil(height * scale);
   cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, pw, ph);
@@ -233,7 +233,7 @@ int dictatr_render_png(const dictatr_op *ops, int n, const char *text, const flo
     setColor(cr, backdrop);
     cairo_paint(cr);
   }
-  dictatr_replay(cr, ops, n, text, path);
+  tacita_replay(cr, ops, n, text, path);
   cairo_destroy(cr);
   cairo_status_t st = cairo_surface_write_to_png(surface, out);
   cairo_surface_destroy(surface);

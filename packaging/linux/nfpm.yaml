@@ -1,7 +1,7 @@
 # .deb and .rpm recipe for nfpm. scripts/build-linux runs it with STAGE (the
 # staged tarball directory), VERSION, ARCH (amd64 or arm64) and GLIBC_MIN
 # (the newest glibc symbol version the shipped binaries use).
-name: dictatr
+name: tacita
 arch: ${ARCH}
 platform: linux
 version: ${VERSION}
@@ -10,13 +10,18 @@ section: sound
 priority: optional
 maintainer: Integral Inference Incorporated
 vendor: Integral Inference Incorporated
-homepage: https://gitlab.com/integral-inference/dictatr
+homepage: https://gitlab.com/integral-inference/tacita
 license: MIT
+# Dictatr was the former name; the two would fight over the same shortcuts.
+conflicts:
+  - dictatr
+replaces:
+  - dictatr
 description: |-
   Local dictation, meeting notes and collaborative drafts.
   Hold or press a shortcut, speak, and the text is pasted where your cursor
   is. Speech recognition runs on this computer with sherpa-onnx; download the
-  models with `dictatr models install`.
+  models with `tacita models install`.
 
 overrides:
   deb:
@@ -55,44 +60,44 @@ overrides:
       - ydotool
 
 contents:
-  - dst: /usr/lib/dictatr
+  - dst: /usr/lib/tacita
     type: dir
-  - src: ${STAGE}/dictatr
-    dst: /usr/lib/dictatr/dictatr
+  - src: ${STAGE}/tacita
+    dst: /usr/lib/tacita/tacita
     expand: true
     file_info:
       mode: 0755
   - src: ${STAGE}/lib
-    dst: /usr/lib/dictatr/lib
+    dst: /usr/lib/tacita/lib
     type: tree
     expand: true
-  - src: /usr/lib/dictatr/dictatr
-    dst: /usr/bin/dictatr
+  - src: /usr/lib/tacita/tacita
+    dst: /usr/bin/tacita
     type: symlink
-  - src: ${STAGE}/share/applications/dictatr.desktop
-    dst: /usr/share/applications/dictatr.desktop
+  - src: ${STAGE}/share/applications/tacita.desktop
+    dst: /usr/share/applications/tacita.desktop
     expand: true
-  - src: ${STAGE}/share/icons/hicolor/512x512/apps/dictatr.png
-    dst: /usr/share/icons/hicolor/512x512/apps/dictatr.png
+  - src: ${STAGE}/share/icons/hicolor/512x512/apps/tacita.png
+    dst: /usr/share/icons/hicolor/512x512/apps/tacita.png
     expand: true
-  - src: ${STAGE}/share/systemd/user/dictatr.service
-    dst: /usr/lib/systemd/user/dictatr.service
+  - src: ${STAGE}/share/systemd/user/tacita.service
+    dst: /usr/lib/systemd/user/tacita.service
     expand: true
-  - src: ${STAGE}/share/gnome-shell/extensions/gnome_focus@dictatr
-    dst: /usr/share/gnome-shell/extensions/gnome_focus@dictatr
+  - src: ${STAGE}/share/gnome-shell/extensions/gnome_focus@tacita
+    dst: /usr/share/gnome-shell/extensions/gnome_focus@tacita
     type: tree
     expand: true
   - src: ${STAGE}/licenses
-    dst: /usr/share/doc/dictatr/licenses
+    dst: /usr/share/doc/tacita/licenses
     type: tree
     expand: true
     packager: deb
-  - src: ${STAGE}/licenses/dictatr-LICENSE.txt
-    dst: /usr/share/doc/dictatr/copyright
+  - src: ${STAGE}/licenses/tacita-LICENSE.txt
+    dst: /usr/share/doc/tacita/copyright
     expand: true
     packager: deb
   - src: ${STAGE}/licenses
-    dst: /usr/share/licenses/dictatr
+    dst: /usr/share/licenses/tacita
     type: tree
     expand: true
     packager: rpm

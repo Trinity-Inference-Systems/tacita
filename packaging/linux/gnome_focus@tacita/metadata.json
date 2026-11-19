@@ -1,0 +1,6 @@
+{
+  "uuid": "gnome_focus@tacita",
+  "name": "Tacita Focus Identity",
+  "description": "Expose GNOME's currently keyboard-focused window identity to Tacita.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"]
+}

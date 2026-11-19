@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/config"
 )
 
 func TestCompositorSnippetsBindHoldAsPressAndRelease(t *testing.T) {
@@ -15,22 +15,22 @@ func TestCompositorSnippetsBindHoldAsPressAndRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := map[string]string{}
-	for _, s := range compositorSnippets(keys, true, "/home/me/My Apps/dictatr") {
+	for _, s := range compositorSnippets(keys, true, "/home/me/My Apps/tacita") {
 		got[s.Title] = s.Text
 	}
 	for title, want := range map[string][]string{
 		"Hyprland": {
-			"bind = SHIFT SUPER, XF86TouchpadOff, exec, '/home/me/My Apps/dictatr' ctl ptt\n",
-			"bindr = SHIFT SUPER, XF86TouchpadOff, exec, '/home/me/My Apps/dictatr' ctl ptt-stop\n",
-			"bind = CTRL ALT, v, exec, '/home/me/My Apps/dictatr' ctl paste-last\n",
+			"bind = SHIFT SUPER, XF86TouchpadOff, exec, '/home/me/My Apps/tacita' ctl ptt\n",
+			"bindr = SHIFT SUPER, XF86TouchpadOff, exec, '/home/me/My Apps/tacita' ctl ptt-stop\n",
+			"bind = CTRL ALT, v, exec, '/home/me/My Apps/tacita' ctl paste-last\n",
 		},
 		"Sway": {
-			"bindsym Shift+Mod4+XF86TouchpadOff exec '/home/me/My Apps/dictatr' ctl ptt\n",
-			"bindsym --release Shift+Mod4+XF86TouchpadOff exec '/home/me/My Apps/dictatr' ctl ptt-stop\n",
-			"bindsym Ctrl+Mod1+x exec '/home/me/My Apps/dictatr' ctl cancel\n",
+			"bindsym Shift+Mod4+XF86TouchpadOff exec '/home/me/My Apps/tacita' ctl ptt\n",
+			"bindsym --release Shift+Mod4+XF86TouchpadOff exec '/home/me/My Apps/tacita' ctl ptt-stop\n",
+			"bindsym Ctrl+Mod1+x exec '/home/me/My Apps/tacita' ctl cancel\n",
 		},
 		"niri": {
-			"    Shift+Super+XF86TouchpadOff { spawn \"/home/me/My Apps/dictatr\" \"ctl\" \"push\"; }\n",
+			"    Shift+Super+XF86TouchpadOff { spawn \"/home/me/My Apps/tacita\" \"ctl\" \"push\"; }\n",
 		},
 	} {
 		for _, line := range want {
@@ -43,8 +43,8 @@ func TestCompositorSnippetsBindHoldAsPressAndRelease(t *testing.T) {
 		}
 	}
 
-	tap := compositorSnippets(keys, false, "/usr/bin/dictatr")
-	if text := tap[1].Text; tap[1].Title != "Hyprland" || !strings.Contains(text, "exec, /usr/bin/dictatr ctl push\n") || strings.Contains(text, "bindr") {
+	tap := compositorSnippets(keys, false, "/usr/bin/tacita")
+	if text := tap[1].Text; tap[1].Title != "Hyprland" || !strings.Contains(text, "exec, /usr/bin/tacita ctl push\n") || strings.Contains(text, "bindr") {
 		t.Errorf("tap mode Hyprland snippet:\n%s", text)
 	}
 }
@@ -55,15 +55,15 @@ func TestHyprlandGlobalBindsNameThePortalShortcuts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	snippets := compositorSnippets(keys, true, "/usr/bin/dictatr")
+	snippets := compositorSnippets(keys, true, "/usr/bin/tacita")
 	if snippets[0].Title != "Hyprland global shortcuts" {
 		t.Fatalf("first snippet %q", snippets[0].Title)
 	}
 	want := "# ~/.config/hypr/hyprland.conf\n" +
-		"bind = CTRL ALT, space, global, dictatr:push\n" +
-		"bind = CTRL ALT, t, global, dictatr:toggle\n" +
-		"bind = CTRL ALT, x, global, dictatr:cancel\n" +
-		"bind = CTRL ALT SHIFT SUPER, Return, global, dictatr:raw\n"
+		"bind = CTRL ALT, space, global, tacita:push\n" +
+		"bind = CTRL ALT, t, global, tacita:toggle\n" +
+		"bind = CTRL ALT, x, global, tacita:cancel\n" +
+		"bind = CTRL ALT SHIFT SUPER, Return, global, tacita:raw\n"
 	if got := snippets[0].Text; got != want {
 		t.Fatalf("global binds\n%s\nwant\n%s", got, want)
 	}

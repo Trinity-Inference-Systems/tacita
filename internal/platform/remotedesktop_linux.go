@@ -12,7 +12,7 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 // Keys through the XDG RemoteDesktop portal (GNOME, KDE): no input group,
@@ -81,7 +81,7 @@ type remoteKeys struct {
 
 var portalKeys remoteKeys
 
-// grantStored reports whether the portal will restore token for dictatr
+// grantStored reports whether the portal will restore token for tacita
 // without asking. A token the portal no longer knows would make Start show
 // the consent dialog in the middle of a paste, stealing focus from the
 // target, so it is checked in the permission store first.
@@ -241,7 +241,7 @@ var remoteDesktopAvailable = sync.OnceValue(func() bool {
 })
 
 // requestKeyboard asks the user, through the desktop's own dialog, to let
-// Dictatr send keys, and stores the grant. It returns once the request is
+// Tacita send keys, and stores the grant. It returns once the request is
 // under way; the answer arrives when the user responds.
 func (r *remoteKeys) requestKeyboard() error {
 	if !remoteDesktopAvailable() {

@@ -1,5 +1,5 @@
 // Command vulkanbench decodes a manifest's clips whole, pass after pass,
-// through dictatr's Vulkan recognizer (internal/speech.Vulkan) and reports
+// through tacita's Vulkan recognizer (internal/speech.Vulkan) and reports
 // how the process's memory develops under a session policy: anonymous and
 // file RSS from /proc/self/status and the amdgpu GTT and VRAM of the
 // process from its DRM fdinfo. It needs a binary built with -tags vulkan
@@ -23,8 +23,8 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/speech"
 )
 
 type item struct {
@@ -121,7 +121,7 @@ func loadavg() string {
 
 func main() {
 	model := flag.String("model", "data/gpu/models/unified-en/parakeet-unified-en-0.6b-Q8_0.gguf", "GGUF file")
-	threads := flag.Int("threads", 4, "CPU threads (dictatr's default asr.threads)")
+	threads := flag.Int("threads", 4, "CPU threads (tacita's default asr.threads)")
 	passes := flag.Int("passes", 3, "passes over the manifest")
 	rotate := flag.Int("rotate", 0, "replace the session after this many decodes (0 = never)")
 	trim := flag.Bool("trim", false, "return freed heap pages to the system after every decode (timed apart from the decode)")

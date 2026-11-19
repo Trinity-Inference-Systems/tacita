@@ -12,9 +12,9 @@ import (
 )
 
 // appExe is the windowless (GUI-subsystem) build of this program that the
-// Start menu, the login item and `dictatr start` run; dictatr.exe is the
+// Start menu, the login item and `tacita start` run; tacita.exe is the
 // console build for the command line.
-const appExe = "Dictatr App.exe"
+const appExe = "Tacita App.exe"
 
 // launchedAsApp reports whether this is the app build started without a
 // command, as the Start menu and the login item start it.

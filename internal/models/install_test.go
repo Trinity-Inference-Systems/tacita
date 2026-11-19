@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/config"
 )
 
 func sum(data []byte) string {
@@ -77,7 +77,7 @@ func singleFileModel(s *server) Model {
 
 func leftovers(t *testing.T, root string) []string {
 	t.Helper()
-	staged, _ := filepath.Glob(filepath.Join(root, ".dictatr-model-*"))
+	staged, _ := filepath.Glob(filepath.Join(root, ".tacita-model-*"))
 	return staged
 }
 
@@ -95,7 +95,7 @@ func TestInstallIsVerifiedIdempotentAndScopedToGroups(t *testing.T) {
 	if paths["final"] != filepath.Join(root, "final") || len(paths) != 1 || len(s.fetched) != 2 {
 		t.Fatalf("paths %v fetched %v", paths, s.fetched)
 	}
-	if _, err := Verify(root, Meeting); err == nil || !strings.Contains(err.Error(), "dictatr models install --meeting") {
+	if _, err := Verify(root, Meeting); err == nil || !strings.Contains(err.Error(), "tacita models install --meeting") {
 		t.Fatalf("meeting verify: %v", err)
 	}
 	if _, err := in.Install(context.Background(), Core, Meeting); err != nil {
@@ -117,7 +117,7 @@ func TestVerifyNamesEveryMissingFile(t *testing.T) {
 	s := &server{files: map[string][]byte{}}
 	useCatalog(t, plainModel(s))
 	_, err := Verify(t.TempDir())
-	if err == nil || !strings.Contains(err.Error(), "encoder.onnx, tokens.txt") || !strings.Contains(err.Error(), "dictatr models install") {
+	if err == nil || !strings.Contains(err.Error(), "encoder.onnx, tokens.txt") || !strings.Contains(err.Error(), "tacita models install") {
 		t.Fatalf("verify: %v", err)
 	}
 }
@@ -265,7 +265,7 @@ func TestVulkanModelIsOptionalAndWhereTheConfigLooks(t *testing.T) {
 	if want := config.Default().ASR.FinalGGUF; "models/"+m.Relative+"/"+m.Required[0] != want {
 		t.Fatalf("installs %s/%s, config reads %s", m.Relative, m.Required[0], want)
 	}
-	if _, err := Verify(t.TempDir(), Vulkan); err == nil || !strings.Contains(err.Error(), "dictatr models install --vulkan") {
+	if _, err := Verify(t.TempDir(), Vulkan); err == nil || !strings.Contains(err.Error(), "tacita models install --vulkan") {
 		t.Fatalf("vulkan verify: %v", err)
 	}
 }

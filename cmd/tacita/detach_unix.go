@@ -8,7 +8,7 @@ import (
 	"syscall"
 )
 
-// backgroundExe is the binary `dictatr start` runs in the background.
+// backgroundExe is the binary `tacita start` runs in the background.
 func backgroundExe() (string, error) { return os.Executable() }
 
 // detach starts cmd in its own session, free of the terminal.

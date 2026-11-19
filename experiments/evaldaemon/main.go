@@ -27,12 +27,12 @@ import (
 	"sync"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/daemon"
-	"gitlab.com/integral-inference/dictatr/internal/history"
-	"gitlab.com/integral-inference/dictatr/internal/insert"
-	"gitlab.com/integral-inference/dictatr/internal/recovery"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/daemon"
+	"gitlab.com/integral-inference/tacita/internal/history"
+	"gitlab.com/integral-inference/tacita/internal/insert"
+	"gitlab.com/integral-inference/tacita/internal/recovery"
 )
 
 // event is what the harness observes of a session's end: a paste, an
@@ -354,7 +354,7 @@ func compare(path string, results []result) {
 
 func main() {
 	manifest := flag.String("manifest", "data/dictation-bench/dict/manifest.json", "")
-	models := flag.String("models", os.ExpandEnv("$HOME/.local/share/dictatr/models"), "")
+	models := flag.String("models", os.ExpandEnv("$HOME/.local/share/tacita/models"), "")
 	speed := flag.Float64("speed", 0, "pace dictation audio at this multiple of real time (0 = unpaced)")
 	limit := flag.Int("n", 0, "dictations (0 = all)")
 	tail := flag.Float64("tail", 0.3, "seconds between the end of the audio and Stop (without edge offsets)")

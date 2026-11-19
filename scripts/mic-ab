@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # mic-ab: record the same speech from two PipeWire sources at once and
-# compare how well dictatr's recognizer transcribes each.
+# compare how well tacita's recognizer transcribes each.
 set -euo pipefail
 
 usage() {
@@ -9,7 +9,7 @@ Usage: scripts/mic-ab [options] --ref FILE
        scripts/mic-ab --list
 
 Records what you read aloud from two PipeWire sources at the same time,
-then transcribes both recordings with dictatr's final recognizer (asrlab,
+then transcribes both recordings with tacita's final recognizer (asrlab,
 the production transcript stream with level normalization) and scores
 each against the text you read. The default pair is the default source,
 usually processed (noise suppression, gain control), against the raw ALSA
@@ -23,16 +23,16 @@ Options:
   --a SOURCE        first source (default: the PipeWire default source)
   --b SOURCE        second source (default: the first alsa_input.* source)
   --seconds N       record N seconds (default: until you press Enter)
-  --out DIR         where takes and scores are kept (default: ~/.cache/dictatr-mic-ab;
+  --out DIR         where takes and scores are kept (default: ~/.cache/tacita-mic-ab;
                     never inside the repository)
-  --mode MODE       stream (default, as dictatr decodes) or oracle (one pass)
+  --mode MODE       stream (default, as tacita decodes) or oracle (one pass)
   --no-score        only record
   --list            list the capture sources and exit
   -h, --help        this help
 
 Needs pw-record, pactl, python3 and Go (asrlab is built on first use into
-/tmp/asrlab-mic-ab), and dictatr's installed models in
-~/.local/share/dictatr/models.
+/tmp/asrlab-mic-ab), and tacita's installed models in
+~/.local/share/tacita/models.
 EOF
 }
 
@@ -49,7 +49,7 @@ list_sources() {
 }
 
 a="" b="" ref="" seconds="" mode=stream score=1
-out="${XDG_CACHE_HOME:-$HOME/.cache}/dictatr-mic-ab"
+out="${XDG_CACHE_HOME:-$HOME/.cache}/tacita-mic-ab"
 while [[ $# -gt 0 ]]; do
 	case $1 in
 	-h | --help) usage; exit 0 ;;

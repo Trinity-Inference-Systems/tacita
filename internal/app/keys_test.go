@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/platform"
+	"gitlab.com/integral-inference/tacita/internal/platform"
 )
 
 type sent struct {

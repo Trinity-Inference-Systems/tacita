@@ -1,14 +1,14 @@
 # Third-party rights and distribution notes
 
-The source checkout contains **no model weights**. `dictatr models install` downloads pinned model artifacts to each machine and checks their SHA-256 hashes (sources, revisions and hashes: [`internal/models/catalog.go`](internal/models/catalog.go)). The MIT [LICENSE](LICENSE) covers Dictatr's own code only; it does not change model or dependency terms.
+The source checkout contains **no model weights**. `tacita models install` downloads pinned model artifacts to each machine and checks their SHA-256 hashes (sources, revisions and hashes: [`internal/models/catalog.go`](internal/models/catalog.go)). The MIT [LICENSE](LICENSE) covers Tacita's own code only; it does not change model or dependency terms.
 
 ## Bundled with the app
 
-`scripts/build-macos-app`, `scripts/install` and `scripts/build-windows` copy the license file of every linked Go module into the installed bundle (`Dictatr.app/Contents/Resources/Licenses/`, `~/.local/lib/dictatr/licenses/` on Linux, or the `licenses` folder of the Windows zip) together with this file.
+`scripts/build-macos-app`, `scripts/install` and `scripts/build-windows` copy the license file of every linked Go module into the installed bundle (`Tacita.app/Contents/Resources/Licenses/`, `~/.local/lib/tacita/licenses/` on Linux, or the `licenses` folder of the Windows zip) together with this file.
 
 | Component | License | How it ships |
 | --- | --- | --- |
-| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) runtime (`libsherpa-onnx-c-api`) and Go bindings ([sherpa-onnx-go](https://github.com/k2-fsa/sherpa-onnx-go)) | Apache-2.0 | Shared library in `Contents/Frameworks` (macOS), `~/.local/lib/dictatr/lib` (Linux) or beside `dictatr.exe` (Windows); Go bindings linked into the binary. |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) runtime (`libsherpa-onnx-c-api`) and Go bindings ([sherpa-onnx-go](https://github.com/k2-fsa/sherpa-onnx-go)) | Apache-2.0 | Shared library in `Contents/Frameworks` (macOS), `~/.local/lib/tacita/lib` (Linux) or beside `tacita.exe` (Windows); Go bindings linked into the binary. |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) (`libonnxruntime`) | MIT, © Microsoft Corporation (text below) | Shared library next to sherpa-onnx. |
 | [malgo](https://github.com/gen2brain/malgo) with [miniaudio](https://miniaud.io) | Unlicense / public domain (miniaudio: public domain or MIT No Attribution) | Linked into the binary. |
 | [BurntSushi/toml](https://github.com/BurntSushi/toml) | MIT | Linked into the binary. |
@@ -17,7 +17,7 @@ The source checkout contains **no model weights**. `dictatr models install` down
 | GTK 3, cairo, Pango (Linux) | LGPL-2.1+ / LGPL-2.1 or MPL-1.1 | Dynamically linked from the system; not shipped. |
 | Segoe UI (Windows) | Microsoft, part of Windows | Read from `%WINDIR%\Fonts` at run time; not shipped. |
 | [CMUdict](https://github.com/cmusphinx/cmudict) (the Carnegie Mellon Pronouncing Dictionary) as packaged in PyPI [`cmudict`](https://pypi.org/project/cmudict/) 1.0.32 (`cmudict.dict`, SHA-256 `81917843…891c3d22`) | BSD-2-Clause-style, © 1993-2015 Carnegie Mellon University (text below) | Gzipped and embedded in the binary for phonetic known-word matching (`internal/phonetic/data/`, with the license file), together with a graphone G2P table trained from it by `experiments/phonetic/train_g2p.py`. |
-| App icon | Generated for this project with OpenAI `gpt-image-2` (Codex image generation); source SHA-256 `017d5029…842bbd` | `packaging/macos/Dictatr.icns`, `packaging/linux/dictatr.png`, `packaging/windows/dictatr.ico`. |
+| App icon | Generated for this project with OpenAI `gpt-image-2` (Codex image generation); source SHA-256 `017d5029…842bbd` | `packaging/macos/Tacita.icns`, `packaging/linux/tacita.png`, `packaging/windows/tacita.ico`. |
 
 ### ONNX Runtime license
 
@@ -88,7 +88,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | Model | Upstream rights | Notes |
 | --- | --- | --- |
 | Silero VAD v5 | [Silero project](https://github.com/snakers4/silero-vad/blob/master/LICENSE): MIT; the downloaded [ONNX mirror](https://huggingface.co/csukuangfj/vad) does not declare a separate artifact license | Confirm the mirror's artifact provenance and license before repackaging it. |
-| English Parakeet Unified 0.6B | [NVIDIA original](https://huggingface.co/nvidia/parakeet-unified-en-0.6b): [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/). Dictatr downloads a derivative from this project's [GitLab package registry](https://gitlab.com/integral-inference/dictatr/-/packages): the [sherpa-onnx fp32 export](https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-non-streaming) (revision `e69c9fb5`) re-quantized to per-channel int8 by `experiments/quant/requant.py --pointwise-matmul` | Commercial and non-commercial use allowed under NVIDIA's model terms. As the license requires for redistribution, the download includes the agreement (`LICENSE.md`) and a `NOTICE.txt` with "Licensed by NVIDIA Corporation under the NVIDIA Open Model License" and a description of the modification. |
+| English Parakeet Unified 0.6B | [NVIDIA original](https://huggingface.co/nvidia/parakeet-unified-en-0.6b): [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/). Tacita downloads a derivative from this project's [GitLab package registry](https://gitlab.com/integral-inference/tacita/-/packages): the [sherpa-onnx fp32 export](https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-non-streaming) (revision `e69c9fb5`) re-quantized to per-channel int8 by `experiments/quant/requant.py --pointwise-matmul` | Commercial and non-commercial use allowed under NVIDIA's model terms. As the license requires for redistribution, the download includes the agreement (`LICENSE.md`) and a `NOTICE.txt` with "Licensed by NVIDIA Corporation under the NVIDIA Open Model License" and a description of the modification. |
 | X-ASR low-latency preview | [Original model card](https://huggingface.co/GilgameshWind/X-ASR-zh-en): Apache-2.0; ONNX from the [sherpa-onnx release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | Retain notices if repackaging. |
 | Sherpa zh-en keyword spotter | [Author's clarification](https://github.com/k2-fsa/sherpa-onnx/issues/3802): ModelScope listing updated to Apache-2.0; the release archive itself lacks a LICENSE/README | Rights and provenance for its bundled `en.phone` lexicon and training data have not been established for redistribution. |
 | Pyannote segmentation 3.0 ONNX | [Original model card](https://huggingface.co/pyannote/segmentation-3.0): MIT (gated at origin); the [ONNX release archive](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models) includes an MIT `LICENSE`, © 2022 CNRS | Optional, for meeting notes and collaborative drafts. |

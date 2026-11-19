@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 // levels builds a 20 ms level track: each span (start, end seconds) at its

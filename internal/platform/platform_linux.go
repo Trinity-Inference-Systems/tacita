@@ -16,15 +16,15 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/insert"
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/insert"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 const (
 	pasteHint = "Ctrl+V"
-	focusBus  = "org.dictatr.Focus1"
-	focusPath = "/org/dictatr/Focus1"
+	focusBus  = "org.tacita.Focus1"
+	focusPath = "/org/tacita/Focus1"
 )
 
 // pasteBlocked: Linux needs no grant; missing tools surface as paste errors.
@@ -266,7 +266,7 @@ func ydotoolKey(chord string) ([]string, error) {
 }
 
 // evdevCodes are the Linux input keycodes (linux/input-event-codes.h) of
-// every key Dictatr sends.
+// every key Tacita sends.
 var evdevCodes = map[string]int{"ctrl": 29, "shift": 42, "enter": 28, "insert": 110, "v": 47}
 
 // evdevChord maps chord to evdev keycodes in press order.
@@ -304,8 +304,8 @@ func evdevKeys(chord string) ([]string, error) {
 // ---- hotkeys (GlobalShortcuts portal, else GNOME custom keybindings) ----
 
 // HotkeysNeedRegistration reports whether the GlobalShortcuts portal can
-// bind Dictatr's shortcuts. Without it GNOME gets custom keybindings from
-// Settings and other desktops bind `dictatr ctl` commands themselves.
+// bind Tacita's shortcuts. Without it GNOME gets custom keybindings from
+// Settings and other desktops bind `tacita ctl` commands themselves.
 func HotkeysNeedRegistration() bool { return portalShortcuts.usable() }
 
 // SetEscapeHotkey is unsupported: Wayland gives apps no transient global
@@ -352,11 +352,11 @@ const mediaKeys = "org.gnome.settings-daemon.plugins.media-keys"
 const customKeybindings = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
 
 var owned = map[HotkeyAction]struct{ path, name string }{
-	ActionPush:      {customKeybindings + "dictatr-ptt/", "Voice push-to-talk"},
-	ActionToggle:    {customKeybindings + "dictatr-toggle/", "Voice on/off"},
-	ActionCancel:    {customKeybindings + "dictatr-cancel/", "Voice cancel"},
-	ActionPasteLast: {customKeybindings + "dictatr-paste-last/", "Voice paste last"},
-	ActionRaw:       {customKeybindings + "dictatr-raw/", "Voice raw dictation"},
+	ActionPush:      {customKeybindings + "tacita-ptt/", "Voice push-to-talk"},
+	ActionToggle:    {customKeybindings + "tacita-toggle/", "Voice on/off"},
+	ActionCancel:    {customKeybindings + "tacita-cancel/", "Voice cancel"},
+	ActionPasteLast: {customKeybindings + "tacita-paste-last/", "Voice paste last"},
+	ActionRaw:       {customKeybindings + "tacita-raw/", "Voice raw dictation"},
 }
 
 type actionKey struct {
@@ -419,7 +419,7 @@ func setKeybinding(action HotkeyAction, binding, command string) error {
 	return err
 }
 
-// ApplyGNOMEShortcuts registers dictatr's bound shortcuts and unregisters
+// ApplyGNOMEShortcuts registers tacita's bound shortcuts and unregisters
 // its unbound optional ones, leaving every other custom keybinding untouched.
 func ApplyGNOMEShortcuts(keys config.ParsedHotkeys, executable string) error {
 	var unbound []HotkeyAction
@@ -436,7 +436,7 @@ func ApplyGNOMEShortcuts(keys config.ParsedHotkeys, executable string) error {
 	return removeKeybindings(unbound...)
 }
 
-// RemoveGNOMEShortcuts unregisters only dictatr's keybindings.
+// RemoveGNOMEShortcuts unregisters only tacita's keybindings.
 func RemoveGNOMEShortcuts() error {
 	all := make([]HotkeyAction, 0, len(owned))
 	for a := range owned {
@@ -445,7 +445,7 @@ func RemoveGNOMEShortcuts() error {
 	return removeKeybindings(all...)
 }
 
-// removeKeybindings drops the given dictatr entries from GNOME's list.
+// removeKeybindings drops the given tacita entries from GNOME's list.
 func removeKeybindings(actions ...HotkeyAction) error {
 	if len(actions) == 0 {
 		return nil
@@ -568,18 +568,18 @@ func keysPermission(kind string) Permission {
 		p.Title = "Keyboard control"
 		if loadRestoreToken() != "" {
 			p.State, p.Action = "granted", ""
-			p.Detail = "Dictatr presses the paste shortcut through the desktop's remote desktop permission."
+			p.Detail = "Tacita presses the paste shortcut through the desktop's remote desktop permission."
 			if kind == "gnome" {
 				p.Detail += " The top bar shows a sharing icon for a few seconds after each paste."
 			}
 			break
 		}
 		p.State, p.Action = "prompt", "request"
-		p.Detail = "Lets Dictatr press the paste shortcut for you. The desktop asks once — it calls this remote " +
-			"desktop or remote interaction; Dictatr only uses the keyboard — and remembers your answer."
+		p.Detail = "Lets Tacita press the paste shortcut for you. The desktop asks once — it calls this remote " +
+			"desktop or remote interaction; Tacita only uses the keyboard — and remembers your answer."
 		if have("ydotool") {
 			p.Required = false
-			p.Detail += " Until then Dictatr uses ydotool."
+			p.Detail += " Until then Tacita uses ydotool."
 		}
 	default:
 		p.Title, p.State = "Key sender (ydotool)", presence(have("ydotool"))
@@ -589,14 +589,14 @@ func keysPermission(kind string) Permission {
 }
 
 // focusPermission describes how the desktop reveals the focused window,
-// which lets Dictatr verify the paste target and press the spoken Enter.
+// which lets Tacita verify the paste target and press the spoken Enter.
 func focusPermission(kind string) Permission {
 	const why = "Verifies the target window before pasting and allows the spoken end phrase to press Enter."
 	p := Permission{ID: "focus", Title: "Window check", Detail: why}
 	switch kind {
 	case "gnome":
 		p.Title = "GNOME focus bridge"
-		p.Detail = why + " Enable with: gnome-extensions enable gnome_focus@dictatr"
+		p.Detail = why + " Enable with: gnome-extensions enable gnome_focus@tacita"
 		p.State = "optional"
 		if focusBridgeActive() {
 			p.State = "granted"
@@ -608,7 +608,7 @@ func focusPermission(kind string) Permission {
 		p.Title, p.State = "Window check ("+tool+")", presence(have(tool))
 	default:
 		p.State = "optional"
-		p.Detail = "This desktop doesn't tell apps which window has focus, so Dictatr pastes without " +
+		p.Detail = "This desktop doesn't tell apps which window has focus, so Tacita pastes without " +
 			"verifying the target and the spoken end phrase doesn't press Enter."
 	}
 	return p
@@ -645,10 +645,10 @@ func LoginItem() (bool, bool, bool) {
 	if !have("systemctl") {
 		return false, false, false
 	}
-	if _, err := run(3*time.Second, "systemctl", "--user", "cat", "dictatr.service"); err != nil {
+	if _, err := run(3*time.Second, "systemctl", "--user", "cat", "tacita.service"); err != nil {
 		return false, false, false
 	}
-	_, err := run(3*time.Second, "systemctl", "--user", "is-enabled", "--quiet", "dictatr.service")
+	_, err := run(3*time.Second, "systemctl", "--user", "is-enabled", "--quiet", "tacita.service")
 	return true, err == nil, false
 }
 
@@ -658,6 +658,6 @@ func SetLoginItem(enabled bool) error {
 	if enabled {
 		verb = "enable"
 	}
-	_, err := run(10*time.Second, "systemctl", "--user", verb, "dictatr.service")
+	_, err := run(10*time.Second, "systemctl", "--user", verb, "tacita.service")
 	return err
 }

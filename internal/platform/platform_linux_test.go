@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/config"
 )
 
 // desktop isolates a test on a fake desktop: PATH holds only the tools
@@ -172,7 +172,7 @@ func TestGNOMEShortcutsFollowOptionalBindings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ApplyGNOMEShortcuts(keys, "/opt/dictatr's/dictatr"); err != nil {
+	if err := ApplyGNOMEShortcuts(keys, "/opt/tacita's/tacita"); err != nil {
 		t.Fatal(err)
 	}
 	list := state["custom-keybindings"]

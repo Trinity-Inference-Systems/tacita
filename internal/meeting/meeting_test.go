@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/llm"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/text"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/llm"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/text"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 var cleanOpts = text.Options{Words: map[string]string{"kubernetees": "Kubernetes"}, Filler: true, Emoji: true}
@@ -243,12 +243,12 @@ func TestSummaryUsesTheEndpointAndCredentialFailureKeepsTranscript(t *testing.T)
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"Decision: approve the review."}}]}`))
 	}))
 	defer srv.Close()
-	t.Setenv("DICTATR_MEETING_TEST_KEY", "secret")
+	t.Setenv("TACITA_MEETING_TEST_KEY", "secret")
 	dir := t.TempDir()
 	newProcessor := func() *Processor {
 		return &Processor{RegionsFunc: regions(speech.Region{Start: 0, End: 1, Speaker: 0}),
 			Summarizer: &Summarizer{Client: &llm.Client{Endpoint: srv.URL + "/v1", Model: "local-summarizer",
-				APIKeyEnv: "DICTATR_MEETING_TEST_KEY"}}}
+				APIKeyEnv: "TACITA_MEETING_TEST_KEY"}}}
 	}
 	approve := tokens("We approve the review.", 0.1, 0.3, 0.5, 0.7)
 	res, err := newProcessor().Process(Channel{recording(t, dir, 1), approve}, nil, never)
@@ -264,12 +264,12 @@ func TestSummaryUsesTheEndpointAndCredentialFailureKeepsTranscript(t *testing.T)
 		t.Fatalf("summary missing:\n%s", doc)
 	}
 
-	t.Setenv("DICTATR_MEETING_TEST_KEY", "")
+	t.Setenv("TACITA_MEETING_TEST_KEY", "")
 	res, err = newProcessor().Process(Channel{recording(t, dir, 1), approve}, nil, never)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.SummaryErr == nil || !strings.Contains(res.SummaryErr.Error(), "DICTATR_MEETING_TEST_KEY") {
+	if res.SummaryErr == nil || !strings.Contains(res.SummaryErr.Error(), "TACITA_MEETING_TEST_KEY") {
 		t.Fatalf("summary error %v", res.SummaryErr)
 	}
 	doc, _ = os.ReadFile(res.Document)

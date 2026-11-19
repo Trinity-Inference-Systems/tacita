@@ -81,7 +81,7 @@ func Verify(root string, groups ...Group) (map[string]string, error) {
 			s.Model.ID, strings.Join(s.Missing, ", "), s.Path))
 	}
 	if len(problems) > 0 {
-		command := "dictatr models install" + strings.Join(flags, "")
+		command := "tacita models install" + strings.Join(flags, "")
 		return nil, installErr("models incomplete; run `%s`:\n%s", command, strings.Join(problems, "\n"))
 	}
 	return found, nil
@@ -156,7 +156,7 @@ func (in *Installer) Install(ctx context.Context, groups ...Group) (map[string]s
 
 func (in *Installer) installOne(ctx context.Context, m Model, target string, download Downloader,
 	onBytes func(int64), report func(Progress)) error {
-	temp, err := os.MkdirTemp(in.Root, ".dictatr-model-")
+	temp, err := os.MkdirTemp(in.Root, ".tacita-model-")
 	if err != nil {
 		return installErr("%s: cannot stage download: %v", m.ID, err)
 	}
@@ -309,7 +309,7 @@ func httpDownload(ctx context.Context, url string, dst io.Writer, onBytes func(i
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "dictatr-model-installer/2")
+	req.Header.Set("User-Agent", "tacita-model-installer/2")
 	resp, err := client.Do(req)
 	if err != nil {
 		return err

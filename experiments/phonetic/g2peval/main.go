@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/integral-inference/dictatr/internal/phonetic"
+	"gitlab.com/integral-inference/tacita/internal/phonetic"
 )
 
 func levenshtein(a, b []byte) int {

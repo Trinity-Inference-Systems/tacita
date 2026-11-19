@@ -12,7 +12,7 @@ import (
 
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/audio"
 )
 
 // vadEval runs Silero with the daemon's settings over each WAV at each
@@ -30,7 +30,7 @@ func vadEval(manifest, thresholds string) {
 	if err := json.Unmarshal(data, &items); err != nil {
 		panic(err)
 	}
-	model := os.ExpandEnv("$HOME/.local/share/dictatr/models/silero_vad_v5.onnx")
+	model := os.ExpandEnv("$HOME/.local/share/tacita/models/silero_vad_v5.onnx")
 	verbose := os.Getenv("VERBOSE") != ""
 	for _, f := range strings.Split(thresholds, ",") {
 		th, err := strconv.ParseFloat(f, 64)

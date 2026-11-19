@@ -2,7 +2,7 @@
 # fp32 vs int8 A/B for Parakeet Unified English 0.6B on sherpa-onnx
 # (diagnostic: is int8 quantization costing accuracy?). Downloads the
 # official fp32 export next to the installed int8 one, links it under the
-# int8 file names dictatr's loader expects, and runs gpubench (sherpa
+# int8 file names tacita's loader expects, and runs gpubench (sherpa
 # engine, 4 threads) on:
 #   FLEURS 647 utterances, oracle, once each   (data/bench-run -x: timing)
 #   24 dictations, transcript.Stream, speed 0  (data/bench-run: accuracy)
@@ -14,7 +14,7 @@
 set -euo pipefail
 Q=$(realpath -m data/quant)
 R=experiments/results/quant
-S=$HOME/.local/share/dictatr/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming
+S=$HOME/.local/share/tacita/models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming
 FLEURS=data/dictation-bench/utt/manifest.json
 DICT=data/dictation-bench/dict/manifest.json
 AMI=data/english-bench/compare/ami-sub.json
@@ -93,7 +93,7 @@ done
 # measures it (same flags, so its int8 baselines compare): real time, with
 # the live preview recognizer fed every block; and FLEURS oracle; each with
 # ONNX Runtime's defaults and with spinning and the memory pattern off.
-LIVE=$HOME/.local/share/dictatr/models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05
+LIVE=$HOME/.local/share/tacita/models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05
 if [[ " $VARIANTS " == *" rqpw "* ]]; then
     for o in spin1 spin0; do
         f=()

@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 func TestDictationCorrectsKnownWordsBySound(t *testing.T) {

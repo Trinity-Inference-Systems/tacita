@@ -4,10 +4,10 @@ import (
 	"log"
 	"sync"
 
-	"gitlab.com/integral-inference/dictatr/internal/daemon"
-	"gitlab.com/integral-inference/dictatr/internal/overlay"
-	"gitlab.com/integral-inference/dictatr/internal/platform"
-	"gitlab.com/integral-inference/dictatr/internal/sound"
+	"gitlab.com/integral-inference/tacita/internal/daemon"
+	"gitlab.com/integral-inference/tacita/internal/overlay"
+	"gitlab.com/integral-inference/tacita/internal/platform"
+	"gitlab.com/integral-inference/tacita/internal/sound"
 )
 
 // overlaySink forwards daemon presentation events to the overlay model and

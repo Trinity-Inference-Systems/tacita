@@ -1,16 +1,18 @@
-// Command dictatr is the local voice dictation daemon and its control CLI.
+// Command tacita is the local voice dictation daemon and its control CLI.
 package main
 
 import (
 	"fmt"
 	"os"
 	"runtime"
+
+	"gitlab.com/integral-inference/tacita/internal/paths"
 )
 
 // AppKit, GTK and Win32 windows must run on the process's main thread.
 func init() { runtime.LockOSThread() }
 
-const usage = `usage: dictatr <command> [options]
+const usage = `usage: tacita <command> [options]
 
 Commands:
   start                 start the background app (default)
@@ -34,6 +36,9 @@ Commands:
 
 func main() {
 	args := os.Args[1:]
+	if err := paths.MigrateLegacy(); err != nil {
+		fmt.Fprintf(os.Stderr, "tacita: could not move files from the old Dictatr location: %v\n", err)
+	}
 	// The system (Finder, a login item, the Start menu) starts the app
 	// without a command: run the app itself.
 	cmd := "start"
@@ -71,14 +76,14 @@ func main() {
 		fmt.Print(usage)
 		return
 	default:
-		fmt.Fprintf(os.Stderr, "dictatr: unknown command %q\n\n%s", cmd, usage)
+		fmt.Fprintf(os.Stderr, "tacita: unknown command %q\n\n%s", cmd, usage)
 		os.Exit(2)
 	}
 	if err != nil {
 		if code, ok := err.(exitCode); ok {
 			os.Exit(int(code))
 		}
-		fmt.Fprintf(os.Stderr, "dictatr %s: %v\n", cmd, err)
+		fmt.Fprintf(os.Stderr, "tacita %s: %v\n", cmd, err)
 		os.Exit(1)
 	}
 }

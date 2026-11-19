@@ -15,8 +15,8 @@ import (
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
-	"gitlab.com/integral-inference/dictatr/internal/config"
-	"gitlab.com/integral-inference/dictatr/internal/insert"
+	"gitlab.com/integral-inference/tacita/internal/config"
+	"gitlab.com/integral-inference/tacita/internal/insert"
 )
 
 const pasteHint = "Ctrl+V"
@@ -66,7 +66,7 @@ func SetMainLoopRunning(bool) {}
 // ---- the platform thread ----------------------------------------------------
 //
 // A message-only window on a locked OS thread owns the clipboard while
-// Dictatr writes it and receives global hotkeys. Work that must happen
+// Tacita writes it and receives global hotkeys. Work that must happen
 // there runs through onThread.
 
 const (
@@ -113,7 +113,7 @@ func startThread() error {
 		ready := make(chan error, 1)
 		go func() {
 			runtime.LockOSThread()
-			class, _ := windows.UTF16PtrFromString("DictatrPlatform")
+			class, _ := windows.UTF16PtrFromString("TacitaPlatform")
 			var instance windows.Handle
 			_ = windows.GetModuleHandleEx(0, nil, &instance)
 			wc := wndClassEx{wndProc: windows.NewCallback(threadProc), instance: instance, className: class}
@@ -552,7 +552,7 @@ func (windowsBackend) Key(chord string) error { return sendChord(chord) }
 
 // ---- hotkeys ----------------------------------------------------------------
 
-// HotkeysNeedRegistration is true: Dictatr registers its own shortcuts.
+// HotkeysNeedRegistration is true: Tacita registers its own shortcuts.
 func HotkeysNeedRegistration() bool { return true }
 
 // escapeHotkeyID is Escape's hotkey id, above the configured shortcuts'.
@@ -810,7 +810,7 @@ func micDenied() bool {
 	return false
 }
 
-// Permissions reports the privacy grants dictatr needs.
+// Permissions reports the privacy grants tacita needs.
 func Permissions() []Permission {
 	mic := Permission{ID: "microphone", Title: "Microphone", Required: true,
 		Detail: "Hear your voice. Audio never leaves this PC.", State: "granted"}
@@ -862,8 +862,8 @@ func OpenURL(url string) error { return shellOpen(url) }
 
 const (
 	runKey     = `Software\Microsoft\Windows\CurrentVersion\Run`
-	runValue   = "Dictatr"
-	appExeName = "Dictatr App.exe"
+	runValue   = "Tacita"
+	appExeName = "Tacita App.exe"
 )
 
 // appExe is the windowless build beside this executable, which the login
@@ -895,7 +895,7 @@ func LoginItem() (bool, bool, bool) {
 	return true, err == nil, false
 }
 
-// SetLoginItem adds or removes Dictatr from the user's Run key.
+// SetLoginItem adds or removes Tacita from the user's Run key.
 func SetLoginItem(enabled bool) error {
 	key, _, err := registry.CreateKey(registry.CURRENT_USER, runKey, registry.SET_VALUE)
 	if err != nil {
@@ -910,7 +910,7 @@ func SetLoginItem(enabled bool) error {
 	}
 	exe := appExe()
 	if exe == "" {
-		return fmt.Errorf("the app build %q is missing beside dictatr.exe", appExeName)
+		return fmt.Errorf("the app build %q is missing beside tacita.exe", appExeName)
 	}
 	return key.SetStringValue(runValue, `"`+exe+`"`)
 }

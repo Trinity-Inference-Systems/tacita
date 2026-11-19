@@ -51,8 +51,8 @@ term recall/precision and B-WER/U-WER (errors on term words vs the rest).
 
 ## personal_set.py — the user's own test set
 
-Items saved by dictatr with `dictation.save_audio = true` (`<dir>/audio/<id>.wav`,
-`<dir>/testset.jsonl`). `--dir` defaults to `~/.local/share/dictatr/testset`.
+Items saved by tacita with `dictation.save_audio = true` (`<dir>/audio/<id>.wav`,
+`<dir>/testset.jsonl`). `--dir` defaults to `~/.local/share/tacita/testset`.
 
 ```sh
 P="uv run --script experiments/eval/personal_set.py"

@@ -15,7 +15,7 @@ import (
 	"os"
 	"strings"
 
-	"gitlab.com/integral-inference/dictatr/internal/text"
+	"gitlab.com/integral-inference/tacita/internal/text"
 )
 
 type row struct {

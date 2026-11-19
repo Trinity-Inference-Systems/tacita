@@ -10,9 +10,9 @@ import (
 
 	so "github.com/k2-fsa/sherpa-onnx-go/sherpa_onnx"
 
-	"gitlab.com/integral-inference/dictatr/internal/audio"
-	"gitlab.com/integral-inference/dictatr/internal/speech"
-	"gitlab.com/integral-inference/dictatr/internal/transcript"
+	"gitlab.com/integral-inference/tacita/internal/audio"
+	"gitlab.com/integral-inference/tacita/internal/speech"
+	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
 const rate = 16000
@@ -99,7 +99,7 @@ func (p pace) wait(i int) time.Duration {
 	return time.Since(due)
 }
 
-// stream drives dictatr's transcript.Stream with the engine as its decoder,
+// stream drives tacita's transcript.Stream with the engine as its decoder,
 // as asrlab's stream mode does (VAD endpoints, long pauses, Stop 0.3 s
 // after the audio, paced at speed x real time), and times Finish: the
 // production release-to-text. A non-nil preview is fed every block, as the
@@ -107,7 +107,7 @@ func (p pace) wait(i int) time.Duration {
 // (inside the timed span), so the two recognizers' thread pools compete
 // as they do in the daemon.
 func stream(e engine, items []item, speed float64, repeat int, opts transcript.Options, preview *speech.Streaming) result {
-	vadModel := os.ExpandEnv("$HOME/.local/share/dictatr/models/silero_vad_v5.onnx")
+	vadModel := os.ExpandEnv("$HOME/.local/share/tacita/models/silero_vad_v5.onnx")
 	var decoded, busyNs atomic.Int64
 	var inflight atomic.Int32
 	dec := func(s []float32) ([]transcript.Token, error) {
