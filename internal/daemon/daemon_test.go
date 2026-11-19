@@ -509,6 +509,22 @@ func TestManualStopPastesOnceWithoutEnterAfterCleanup(t *testing.T) {
 	}
 }
 
+func TestSchizoPostPastesLowercaseWithoutPunctuation(t *testing.T) {
+	h := newHarness(t, func(c *config.Config) { c.Polish.SchizoPost = true })
+	if err := os.MkdirAll(paths.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(h.cfg.VocabularyPath(), []byte(`{"hextee": "HexT"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h.ref.texts = []string{"Um, hextee isn't done.", "Twenty five tests, new line, failed!"}
+	h.run(silence(3), []step{h.send("push")}, talk(8), silence(4), talk(8), silence(4), []step{h.send("push")}, silence(2))
+
+	if got := h.ins.all(); len(got) != 1 || got[0].text != "hext isnt done twenty five tests new line failed" {
+		t.Fatalf("pastes %+v", got)
+	}
+}
+
 func TestQuietUnsureBackgroundTalkIsLeftOut(t *testing.T) {
 	h := newHarness(t, nil)
 	h.ref.texts = []string{"ship the report today.", "lunch is downstairs."}

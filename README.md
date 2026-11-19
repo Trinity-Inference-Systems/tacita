@@ -22,6 +22,7 @@ Speech recognition runs on your machine with [sherpa-onnx](https://github.com/k2
   - Numbers in digits: "twenty five" becomes 25.
   - Optional spoken punctuation and layout: "comma", "question mark", "new line", "new paragraph".
   - Snippets that turn a keyword into fixed text.
+  - Optional schizo post mode (Settings › Dictation, `schizo_post` under `[polish]`): everything lowercase with no punctuation or formatting. Custom words and filler removal still apply; numbers, emoji, spoken commands, snippets and AI polish are skipped. It applies to raw dictations too.
 - **Optional AI polish.** Point Dictatr at [Ollama](https://ollama.com) or any OpenAI-compatible server to fix grammar and contextual recognition errors. It compares the final transcript with the live recognizer's independent hypothesis and your preferred vocabulary. It is off until you set an endpoint.
 - **Nothing is lost.** If text can't be pasted, Dictatr copies it and keeps it for 24 hours. Press **⌃⌥V** (Ctrl+Alt+V) to paste your last dictation again.
 - **Scriptable.** `dictatr ctl stop --print` hands the finished text to a script instead of pasting it, so window managers, launchers and desktop setups such as Omarchy can drive Dictatr.

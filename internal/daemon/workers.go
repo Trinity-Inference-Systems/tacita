@@ -90,6 +90,8 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, tracker
 	result := joined
 	if mode != rawMode {
 		result = d.refine(token, joined, alternate)
+	} else if d.cfg().Polish.SchizoPost {
+		result = text.Plain(joined)
 	}
 	ev := &outcome{final: joined}
 	sub := insert.SubmitAuto
@@ -130,19 +132,24 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, tracker
 // filler/number/emoji/command cleanup and the optional polish.
 func (d *Daemon) refine(token int64, joined, alternate string) string {
 	cfg := d.cfg()
+	plain := cfg.Polish.SchizoPost // lowercase, no punctuation, no formatting
 	known := d.knownWords(cfg)
 	words := known.Vocabulary
-	snippets, err := text.LoadMap(cfg.SnippetsPath())
-	if err != nil {
-		d.log.Printf("snippets unavailable (%v)", err)
-	}
-	if snippet, ok := text.SnippetMatch(joined, snippets); ok {
-		return snippet
+	if !plain {
+		snippets, err := text.LoadMap(cfg.SnippetsPath())
+		if err != nil {
+			d.log.Printf("snippets unavailable (%v)", err)
+		}
+		if snippet, ok := text.SnippetMatch(joined, snippets); ok {
+			return snippet
+		}
 	}
 	result := joined
 	if result != "" && cfg.Polish.Deterministic {
-		opts := text.Options{Words: words, Filler: cfg.Polish.Filler, Emoji: cfg.Polish.Emoji,
-			Numbers: cfg.Polish.Numbers, Commands: cfg.Polish.Commands}
+		opts := text.Options{Words: words, Filler: cfg.Polish.Filler}
+		if !plain {
+			opts.Emoji, opts.Numbers, opts.Commands = cfg.Polish.Emoji, cfg.Polish.Numbers, cfg.Polish.Commands
+		}
 		if cfg.Polish.Phonetic {
 			opts.Phonetic = known.Matcher()
 		}
@@ -151,6 +158,9 @@ func (d *Daemon) refine(token int64, joined, alternate string) string {
 			d.log.Printf("    phonetic: %q -> %q (distance %.2f)", f.From, f.To, f.Distance)
 		}
 		result = text.Cleanup(result, opts)
+	}
+	if plain {
+		return text.Plain(result)
 	}
 	if strings.EqualFold(result, alternate) {
 		alternate = ""

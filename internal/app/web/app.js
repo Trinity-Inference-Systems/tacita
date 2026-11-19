@@ -676,6 +676,8 @@ function dictation() {
     group("When you finish", finish),
     voiceGroup(),
     group("Cleanup", [
+      row("Schizo post mode", "Everything lowercase with no punctuation or formatting. Custom words and filler removal still apply; numbers, emoji, spoken commands, snippets and AI polish are skipped.",
+        toggle(c.polish.schizo_post, (v) => saveQuiet("polish", "schizo_post", v))),
       row("Clean up text", "Fix custom words, drop filler like “um” and “uh”, and repair glued words — all on this computer.",
         toggle(c.polish.deterministic, (v) => saveQuiet("polish", "deterministic", v))),
       row("Remove filler words", null, toggle(c.polish.filler, (v) => saveQuiet("polish", "filler", v), !c.polish.deterministic)),

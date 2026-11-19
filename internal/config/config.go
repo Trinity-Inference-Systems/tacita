@@ -91,6 +91,10 @@ type Polish struct {
 	Words    string `toml:"words"`    // JSON {"written form": "sounds like (optional)"}; "" = words.json
 	Commands bool   `toml:"commands"` // spoken punctuation and layout ("new line", "comma")
 	Numbers  bool   `toml:"numbers"`  // spelled-out multi-word numbers and years as digits
+	// SchizoPost pastes everything lowercase with no punctuation or
+	// formatting: custom words and filler removal still apply; numbers,
+	// emoji, spoken commands, snippets and AI polish do not.
+	SchizoPost bool `toml:"schizo_post"`
 }
 
 type Turn struct {
