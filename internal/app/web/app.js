@@ -760,10 +760,13 @@ function voiceGroup() {
     toggle(c.dictation.filter_background, (x) => saveQuiet("dictation", "filter_background", x)))];
   if (c.dictation.filter_background) {
     if (v.recording) {
-      rows.push(row("Read this aloud", h("span", { class: "selectable" }, VOICE_PASSAGE),
-        h("div", { class: "meter", id: "voice-meter" }, h("i", { style: { width: Math.round((v.progress || 0) * 100) + "%" } }))));
+      const left = Math.max(0, Math.ceil(30 * (1 - (v.progress || 0))));
+      rows.push(row(h("span", { id: "voice-left" }, `Recording — ${left} s left`),
+        h("span", { class: "selectable" }, "Read this aloud at your usual volume: ", VOICE_PASSAGE),
+        [h("div", { class: "meter", id: "voice-meter" }, h("i", { style: { width: Math.round((v.progress || 0) * 100) + "%" } })),
+          button("Cancel", cancelVoiceSetup, { kind: "plain", small: true })]));
     } else {
-      let detail = "About 30 seconds of reading on the microphone you dictate with. Only a voice summary is kept, never the audio.";
+      let detail = "Press Start recording, then read a short passage aloud for 30 seconds on the microphone you dictate with. Only a voice summary is kept, never the audio.";
       if (v.processing) detail = "Learning your voice…";
       else if (info.enrolled) {
         const change = voiceMicChange();
@@ -773,7 +776,7 @@ function voiceGroup() {
       else if (info.error) detail = info.error;
       const controls = [];
       if (v.models) controls.push(button(S.installing ? "Downloading…" : "Download speaker model", () => installModels("meeting"), { small: true, disabled: S.installing }));
-      controls.push(button(info.enrolled ? "Set up again" : "Set up my voice", startVoiceSetup, { small: true, kind: info.enrolled ? "" : "primary", disabled: v.processing }));
+      controls.push(button(info.enrolled ? "Record again" : "Start recording", startVoiceSetup, { small: true, kind: info.enrolled ? "" : "primary", disabled: v.processing }));
       if (info.enrolled) controls.push(button("Remove", removeVoice, { kind: "plain", small: true }));
       rows.push(row("Your voice", detail, controls, { error: v.error || null }));
     }
@@ -808,7 +811,7 @@ function voiceSetupStep() {
     ? `Your voice was set up with ${change.was}; you now dictate with ${change.now}. Set it up again so other people's words keep being left out.`
     : "Optional. Read aloud for 30 seconds so Dictatr can leave out words other people nearby say while you dictate.";
   return row([h("span", { class: "check" }, svg(I.check)), "Your voice"], detail,
-    button(change ? "Set up again" : "Set up…", async () => { await go("dictation"); startVoiceSetup(); }, { small: true }));
+    button(change ? "Set up again…" : "Set up…", () => go("dictation"), { small: true }));
 }
 
 async function startVoiceSetup() {
@@ -831,6 +834,14 @@ async function removeVoice() {
   render();
 }
 
+async function cancelVoiceSetup() {
+  try {
+    await api("POST", "/api/voice/cancel");
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
 async function voiceEvent(d) {
   S.voice = S.voice || {};
   if (d.level !== undefined) {
@@ -838,8 +849,11 @@ async function voiceEvent(d) {
     S.voice.progress = d.progress;
     const bar = document.querySelector("#voice-meter > i");
     if (bar) bar.style.width = Math.round(Math.min(1, d.progress) * 100) + "%";
+    const left = document.getElementById("voice-left");
+    if (left) left.textContent = `Recording — ${Math.max(0, Math.ceil(30 * (1 - d.progress)))} s left`;
     return;
   }
+  if (d.cancelled) S.voice = { ...S.voice, recording: false, processing: false, error: "" };
   if (d.processing) S.voice = { ...S.voice, recording: false, processing: true };
   if (d.error) S.voice = { ...S.voice, recording: false, processing: false, error: d.error, models: !!d.models };
   if (d.done) {

@@ -117,19 +117,44 @@ func Enroll(emb Embedder, samples []float32, model, device string) (*Profile, er
 		}
 		embs = append(embs, unit(e))
 	}
+	// A clip unlike the rest is someone else talking, a cough or noise:
+	// leave it out of the voice. Too few consistent clips and the setup is
+	// refused rather than saved as a voice that is not the speaker's.
+	mean := meanUnit(embs)
+	var good [][]float32
+	for _, e := range embs {
+		if dot(e, mean) >= minClipSimilarity {
+			good = append(good, e)
+		}
+	}
+	if len(good) < minSetupClips {
+		return nil, errors.New("the recording did not sound like one voice throughout (someone else talking, or noise); try again somewhere quieter")
+	}
+	mean = meanUnit(good)
+	self := make([]float32, len(good))
+	for i, e := range good {
+		self[i] = dot(e, mean)
+	}
+	return &Profile{Version: profileVersion, Model: filepath.Base(model), Embedding: mean, Self: self,
+		Level: float64(percentile(speechLevels, 0.5)), Device: device, Created: time.Now().UTC()}, nil
+}
+
+// A setup clip below minClipSimilarity to the average is not the speaker;
+// a setup needs minSetupClips that are. Clips of one reader score 0.7-0.9
+// against their average (AMI headset speech).
+const (
+	minClipSimilarity = 0.6
+	minSetupClips     = 4
+)
+
+func meanUnit(embs [][]float32) []float32 {
 	mean := make([]float32, len(embs[0]))
 	for _, e := range embs {
 		for i, v := range e {
 			mean[i] += v
 		}
 	}
-	mean = unit(mean)
-	self := make([]float32, len(embs))
-	for i, e := range embs {
-		self[i] = dot(e, mean)
-	}
-	return &Profile{Version: profileVersion, Model: filepath.Base(model), Embedding: mean, Self: self,
-		Level: float64(percentile(speechLevels, 0.5)), Device: device, Created: time.Now().UTC()}, nil
+	return unit(mean)
 }
 
 // Similarity is the cosine similarity of an embedding to the profile.

@@ -190,6 +190,7 @@ func (a *App) routes(s *settingsServer) http.Handler {
 	api("POST /api/mic/test", a.apiMicTest)
 	api("GET /api/voice", a.apiVoice)
 	api("POST /api/voice/enroll", a.apiEnrollVoice)
+	api("POST /api/voice/cancel", a.apiCancelVoice)
 	api("DELETE /api/voice", a.apiDeleteVoice)
 	api("GET /api/events", a.apiEvents)
 	return mux

@@ -12,8 +12,9 @@ import (
 	"gitlab.com/integral-inference/dictatr/internal/voice"
 )
 
-// enrolling is set while a voice setup records.
-var enrolling atomic.Bool
+// enrolling is set while a voice setup records; cancelEnroll stops it
+// without saving anything.
+var enrolling, cancelEnroll atomic.Bool
 
 type voiceInfo struct {
 	Enrolled bool    `json:"enrolled"`
@@ -57,6 +58,7 @@ func (a *App) apiEnrollVoice(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusConflict, errors.New("voice setup is already recording"))
 		return
 	}
+	cancelEnroll.Store(false)
 	// Load the speaker model while the person reads.
 	type loaded struct {
 		emb voice.Embedder
@@ -80,6 +82,11 @@ func (a *App) apiEnrollVoice(w http.ResponseWriter, r *http.Request) {
 		block := make([]float32, audio.SampleRate/20)
 		start := time.Now()
 		for len(samples) < enrollSeconds*audio.SampleRate {
+			if cancelEnroll.Load() {
+				mic.Close()
+				publish(map[string]any{"cancelled": true})
+				return
+			}
 			if err := mic.Read(block); err != nil {
 				mic.Close()
 				publish(map[string]any{"error": err.Error()})
@@ -108,6 +115,11 @@ func (a *App) apiEnrollVoice(w http.ResponseWriter, r *http.Request) {
 		publish(map[string]any{"done": true, "created": float64(p.Created.Unix())})
 	}()
 	writeJSON(w, 200, map[string]any{"ok": true, "seconds": enrollSeconds})
+}
+
+func (a *App) apiCancelVoice(w http.ResponseWriter, r *http.Request) {
+	cancelEnroll.Store(true)
+	writeJSON(w, 200, map[string]bool{"ok": true})
 }
 
 // micName names the microphone a recording used: the chosen device, or
