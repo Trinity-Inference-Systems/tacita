@@ -63,17 +63,22 @@ func TestOneSignalAloneNeverDropsAWord(t *testing.T) {
 
 func TestTheEnrolledVoiceIsAlwaysKept(t *testing.T) {
 	// The speaker trails off, quiet and unsure; the voice check knows them.
-	all := append(toks("so that is the plan", 0.2, -0.05), toks("i guess", 2.2, -1.5)...)
-	s := Session{Levels: levels(3.2, [3]float64{0, 2.1, -20}, [3]float64{2.1, 3, -35}),
-		Windows: []Window{{0, 1.5, 0.6, 1}, {1.5, 3, 0.55, 1}}}
+	all := append(toks("so that is the plan", 0.2, -0.05), toks("i guess", 2.4, -1.5)...)
+	s := Session{Levels: levels(3.4, [3]float64{0, 2.1, -20}, [3]float64{2.1, 3.4, -35}),
+		Windows: []Window{{0, 2.1, 0.6, 1}, {2.1, 3.4, 0.55, 1}}}
 	kept, _ := Filter(all, s, DefaultOptions)
 	if got := text(kept); got != "so that is the plan i guess" {
 		t.Fatalf("kept %q", got)
 	}
-	// The same quiet words in another voice go.
+	// The same quiet words in another voice go, and so does another voice
+	// as loud as the speaker's.
 	s.Windows[1].Score = 0.1
 	if kept, _ := Filter(all, s, DefaultOptions); text(kept) != "so that is the plan" {
 		t.Fatalf("kept %q", text(kept))
+	}
+	s.Levels = levels(3.4, [3]float64{0, 3.4, -20})
+	if kept, _ := Filter(all, s, DefaultOptions); text(kept) != "so that is the plan" {
+		t.Fatalf("equally loud other voice: kept %q", text(kept))
 	}
 }
 

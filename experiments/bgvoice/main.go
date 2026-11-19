@@ -522,13 +522,13 @@ func score(out string, sweep bool) {
 			for _, notYou := range []float32{0.15, 0.2, 0.25, 0.3} {
 				for _, sure := range []float32{0.05, 0.1} {
 					for _, you := range []float32{0.35, 0.45} {
-						o := voice.Options{QuietDB: quiet, VeryQuietDB: quiet + 10, UnsureLogProb: lp,
+						o := voice.Options{QuietDB: quiet, UnsureLogProb: lp,
 							NotYou: notYou, SureNotYou: sure, You: you}
 						cands = append(cands, cand{o, evaluate(all, &o, false), true})
 					}
 				}
 			}
-			o := voice.Options{QuietDB: quiet, VeryQuietDB: quiet + 10, UnsureLogProb: lp, You: 2}
+			o := voice.Options{QuietDB: quiet, UnsureLogProb: lp, You: 2}
 			cands = append(cands, cand{o, evaluate(all, &o, true), false})
 		}
 	}

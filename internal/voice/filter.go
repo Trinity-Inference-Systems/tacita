@@ -11,7 +11,6 @@ import (
 // Options decide when a word counts as someone else's.
 type Options struct {
 	QuietDB       float32 // this far below the speaker's level, a word is quiet
-	VeryQuietDB   float32
 	UnsureLogProb float64 // a word's mean piece log-probability below this is unsure
 	NotYou        float32 // voice similarity below this: probably someone else
 	SureNotYou    float32 // below this: someone else
@@ -21,8 +20,8 @@ type Options struct {
 // DefaultOptions are the thresholds that removed the most background
 // speech without losing any of the speaker's own words on AMI headset
 // recordings (experiments/README.md, "Background voices").
-var DefaultOptions = Options{QuietDB: 8, VeryQuietDB: 18, UnsureLogProb: -1,
-	NotYou: 0.2, SureNotYou: 0.1, You: 0.45}
+var DefaultOptions = Options{QuietDB: 8, UnsureLogProb: -1,
+	NotYou: 0.2, SureNotYou: 0.15, You: 0.45}
 
 // Word is one recognized word and what was measured while it was said.
 type Word struct {
@@ -102,11 +101,10 @@ func spanLevel(levels []float32, from, to float64) float32 {
 }
 
 // Filter drops the words someone else said and returns the rest with every
-// analyzed word (Drop set on the removed ones). A word goes only when two
-// signals agree, or the voice is clearly another one:
+// analyzed word (Drop set on the removed ones). A word goes when the voice
+// is clearly another one, at any loudness, or when two signals agree:
 //   - quiet for the speaker and the recognizer was unsure of it;
-//   - not the enrolled voice, and quiet or unsure;
-//   - very quiet and not the enrolled voice.
+//   - not the enrolled voice, and quiet or unsure.
 //
 // A word in the enrolled voice always stays, and so does every word when
 // the signals are missing, so the speaker's own words are kept when in
@@ -127,12 +125,11 @@ func Filter(toks []transcript.Token, s Session, o Options) ([]transcript.Token, 
 		w := &ws[i]
 		below := ref - w.Level
 		quiet := haveRef && below >= o.QuietDB
-		veryQuiet := haveRef && below >= o.VeryQuietDB
 		unsure := w.LogProb < o.UnsureLogProb
 		you := w.Scored && w.Score >= o.You
 		notYou := w.Scored && w.Score < o.NotYou
 		sureNot := w.Scored && w.Score < o.SureNotYou
-		w.Drop = !you && (quiet && unsure || notYou && (quiet || unsure) || veryQuiet && notYou || sureNot && haveRef && below > 3)
+		w.Drop = !you && (sureNot || quiet && unsure || notYou && (quiet || unsure))
 		dropped = dropped || w.Drop
 	}
 	if !dropped {
