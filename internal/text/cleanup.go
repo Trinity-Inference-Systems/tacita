@@ -97,10 +97,68 @@ func SortedKeys(m map[string]string) []string {
 
 func isWordRune(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
 
+func isApostrophe(r rune) bool { return r == '\'' || r == '’' }
+
+// isWordGap reports runes the recognizer puts between spoken words.
+func isWordGap(r rune) bool { return unicode.IsSpace(r) || r == ',' || r == ';' || r == ':' }
+
+// vocabPattern matches a custom-word key the way the recognizer may punctuate
+// it: any run of spaces and commas, semicolons or colons in the key matches any
+// other such run, and an apostrophe is optional between letters, so "oh ill go"
+// matches "Oh, I'll go".
+func vocabPattern(key string) *regexp.Regexp {
+	var b strings.Builder
+	b.WriteString(`(?i)`)
+	prev := utf8.RuneError // last key rune written: a word rune, apostrophe or gap
+	for _, r := range key {
+		switch {
+		case isWordGap(r):
+			if !isWordGap(prev) {
+				b.WriteString(`[\s,;:]+`)
+			}
+		case isApostrophe(r):
+			if !isApostrophe(prev) {
+				b.WriteString(`['’]?`)
+			}
+		default:
+			if isWordRune(r) && isWordRune(prev) {
+				b.WriteString(`['’]?`)
+			}
+			b.WriteString(regexp.QuoteMeta(string(r)))
+		}
+		prev = r
+	}
+	return regexp.MustCompile(b.String())
+}
+
+// vocabKey folds what vocabPattern ignores, so keys matching the same text
+// compare equal.
+func vocabKey(key string) string {
+	var b strings.Builder
+	gap := false
+	for _, r := range strings.ToLower(key) {
+		switch {
+		case isWordGap(r):
+			gap = true
+		case isApostrophe(r):
+		default:
+			if gap {
+				b.WriteByte(' ')
+				gap = false
+			}
+			b.WriteRune(r)
+		}
+	}
+	if gap {
+		b.WriteByte(' ')
+	}
+	return b.String()
+}
+
 // ApplyCustomWords replaces whole-word, case-insensitive mishearings,
-// longest key first. A replacement is final: a shorter key never rewrites
-// part of an earlier replacement ({"vs code": "VS Code", "code": "Kode"}
-// keeps "VS Code").
+// longest key first, tolerating the recognizer's punctuation (vocabPattern).
+// A replacement is final: a shorter key never rewrites part of an earlier
+// replacement ({"vs code": "VS Code", "code": "Kode"} keeps "VS Code").
 func ApplyCustomWords(text string, words map[string]string) string {
 	type piece struct {
 		s     string
@@ -126,7 +184,7 @@ func ApplyCustomWords(text string, words map[string]string) string {
 		if strings.TrimSpace(wrong) == "" {
 			continue
 		}
-		re := regexp.MustCompile(`(?i)` + regexp.QuoteMeta(wrong))
+		re := vocabPattern(wrong)
 		next := make([]piece, 0, len(pieces)+2)
 		for i, p := range pieces {
 			if p.fixed {

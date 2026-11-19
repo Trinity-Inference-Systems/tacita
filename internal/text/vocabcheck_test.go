@@ -17,6 +17,12 @@ func TestCustomWordReplacementsAreFinal(t *testing.T) {
 	if want := "well as  yes"; got != want {
 		t.Errorf("got %q; want %q", got, want)
 	}
+	// Phrases match through the recognizer's commas and apostrophes.
+	words = map[string]string{"oh ill go": "o algo", "dont stop": "keep going"}
+	got = ApplyCustomWords("Oh, I'll go. Don’t stop; dont stop", words)
+	if want := "o algo. keep going; keep going"; got != want {
+		t.Errorf("got %q; want %q", got, want)
+	}
 }
 
 func TestCheckVocabularyNamesDeadEntries(t *testing.T) {
@@ -24,13 +30,16 @@ func TestCheckVocabularyNamesDeadEntries(t *testing.T) {
 		"kubernetees": "Kubernetes",
 		"Jason":       "JSON",
 		"jason":       "Jason",
+		"oh i'll go":  "x",
+		"Oh, ill go":  "y",
 		"  ":          "x",
 		"--":          "x",
 		" postgres":   "Postgres",
 	})
 	want := []string{
+		`"oh i'll go" matches the same words as "Oh, ill go" (case, apostrophes and commas are ignored), so only "Oh, ill go" is used`,
 		`" postgres" starts or ends with a space, so it only matches next to punctuation`,
-		`"jason" repeats "Jason" (case is ignored), so only "Jason" is used`,
+		`"jason" matches the same words as "Jason" (case, apostrophes and commas are ignored), so only "Jason" is used`,
 		"an entry with nothing to listen for is never applied",
 		`"--" has no letters or digits, so it never matches`,
 	}

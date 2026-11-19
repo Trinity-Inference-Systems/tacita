@@ -9,7 +9,7 @@ import (
 // Settings and the log can name them instead of ignoring them silently.
 func CheckVocabulary(words map[string]string) []string {
 	var problems []string
-	first := map[string]string{} // lowercase key -> the entry applied for it
+	first := map[string]string{} // folded key (vocabKey) -> the entry applied for it
 	for _, k := range SortedKeys(words) {
 		key := strings.TrimSpace(k)
 		switch {
@@ -22,9 +22,9 @@ func CheckVocabulary(words map[string]string) []string {
 		case key != k:
 			problems = append(problems, fmt.Sprintf("%q starts or ends with a space, so it only matches next to punctuation", k))
 		}
-		low := strings.ToLower(k)
+		low := vocabKey(k)
 		if winner, dup := first[low]; dup {
-			problems = append(problems, fmt.Sprintf("%q repeats %q (case is ignored), so only %q is used", k, winner, winner))
+			problems = append(problems, fmt.Sprintf("%q matches the same words as %q (case, apostrophes and commas are ignored), so only %q is used", k, winner, winner))
 			continue
 		}
 		first[low] = k

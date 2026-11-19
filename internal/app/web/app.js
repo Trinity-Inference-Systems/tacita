@@ -620,25 +620,38 @@ function mapEditor(kind, keyLabel, valueLabel, placeholder) {
     warnings.hidden = !warnings.children.length;
   };
   const sync = () => { emptyNote.hidden = tbody.children.length > 0; };
-  const persist = async () => {
+  // Rows save while typing, not only on blur: a row last saved when focus left
+  // its first field keeps an empty "Write", which deletes the heard words.
+  let timer = 0;
+  let last = JSON.stringify(S.maps[kind] || {});
+  let queue = Promise.resolve(); // one PUT at a time, so the newest edit lands last
+  const persist = () => {
+    clearTimeout(timer);
     const next = {};
     for (const tr of tbody.children) {
       const [a, b] = tr.querySelectorAll("input");
       if (a.value.trim()) next[a.value.trim()] = b.value;
     }
-    try {
-      const res = await api("PUT", "/api/maps/" + kind, next);
-      S.maps[kind] = res.entries;
-      S.mapWarnings[kind] = res.warnings || [];
-      warn(S.mapWarnings[kind]);
-      toast("Saved");
-    } catch (e) {
-      toast(e.message, "error");
-    }
+    const body = JSON.stringify(next);
+    if (body === last) return;
+    last = body;
+    queue = queue.then(async () => {
+      try {
+        const res = await api("PUT", "/api/maps/" + kind, next);
+        S.maps[kind] = res.entries;
+        S.mapWarnings[kind] = res.warnings || [];
+        warn(S.mapWarnings[kind]);
+        toast("Saved");
+      } catch (e) {
+        last = null;
+        toast(e.message, "error");
+      }
+    });
   };
+  const persistSoon = () => { clearTimeout(timer); timer = setTimeout(persist, 400); };
   const addRow = (k = "", v = "", focus = false) => {
-    const a = h("input", { value: k, placeholder: placeholder[0], spellcheck: false, onchange: persist });
-    const b = h("input", { value: v, placeholder: placeholder[1], spellcheck: false, onchange: persist });
+    const a = h("input", { value: k, placeholder: placeholder[0], spellcheck: false, oninput: persistSoon, onchange: persist });
+    const b = h("input", { value: v, placeholder: placeholder[1], spellcheck: false, oninput: persistSoon, onchange: persist });
     const tr = h("tr", {}, h("td", {}, a), h("td", {}, b),
       h("td", { class: "x" }, h("button", { class: "icon-btn", title: "Remove", onclick: () => { tr.remove(); sync(); persist(); } }, svg(I.x))));
     tbody.append(tr);

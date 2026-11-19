@@ -256,7 +256,7 @@ By default Dictatr listens for the wake phrase, so the microphone stays open whi
 
 Settings › Dictation has three lists:
 
-- **Vocabulary** fixes a mishearing you know about. When Dictatr hears "kubernetees", it writes "Kubernetes". Matching is whole-word and ignores case. The longest entry wins, and a replacement is final, so a shorter entry never rewrites part of a longer one. Settings points out entries that can never apply, such as two that differ only in case.
+- **Vocabulary** fixes a mishearing you know about. When Dictatr hears "kubernetees", it writes "Kubernetes". Matching is whole-word and ignores case, apostrophes, and commas, semicolons or colons between words, so "oh ill go" also matches "Oh, I'll go". The longest entry wins, and a replacement is final, so a shorter entry never rewrites part of a longer one. Settings points out entries that can never apply, such as two that differ only in case.
 - **Words** lists the names and terms you use. Dictatr compares what it heard with each of them by sound, using CMUdict pronunciations and a letter-to-sound model for words CMUdict lacks, and writes your spelling when one to three heard words sound close enough. On its own it only replaces words that aren't ordinary English words, and never across a sentence break. If Dictatr writes a real word instead of yours, such as "dictator" for "Dictatr", put that word under **Sounds like**. A hint can also be ARPAbet phonemes in brackets, such as `[AO1 R TH AE2 NG K]`, so entries from a text-to-speech pronunciation dictionary can be pasted in; separate several hints with commas. Every spelling in Vocabulary counts as one of your words too.
 - **Snippets** turn a keyword said on its own into fixed text.
 
