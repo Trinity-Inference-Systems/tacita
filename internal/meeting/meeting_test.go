@@ -21,8 +21,8 @@ import (
 var cleanOpts = text.Options{Words: map[string]string{"kubernetees": "Kubernetes"}, Filler: true, Emoji: true}
 
 func TestCollaborativeDraftKeepsSpeakerTurnsWithoutTimestamps(t *testing.T) {
-	lines := []SpeechLine{{0, 1, 0, "Let's review the plan."}, {1.01, 2, 0, "Start with design."},
-		{2, 3, 1, "I agree."}, {3, 4, 0, "Then we can ship."}}
+	lines := []SpeechLine{{0, 1, 0, "Let's review the plan.", false}, {1.01, 2, 0, "Start with design.", false},
+		{2, 3, 1, "I agree.", false}, {3, 4, 0, "Then we can ship.", false}}
 	want := "Speaker 1: Let's review the plan. Start with design.\nSpeaker 2: I agree.\nSpeaker 1: Then we can ship."
 	if got := CollaborativeText(lines, cleanOpts); got != want {
 		t.Fatalf("collaborative:\n%s", got)
@@ -33,8 +33,8 @@ func TestCollaborativeDraftKeepsSpeakerTurnsWithoutTimestamps(t *testing.T) {
 }
 
 func TestSpeakersAreNumberedByFirstAppearance(t *testing.T) {
-	lines := []SpeechLine{{0, 1, 3, "First voice."}, {2, 3, 0, "Second voice."}, {4, 5, 3, "First voice again."},
-		{6, 7, -1, "Someone."}}
+	lines := []SpeechLine{{0, 1, 3, "First voice.", false}, {2, 3, 0, "Second voice.", false},
+		{4, 5, 3, "First voice again.", false}, {6, 7, -1, "Someone.", false}}
 	collab := CollaborativeText(lines, cleanOpts)
 	if want := "Speaker 1: First voice.\nSpeaker 2: Second voice.\nSpeaker 1: First voice again.\nUnknown speaker: Someone."; collab != want {
 		t.Fatalf("collaborative:\n%s", collab)
@@ -48,8 +48,8 @@ func TestSpeakersAreNumberedByFirstAppearance(t *testing.T) {
 }
 
 func TestCollaborativeDraftMergesOnlyContiguousChunks(t *testing.T) {
-	lines := []SpeechLine{{0, 1, 0, "One"}, {1.04, 2, 0, "two"}, {2.051, 3, 0, "new turn"}, {2.9, 3.5, 0, "overlap"},
-		{3.5, 4, 1, "another speaker"}, {4, 5, 0, "back again"}}
+	lines := []SpeechLine{{0, 1, 0, "One", false}, {1.04, 2, 0, "two", false}, {2.051, 3, 0, "new turn", false},
+		{2.9, 3.5, 0, "overlap", false}, {3.5, 4, 1, "another speaker", false}, {4, 5, 0, "back again", false}}
 	want := "Speaker 1: One two\nSpeaker 1: new turn\nSpeaker 1: overlap\nSpeaker 2: another speaker\nSpeaker 1: back again"
 	if got := CollaborativeText(lines, cleanOpts); got != want {
 		t.Fatalf("got:\n%s", got)
@@ -57,12 +57,12 @@ func TestCollaborativeDraftMergesOnlyContiguousChunks(t *testing.T) {
 }
 
 func TestCollaborativeDraftCleansLinesAndOmitsEmptySpeech(t *testing.T) {
-	lines := []SpeechLine{{0, 1, -1, "um"}, {1, 2, -1, " um  kubernetees "}, {2, 3, -1, "smiling emoji"},
-		{3, 4, 2, "   "}, {4, 5, -1, "hello"}}
+	lines := []SpeechLine{{0, 1, -1, "um", false}, {1, 2, -1, " um  kubernetees ", false},
+		{2, 3, -1, "smiling emoji", false}, {3, 4, 2, "   ", false}, {4, 5, -1, "hello", false}}
 	if got := CollaborativeText(lines, cleanOpts); got != "Unknown speaker: Kubernetes 😊\nUnknown speaker: hello" {
 		t.Fatalf("got %q", got)
 	}
-	if got := CollaborativeText([]SpeechLine{{0, 1, -1, "um"}}, cleanOpts); got != "" {
+	if got := CollaborativeText([]SpeechLine{{0, 1, -1, "um", false}}, cleanOpts); got != "" {
 		t.Fatalf("filler only: %q", got)
 	}
 	if got := CollaborativeText(nil, cleanOpts); got != "" {
@@ -170,7 +170,7 @@ func TestTranscriptKeepsTimestampsAndDropsRawAudio(t *testing.T) {
 	p := &Processor{RegionsFunc: regions(speech.Region{Start: 0.8, End: 4.2, Speaker: 0},
 		speech.Region{Start: 4.8, End: 6, Speaker: 1})}
 	toks := tokens("First speaker. Second speaker.", 1, 3, 5, 5.5)
-	res, err := p.Process(wav, toks, never)
+	res, err := p.Process(Channel{wav, toks}, nil, never)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func TestDiarizationFailureKeepsRecording(t *testing.T) {
 	p := &Processor{RegionsFunc: func([]float32, func() bool) ([]speech.Region, error) {
 		return nil, errors.New("segmentation failed")
 	}}
-	if _, err := p.Process(wav, tokens("Hello there.", 0.2, 0.6), never); err == nil {
+	if _, err := p.Process(Channel{wav, tokens("Hello there.", 0.2, 0.6)}, nil, never); err == nil {
 		t.Fatal("published notes without speakers")
 	}
 	if _, err := os.Stat(wav); err != nil {
@@ -215,7 +215,7 @@ func TestDiarizationFailureKeepsRecording(t *testing.T) {
 func TestSilentMeetingKeepsRecording(t *testing.T) {
 	wav := recording(t, t.TempDir(), 1)
 	p := &Processor{RegionsFunc: regions()}
-	if _, err := p.Process(wav, nil, never); err == nil {
+	if _, err := p.Process(Channel{wav, nil}, nil, never); err == nil {
 		t.Fatal("published notes without words")
 	}
 	if _, err := os.Stat(wav); err != nil {
@@ -251,7 +251,7 @@ func TestSummaryUsesTheEndpointAndCredentialFailureKeepsTranscript(t *testing.T)
 				APIKeyEnv: "DICTATR_MEETING_TEST_KEY"}}}
 	}
 	approve := tokens("We approve the review.", 0.1, 0.3, 0.5, 0.7)
-	res, err := newProcessor().Process(recording(t, dir, 1), approve, never)
+	res, err := newProcessor().Process(Channel{recording(t, dir, 1), approve}, nil, never)
 	if err != nil || res.SummaryErr != nil {
 		t.Fatal(err, res.SummaryErr)
 	}
@@ -265,7 +265,7 @@ func TestSummaryUsesTheEndpointAndCredentialFailureKeepsTranscript(t *testing.T)
 	}
 
 	t.Setenv("DICTATR_MEETING_TEST_KEY", "")
-	res, err = newProcessor().Process(recording(t, dir, 1), approve, never)
+	res, err = newProcessor().Process(Channel{recording(t, dir, 1), approve}, nil, never)
 	if err != nil {
 		t.Fatal(err)
 	}

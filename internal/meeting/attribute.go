@@ -71,6 +71,12 @@ const maxLine = 30.0
 // both sides of a change hold several words; regions may be nil when
 // speakers are unknown.
 func Lines(toks []transcript.Token, regions []speech.Region) []SpeechLine {
+	return linesWithBreaks(toks, regions, nil)
+}
+
+// linesWithBreaks is Lines that also starts a new line at each of breaks
+// (sorted times), where another channel's line begins.
+func linesWithBreaks(toks []transcript.Token, regions []speech.Region, breaks []float64) []SpeechLine {
 	regions = mergeMinorSpeakers(regions)
 	ws := words(toks)
 	for i := range ws {
@@ -80,7 +86,12 @@ func Lines(toks []transcript.Token, regions []speech.Region) []SpeechLine {
 	var lines []SpeechLine
 	for i, w := range ws {
 		n := len(lines)
-		if n == 0 || lines[n-1].Speaker != w.speaker ||
+		cut := false
+		for len(breaks) > 0 && breaks[0] <= w.start {
+			cut = cut || i > 0 && breaks[0] > ws[i-1].start
+			breaks = breaks[1:]
+		}
+		if n == 0 || cut || lines[n-1].Speaker != w.speaker ||
 			w.end-lines[n-1].Start > maxLine && endsSentence(ws[i-1].text) {
 			lines = append(lines, SpeechLine{Start: w.start, Speaker: w.speaker})
 			n++

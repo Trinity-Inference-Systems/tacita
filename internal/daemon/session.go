@@ -45,6 +45,9 @@ func (d *Daemon) wake(keyword, mode string) {
 			return
 		}
 		d.recorder = rec
+		if mode == config.ModeMeeting {
+			d.openSystem(rec)
+		}
 	}
 	d.mu.Lock()
 	d.token++
@@ -117,13 +120,10 @@ func roomFloor(blocks [][]float32) float64 {
 // longPause is the silence after which everything said is complete.
 const longPause = 1.5
 
-// startTranscript opens the session's incremental transcript. Dictation
-// starts it with the turn's retained onset and keeps a recoverable draft;
-// meeting transcripts start with the recording so word times match its
-// audio.
-func (d *Daemon) startTranscript(token int64, mode string, wake bool) {
+// decoder decodes a transcript window with the offline recognizer.
+func (d *Daemon) decoder() transcript.Decoder {
 	refiner := d.engines.Refiner
-	decode := func(samples []float32) ([]transcript.Token, error) {
+	return func(samples []float32) ([]transcript.Token, error) {
 		toks, err := refiner.Recognize(audio.Normalized(samples))
 		out := make([]transcript.Token, len(toks))
 		for i, t := range toks {
@@ -131,6 +131,13 @@ func (d *Daemon) startTranscript(token int64, mode string, wake bool) {
 		}
 		return out, err
 	}
+}
+
+// startTranscript opens the session's incremental transcript. Dictation
+// starts it with the turn's retained onset and keeps a recoverable draft;
+// meeting transcripts start with the recording so word times match its
+// audio.
+func (d *Daemon) startTranscript(token int64, mode string, wake bool) {
 	var opts transcript.Options
 	if mode == config.ModeDictation {
 		opts.OnUpdate = func(toks []transcript.Token) { d.saveDraft(token, transcript.Text(toks), wake) }
@@ -140,7 +147,7 @@ func (d *Daemon) startTranscript(token int64, mode string, wake bool) {
 	if d.stream != nil {
 		d.stream.Cancel() // a session that ended without handing its transcript on
 	}
-	d.stream = transcript.New(decode, opts)
+	d.stream = transcript.New(d.decoder(), opts)
 	if mode == config.ModeDictation {
 		d.stream.Append(d.turn.Audio(), false)
 	}
@@ -189,6 +196,21 @@ func (d *Daemon) listen(samples []float32) {
 			return
 		}
 	}
+	var sys []float32
+	if c := d.system; c != nil {
+		var err error
+		if sys, err = c.listen(len(samples)); err != nil {
+			d.log.Printf("meeting recording interrupted (%v)", err)
+			d.opts.Overlay.Show("Audio storage failed — saving captured portion", "warn")
+			d.finishSession(nil, false)
+			return
+		}
+		if !c.warned && c.src.Stopped() {
+			c.warned = true
+			d.log.Printf("system audio stopped")
+			d.opts.Overlay.Show("System audio stopped — microphone only", "warn")
+		}
+	}
 	if d.recBuf != nil {
 		d.recBuf = append(d.recBuf, samples)
 	}
@@ -214,9 +236,14 @@ func (d *Daemon) listen(samples []float32) {
 	}
 	// The waveform shows each 20 ms above the room's noise floor without
 	// waiting for the VAD, so quiet syllables move it as they are spoken.
+	// System audio has no room noise; the call moves it while you listen.
 	for k := 0; k < len(samples); k += meterSamples {
-		part := samples[k:min(k+meterSamples, len(samples))]
-		d.opts.Overlay.Level(math.Max(0, audio.RMS(part)-1.5*d.noiseFloor))
+		end := min(k+meterSamples, len(samples))
+		level := math.Max(0, audio.RMS(samples[k:end])-1.5*d.noiseFloor)
+		if sys != nil {
+			level = math.Max(level, audio.RMS(sys[k:end]))
+		}
+		d.opts.Overlay.Level(level)
 	}
 	d.turn.Add(samples)
 	if !d.streamOpen && !speech {
@@ -448,17 +475,28 @@ func (d *Daemon) finishMeetingSession() {
 		return
 	}
 	path, err := rec.Close()
+	var system *systemTake
+	if c := d.system; c != nil {
+		d.system = nil
+		system = c.finish(d.log)
+	}
 	if err != nil {
 		d.log.Printf("%s audio close failed (%v); kept %s", d.smode, err, path)
 		d.opts.Overlay.Result(Result{Text: "Audio not finalized — recording kept", Style: "error", AutoClose: 4, ShowText: true})
 		d.failPrint(token, fmt.Errorf("audio not finalized; recording kept at %s", path))
 		d.stream.Cancel()
 		d.stream = nil
+		if system != nil {
+			system.stream.Cancel()
+		}
 		d.finishUI(token)
 		return
 	}
 	d.mu.Lock()
-	d.processingPath = path
+	d.processing = []string{path}
+	if system != nil {
+		d.processing = append(d.processing, system.path)
+	}
 	d.mu.Unlock()
 	d.turn.Close()
 	d.stopRecording()
@@ -470,7 +508,7 @@ func (d *Daemon) finishMeetingSession() {
 	if d.smode == config.ModeCollaborative {
 		d.submit(func() { d.processCollaborative(token, path, stream) })
 	} else {
-		d.submit(func() { d.processMeeting(token, path, stream) })
+		d.submit(func() { d.processMeeting(token, path, stream, system) })
 	}
 }
 
@@ -484,11 +522,15 @@ func (d *Daemon) cancelCapture() {
 			d.log.Printf("meeting discard failed (%v)", err)
 		}
 	}
-	d.mu.Lock()
-	if d.processingPath != "" {
-		_ = os.Remove(d.processingPath)
-		d.processingPath = ""
+	if c := d.system; c != nil {
+		d.system = nil
+		c.discard(d.log)
 	}
+	d.mu.Lock()
+	for _, p := range d.processing {
+		_ = os.Remove(p)
+	}
+	d.processing = nil
 	waiting := d.takePrintLocked(d.token)
 	d.token++
 	d.alternates = nil

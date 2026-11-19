@@ -364,6 +364,7 @@ type harness struct {
 	ref    *fakeRefiner
 	vad    *fakeVAD
 	meet   *meeting.Processor
+	system *fakeSystem // system audio for meetings, when set
 	focus  fakeFocus
 	builds int
 	d      *Daemon
@@ -421,9 +422,16 @@ func (h *harness) run(steps ...[]step) {
 			h.builds++
 			kws := &fakeKWS{t: h.t}
 			return &Engines{VAD: h.vad, KWS: kws, Streaming: h.asr, Refiner: h.ref, Meeting: h.meet,
-				close: func() { kws.closed = true }}, nil
+				SystemVAD: func() (VAD, error) { return &fakeVAD{minSilence: 3}, nil },
+				close:     func() { kws.closed = true }}, nil
 		},
 		OpenSource: func(*config.Config) (audio.Source, error) { return src, nil },
+		OpenSystem: func(*config.Config) (SystemSource, error) {
+			if h.system == nil {
+				return nil, errors.New("no system audio")
+			}
+			return h.system, nil
+		},
 	})
 	if err := h.d.Run(context.Background()); err != nil {
 		h.t.Fatal(err)
@@ -795,6 +803,55 @@ func TestMeetingNeedsSpeakerModels(t *testing.T) {
 
 	if !h.ov.has("result:error:Download the speaker models in Settings") || h.ov.has("open:meeting") {
 		t.Fatalf("overlay %q", h.ov.events)
+	}
+}
+
+// fakeSystem plays scripted system audio, one block per Pull, then silence.
+type fakeSystem struct {
+	blocks [][]float32
+	closed bool
+}
+
+func (s *fakeSystem) Pull(dst []float32) {
+	clear(dst)
+	if len(s.blocks) > 0 {
+		copy(dst, s.blocks[0])
+		s.blocks = s.blocks[1:]
+	}
+}
+func (s *fakeSystem) Stopped() bool { return false }
+func (s *fakeSystem) Close() error  { s.closed = true; return nil }
+
+func TestMeetingTranscribesSystemAudioAsRemoteSpeaker(t *testing.T) {
+	h := newHarness(t, func(c *config.Config) { c.Meeting.SystemAudio = true })
+	h.ref.texts = []string{"Team decided to review the design.", "Sounds good to me."}
+	h.meet.RegionsFunc = regions(speech.Region{Start: 0, End: 10, Speaker: 0})
+	// The call speaks while the microphone is quiet; its blocks carry the
+	// second loud run's marker for fakeRefiner.
+	sys := &fakeSystem{}
+	for _, st := range append(silence(14), talk(8)...) {
+		if loud(st.block) {
+			st.block[runSlot] = 2.0 / 1000
+		}
+		sys.blocks = append(sys.blocks, st.block)
+	}
+	h.system = sys
+	h.run(silence(3), []step{h.send("meeting")}, talk(10), silence(16), []step{h.send("push")}, silence(2))
+
+	notes, _ := filepath.Glob(filepath.Join(paths.MeetingsDir(), "*.md"))
+	wavs, _ := filepath.Glob(filepath.Join(paths.MeetingsDir(), "*.wav"))
+	if len(notes) != 1 || len(wavs) != 0 {
+		t.Fatalf("notes %v wavs %v", notes, wavs)
+	}
+	doc, _ := os.ReadFile(notes[0])
+	for _, want := range []string{"Speaker 1: Team decided to review the design.",
+		"Remote speaker 1: Sounds good to me.", "2 speakers · microphone and system audio"} {
+		if !strings.Contains(string(doc), want) {
+			t.Errorf("notes lack %q:\n%s", want, doc)
+		}
+	}
+	if !sys.closed {
+		t.Error("system audio left open")
 	}
 }
 

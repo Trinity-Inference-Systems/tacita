@@ -118,6 +118,10 @@ type Meeting struct {
 	SummaryAPIKeyEnv  string `toml:"summary_api_key_env"`
 	SegmentationModel string `toml:"segmentation_model"`
 	EmbeddingModel    string `toml:"embedding_model"`
+	// SystemAudio also transcribes what the computer plays (the other
+	// side of a call) in meeting notes, as its own channel.
+	SystemAudio  bool   `toml:"system_audio"`
+	SystemDevice string `toml:"system_device"` // "" = the default output
 }
 
 type UI struct {

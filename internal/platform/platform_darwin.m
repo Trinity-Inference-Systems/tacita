@@ -479,6 +479,10 @@ void dictatr_mic_request(void) {
                            }];
 }
 
+int dictatr_screen_capture_allowed(void) { return CGPreflightScreenCaptureAccess() ? 1 : 0; }
+
+void dictatr_screen_capture_request(void) { CGRequestScreenCaptureAccess(); }
+
 int dictatr_ax_trusted(int prompt) {
   if (prompt) {
     NSDictionary *opts = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt : @YES};

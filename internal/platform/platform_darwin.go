@@ -290,11 +290,18 @@ func Permissions() []Permission {
 	} else {
 		ax.State, ax.Action = "denied", "request"
 	}
-	return []Permission{mic, ax}
+	screen := Permission{ID: "screen", Title: "Screen & System Audio Recording",
+		Detail: "Optional. Lets meeting notes transcribe the other side of a call; Dictatr records only the sound."}
+	if C.dictatr_screen_capture_allowed() == 1 {
+		screen.State = "granted"
+	} else {
+		screen.State, screen.Action = "optional", "request"
+	}
+	return []Permission{mic, ax, screen}
 }
 
-// axPrompted records that macOS's Accessibility prompt was shown this run.
-var axPrompted atomic.Bool
+// axPrompted and screenPrompted record that macOS's prompt was shown this run.
+var axPrompted, screenPrompted atomic.Bool
 
 // RequestPermission asks for a privacy grant: the system prompt the first
 // time, System Settings after that (or when access was denied before).
@@ -316,6 +323,16 @@ func RequestPermission(id string) error {
 			return nil
 		}
 		return OpenPermissionSettings(id)
+	case "screen":
+		if C.dictatr_screen_capture_allowed() == 1 {
+			return nil
+		}
+		if screenPrompted.CompareAndSwap(false, true) {
+			// Lists Dictatr in Privacy & Security; macOS shows its prompt once.
+			C.dictatr_screen_capture_request()
+			return nil
+		}
+		return OpenPermissionSettings(id)
 	}
 	return ErrUnsupported
 }
@@ -325,6 +342,7 @@ func OpenPermissionSettings(id string) error {
 	pane := map[string]string{
 		"microphone":    "Privacy_Microphone",
 		"accessibility": "Privacy_Accessibility",
+		"screen":        "Privacy_ScreenCapture",
 	}[id]
 	if pane == "" {
 		return ErrUnsupported

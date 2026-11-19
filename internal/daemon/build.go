@@ -53,8 +53,9 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 	if err != nil {
 		return nil, err
 	}
-	vad, err := speech.NewVAD(speech.VADConfig{Model: vadPath, Threshold: cfg.VAD.Threshold,
-		MinSilenceDuration: cfg.VAD.MinSilenceDuration, MaxSpeechDuration: cfg.VAD.MaxSpeechDuration})
+	vadConfig := speech.VADConfig{Model: vadPath, Threshold: cfg.VAD.Threshold,
+		MinSilenceDuration: cfg.VAD.MinSilenceDuration, MaxSpeechDuration: cfg.VAD.MaxSpeechDuration}
+	vad, err := speech.NewVAD(vadConfig)
 	if err != nil {
 		return nil, err
 	}
@@ -85,13 +86,36 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 	proc := &meeting.Processor{Segmentation: seg, Embedding: emb, Threads: cfg.ASR.Threads,
 		Summarizer: &meeting.Summarizer{Client: &llm.Client{Endpoint: cfg.Meeting.SummaryEndpoint,
 			Model: cfg.Meeting.SummaryModel, APIKeyEnv: cfg.Meeting.SummaryAPIKeyEnv}}}
-	return NewEngines(vad, kws, stream, refiner, proc, func() {
+	// A meeting's system audio needs a detector of its own; it loads with
+	// the first meeting that records system audio.
+	var vadMu sync.Mutex
+	var systemVAD *speech.VAD
+	e := NewEngines(vad, kws, stream, refiner, proc, func() {
 		vad.Close()
 		kws.Close()
 		stream.Close()
 		refiner.Close()
 		proc.Close()
-	}), nil
+		vadMu.Lock()
+		if systemVAD != nil {
+			systemVAD.Close()
+			systemVAD = nil
+		}
+		vadMu.Unlock()
+	})
+	e.SystemVAD = func() (VAD, error) {
+		vadMu.Lock()
+		defer vadMu.Unlock()
+		if systemVAD == nil {
+			v, err := speech.NewVAD(vadConfig)
+			if err != nil {
+				return nil, err
+			}
+			systemVAD = v
+		}
+		return systemVAD, nil
+	}
+	return e, nil
 }
 
 // installedFinalDir keeps dictation on the previous default final model

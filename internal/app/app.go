@@ -179,10 +179,21 @@ func Run(opts Options) error {
 			return audio.OpenFile(opts.Input, opts.Realtime, 1500*time.Millisecond)
 		}
 	}
+	// A replayed file has no call to record beside it.
+	var openSystem func(*config.Config) (daemon.SystemSource, error)
+	if opts.Input == "" {
+		openSystem = func(c *config.Config) (daemon.SystemSource, error) {
+			s, err := audio.OpenSystem(c.Meeting.SystemDevice)
+			if err != nil {
+				return nil, err
+			}
+			return s, nil
+		}
+	}
 	a.daemon = daemon.New(daemon.Options{
 		Config: cfg, Overlay: sink, Cues: &cues{app: a, dryRun: opts.DryRun}, Focus: focus,
 		Inserter: inserter{app: a}, Recovery: a.recovery, History: a.history, Log: a.log,
-		BuildEngines: daemon.BuildEngines, OpenSource: open, PersistentSource: opts.Input != "",
+		BuildEngines: daemon.BuildEngines, OpenSource: open, PersistentSource: opts.Input != "", OpenSystem: openSystem,
 		RecordPath: opts.RecordPath, OnStatus: a.statusChanged,
 	})
 	a.keys = keyGestures{send: a.daemon.Send,

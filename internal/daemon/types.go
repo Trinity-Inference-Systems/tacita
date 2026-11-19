@@ -87,6 +87,16 @@ type Refiner interface {
 	Warm() error
 }
 
+// SystemSource is the computer's own audio output, recorded beside the
+// microphone in meetings. Pull never blocks: it hands out what arrived and
+// pads with silence.
+type SystemSource interface {
+	Pull(dst []float32)
+	// Stopped reports that capture ended (device removed, access revoked).
+	Stopped() bool
+	Close() error
+}
+
 // Inserter pastes finished text.
 type Inserter interface {
 	Dictate(text string, r insert.Request) insert.Result

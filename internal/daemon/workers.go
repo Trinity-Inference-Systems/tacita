@@ -262,18 +262,31 @@ func (d *Daemon) sessionTokens(stream *transcript.Stream) ([]transcript.Token, e
 }
 
 // processMeeting publishes the transcript (and summary) without pasting; a
-// printing caller receives the notes path.
-func (d *Daemon) processMeeting(token int64, recording string, stream *transcript.Stream) {
+// printing caller receives the notes path. system is the meeting's system
+// audio channel, or nil.
+func (d *Daemon) processMeeting(token int64, recording string, stream *transcript.Stream, system *systemTake) {
 	cancelled := d.cancelledFunc(token)
 	proc := d.meetingProcessor()
+	mic := meeting.Channel{Recording: recording}
+	var sys *meeting.Channel
 	toks, err := d.sessionTokens(stream)
+	mic.Tokens = toks
+	if err == nil && system != nil {
+		sys = &meeting.Channel{Recording: system.path}
+		sys.Tokens, err = d.sessionTokens(system.stream)
+	} else if system != nil {
+		system.stream.Cancel()
+	}
 	res := meeting.Result{}
 	if err == nil {
-		res, err = proc.Process(recording, toks, cancelled)
+		res, err = proc.Process(mic, sys, cancelled)
 	}
 	switch {
 	case errors.Is(err, meeting.ErrCancelled), errors.Is(err, transcript.ErrCancelled):
 		_ = os.Remove(recording)
+		if system != nil {
+			_ = os.Remove(system.path)
+		}
 		return
 	case err != nil:
 		if !cancelled() {
@@ -304,7 +317,7 @@ func (d *Daemon) processMeeting(token int64, recording string, stream *transcrip
 	}
 	if !cancelled() {
 		d.mu.Lock()
-		d.processingPath = ""
+		d.processing = nil
 		d.mu.Unlock()
 		d.finishUI(token)
 	}
@@ -318,7 +331,7 @@ func (d *Daemon) processCollaborative(token int64, recording string, stream *tra
 	defer func() {
 		if !queued && !cancelled() {
 			d.mu.Lock()
-			d.processingPath = ""
+			d.processing = nil
 			d.mu.Unlock()
 			d.finishUI(token)
 		}
@@ -485,7 +498,7 @@ func (d *Daemon) pasteOne(item *pasteItem) {
 		}
 		d.mu.Lock()
 		if d.token == item.token {
-			d.processingPath = ""
+			d.processing = nil
 		}
 		d.mu.Unlock()
 	}

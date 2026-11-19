@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -153,6 +154,18 @@ func (p *Processor) Close() {
 // Label diarizes the recording and gives each transcript word the speaker
 // heard at that moment.
 func (p *Processor) Label(samples []float32, toks []transcript.Token, cancelled func() bool) ([]SpeechLine, error) {
+	regions, err := p.regions(samples, toks, cancelled)
+	if err != nil {
+		return nil, err
+	}
+	return Lines(toks, regions), nil
+}
+
+// regions diarizes a recording; one without words is not diarized.
+func (p *Processor) regions(samples []float32, toks []transcript.Token, cancelled func() bool) ([]speech.Region, error) {
+	if len(toks) == 0 {
+		return nil, nil
+	}
 	var regions []speech.Region
 	var err error
 	if p.RegionsFunc != nil {
@@ -169,7 +182,7 @@ func (p *Processor) Label(samples []float32, toks []transcript.Token, cancelled 
 	if cancelled() {
 		return nil, ErrCancelled
 	}
-	return Lines(toks, regions), nil
+	return regions, nil
 }
 
 // Result is a published meeting.
@@ -180,24 +193,73 @@ type Result struct {
 	Duration   time.Duration
 }
 
+// Channel is one recorded side of a meeting: its audio and the words
+// recognized in it.
+type Channel struct {
+	Recording string
+	Tokens    []transcript.Token
+}
+
+func readRecording(path string) ([]float32, error) {
+	samples, rate, err := audio.ReadWAV(path)
+	if err != nil {
+		return nil, err
+	}
+	if rate != audio.SampleRate {
+		return nil, fmt.Errorf("expected %d Hz meeting audio, got %d", audio.SampleRate, rate)
+	}
+	return samples, nil
+}
+
+func starts(lines []SpeechLine) []float64 {
+	out := make([]float64, len(lines))
+	for i, l := range lines {
+		out[i] = l.Start
+	}
+	return out
+}
+
 // Process labels the session's transcript with speakers, publishes it (and
-// a summary when configured) next to the recording and deletes the raw
-// audio. On diarization failure the WAV is kept so the user can retry.
-func (p *Processor) Process(recording string, toks []transcript.Token, cancelled func() bool) (Result, error) {
+// a summary when configured) next to the microphone recording and deletes
+// the raw audio. With a system audio channel, the microphone's copy of the
+// call is removed and the call's voices are labelled as remote speakers.
+// On failure the WAVs are kept so the user can retry.
+func (p *Processor) Process(mic Channel, system *Channel, cancelled func() bool) (Result, error) {
 	if cancelled() {
 		return Result{}, ErrCancelled
 	}
-	samples, rate, err := audio.ReadWAV(recording)
+	samples, err := readRecording(mic.Recording)
 	if err != nil {
 		return Result{}, err
 	}
-	if rate != audio.SampleRate {
-		return Result{}, fmt.Errorf("expected %d Hz meeting audio, got %d", audio.SampleRate, rate)
+	micToks := mic.Tokens
+	var sysSamples []float32
+	var sysToks []transcript.Token
+	if system != nil {
+		if sysSamples, err = readRecording(system.Recording); err != nil {
+			return Result{}, err
+		}
+		sysToks = system.Tokens
+		micToks = RemoveEcho(micToks, sysToks)
 	}
-	lines, err := p.Label(samples, toks, cancelled)
+	micRegions, err := p.regions(samples, micToks, cancelled)
 	if err != nil {
 		return Result{}, err
 	}
+	sysRegions, err := p.regions(sysSamples, sysToks, cancelled)
+	if err != nil {
+		return Result{}, err
+	}
+	// Each side's lines break where the other side starts talking, so the
+	// transcript reads in turn order.
+	remote := linesWithBreaks(sysToks, sysRegions, nil)
+	lines := linesWithBreaks(micToks, micRegions, starts(remote))
+	remote = linesWithBreaks(sysToks, sysRegions, starts(lines))
+	for i := range remote {
+		remote[i].Remote = true
+	}
+	lines = append(lines, remote...)
+	sort.SliceStable(lines, func(i, j int) bool { return lines[i].Start < lines[j].Start })
 	if len(lines) == 0 {
 		return Result{}, errors.New("no intelligible speech found; meeting audio retained")
 	}
@@ -206,28 +268,36 @@ func (p *Processor) Process(recording string, toks []transcript.Token, cancelled
 	if errors.Is(summaryErr, ErrCancelled) {
 		return Result{}, ErrCancelled
 	}
-	speakers := map[int]bool{}
+	type voice struct {
+		remote  bool
+		speaker int
+	}
+	speakers := map[voice]bool{}
 	for _, l := range lines {
 		if l.Speaker >= 0 {
-			speakers[l.Speaker] = true
+			speakers[voice{l.Remote, l.Speaker}] = true
 		}
 	}
 	res := Result{SummaryErr: summaryErr, Speakers: len(speakers),
 		Duration: time.Duration(len(samples)) * time.Second / audio.SampleRate}
-	body := document(recording, res, summary, text)
+	body := document(mic.Recording, res, summary, text, system != nil)
 	if cancelled() {
 		return Result{}, ErrCancelled
 	}
-	doc := strings.TrimSuffix(recording, filepath.Ext(recording)) + ".md"
+	doc := strings.TrimSuffix(mic.Recording, filepath.Ext(mic.Recording)) + ".md"
 	if err := writePrivate(doc, []byte(body), cancelled); err != nil {
 		return Result{}, err
 	}
-	_ = os.Remove(recording) // completed meeting: keep text, not raw audio
+	// Completed meeting: keep text, not raw audio.
+	_ = os.Remove(mic.Recording)
+	if system != nil {
+		_ = os.Remove(system.Recording)
+	}
 	res.Document = doc
 	return res, nil
 }
 
-func document(recording string, res Result, summary, transcript string) string {
+func document(recording string, res Result, summary, transcript string, system bool) string {
 	stem := strings.TrimSuffix(filepath.Base(recording), filepath.Ext(recording))
 	title := stem
 	if len(stem) >= 17 {
@@ -242,7 +312,11 @@ func document(recording string, res Result, summary, transcript string) string {
 	if res.Speakers != 1 {
 		b.WriteString("s")
 	}
-	b.WriteString(" · microphone only; speaker labels are acoustic estimates_\n\n")
+	if system {
+		b.WriteString(" · microphone and system audio; speaker labels are acoustic estimates_\n\n")
+	} else {
+		b.WriteString(" · microphone only; speaker labels are acoustic estimates_\n\n")
+	}
 	if summary != "" {
 		fmt.Fprintf(&b, "## Summary\n\n%s\n\n", summary)
 	}

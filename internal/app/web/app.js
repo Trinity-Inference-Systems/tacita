@@ -264,7 +264,7 @@ async function loadPage(page) {
     if (page === "history") {
       [S.history, S.recovery] = await Promise.all([api("GET", "/api/history?limit=300"), api("GET", "/api/recovery")]);
     } else if (page === "meetings") {
-      S.meetings = await api("GET", "/api/meetings");
+      [S.meetings, S.systemDevices] = await Promise.all([api("GET", "/api/meetings"), api("GET", "/api/system-devices").catch(() => [])]);
     } else if (page === "dictation") {
       const [v, s, w] = await Promise.all([api("GET", "/api/maps/vocabulary"), api("GET", "/api/maps/snippets"), api("GET", "/api/maps/words")]);
       S.maps = { vocabulary: v.entries || {}, snippets: s.entries || {}, words: w.entries || {} };
@@ -741,7 +741,8 @@ function meetings() {
   const c = S.config;
   const list = S.meetings || [];
   return page("Meetings", "Record a conversation from the pill's record button; stop to get a transcript with speakers labelled.",
-    banner("info", "info", "Microphone only", "Voices that only play in your headphones aren't recorded. Speaker labels are acoustic estimates — similar voices can be merged."),
+    c.meeting.system_audio ? null : banner("info", "info", "Microphone only", "Voices that only play in your headphones aren't recorded unless you turn on system audio below. Speaker labels are acoustic estimates — similar voices can be merged."),
+    systemAudioGroup(),
     group("Summary", [
       row("Endpoint", "OpenAI-compatible base URL. Leave empty to keep meetings fully offline (transcript only).",
         textField(c.meeting.summary_endpoint, (v) => save("meeting", "summary_endpoint", v), { wide: true, mono: true, placeholder: "http://127.0.0.1:11434/v1" })),
@@ -752,6 +753,23 @@ function meetings() {
       h("div", { style: { display: "flex", alignItems: "center", marginBottom: "8px" } }, h("h3", { class: "section-title", style: { margin: "0 0 0 2px" } }, "Notes"),
         h("span", { class: "spacer" }), button("Open folder", () => reveal("meetings"), { kind: "plain", small: true, icon: "folder" })),
       h("div", { class: "group" }, list.length ? list.map(meetingItem) : h("div", { class: "empty" }, "No meeting notes yet. Hover the pill and click the red record button."))));
+}
+
+function systemAudioGroup() {
+  const c = S.config;
+  const mac = isMac();
+  const devices = S.systemDevices || [];
+  const current = c.meeting.system_device || "";
+  const opts = [["", mac ? "This Mac's sound" : "Default output"]].concat(devices.map((d) => [d.name, d.name]));
+  if (current && !devices.some((d) => d.name === current)) opts.push([current, current + " (not found)"]);
+  const rows = [row("Transcribe system audio",
+    "Also records what this computer plays, so the other side of a call is transcribed and labelled Remote speaker. It stays on its own channel: what the microphone picks up from your speakers isn't transcribed twice.",
+    toggle(c.meeting.system_audio, (v) => saveQuiet("meeting", "system_audio", v)))];
+  if (c.meeting.system_audio) {
+    rows.push(row("Record from", mac ? "Needs Screen & System Audio Recording permission (see System). Dictatr's own sounds are left out." : null,
+      select(opts, current, (v) => saveQuiet("meeting", "system_device", v))));
+  }
+  return group("Audio", rows);
 }
 
 function meetingItem(m) {

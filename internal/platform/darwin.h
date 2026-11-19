@@ -42,6 +42,9 @@ void dictatr_sound_play(const char *name);
 int dictatr_mic_status(void);
 void dictatr_mic_request(void);
 int dictatr_ax_trusted(int prompt);
+// Screen & System Audio Recording, used for a meeting's system audio.
+int dictatr_screen_capture_allowed(void);
+void dictatr_screen_capture_request(void);
 void dictatr_open_url(const char *url);
 void dictatr_reveal(const char *path);
 void dictatr_open_path(const char *path);

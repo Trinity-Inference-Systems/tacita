@@ -15,6 +15,7 @@ type SpeechLine struct {
 	Start, End float64
 	Speaker    int // diarizer cluster; negative = unknown
 	Text       string
+	Remote     bool // heard in the system audio (the other side of a call)
 }
 
 func clock(seconds float64) string {
@@ -23,17 +24,30 @@ func clock(seconds float64) string {
 }
 
 // TranscriptText renders "[00:00:01–00:00:04] Speaker 1: text" lines.
-// Speakers are numbered in order of first appearance.
+// Speakers are numbered in order of first appearance; voices from the
+// system audio are numbered apart as "Remote speaker N".
 func TranscriptText(lines []SpeechLine) string {
-	labels := map[int]int{}
+	type key struct {
+		remote  bool
+		speaker int
+	}
+	labels := map[key]int{}
+	count := map[bool]int{}
 	out := make([]string, len(lines))
 	for i, l := range lines {
-		label := "Unknown speaker"
+		prefix, label := "Speaker", "Unknown speaker"
+		if l.Remote {
+			prefix, label = "Remote speaker", "Remote speaker"
+		}
 		if l.Speaker >= 0 {
-			if _, ok := labels[l.Speaker]; !ok {
-				labels[l.Speaker] = len(labels) + 1
+			k := key{l.Remote, l.Speaker}
+			n, ok := labels[k]
+			if !ok {
+				count[l.Remote]++
+				n = count[l.Remote]
+				labels[k] = n
 			}
-			label = fmt.Sprintf("Speaker %d", labels[l.Speaker])
+			label = fmt.Sprintf("%s %d", prefix, n)
 		}
 		out[i] = fmt.Sprintf("[%s–%s] %s: %s", clock(l.Start), clock(l.End), label, l.Text)
 	}

@@ -1,6 +1,7 @@
-// Package meeting captures microphone-only meetings to private WAV files,
-// produces speaker-labelled transcripts and optional OpenAI-compatible
-// summaries, and formats collaborative drafts.
+// Package meeting captures meetings (the microphone, and optionally the
+// computer's own audio) to private WAV files, produces speaker-labelled
+// transcripts and optional OpenAI-compatible summaries, and formats
+// collaborative drafts.
 package meeting
 
 import (
@@ -11,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"gitlab.com/integral-inference/dictatr/internal/audio"
@@ -40,7 +42,15 @@ func NewRecorder(dir string) (*Recorder, error) {
 	var suffix [4]byte
 	_, _ = rand.Read(suffix[:])
 	name := time.Now().UTC().Format("2006-01-02-150405") + "-" + hex.EncodeToString(suffix[:]) + ".wav"
-	path := filepath.Join(dir, name)
+	return createRecording(dir, filepath.Join(dir, name))
+}
+
+// NewSystemRecorder creates the system audio recording that goes with r.
+func NewSystemRecorder(r *Recorder) (*Recorder, error) {
+	return createRecording(r.Dir, strings.TrimSuffix(r.Path, filepath.Ext(r.Path))+".system.wav")
+}
+
+func createRecording(dir, path string) (*Recorder, error) {
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, err

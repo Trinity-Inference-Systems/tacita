@@ -161,6 +161,7 @@ func (a *App) routes(s *settingsServer) http.Handler {
 	api("PATCH /api/config", a.apiUpdateConfig)
 	api("POST /api/validate/phrases", a.apiValidatePhrases)
 	api("GET /api/devices", a.apiDevices)
+	api("GET /api/system-devices", a.apiSystemDevices)
 	api("GET /api/models", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, a.modelStatus()) })
 	api("POST /api/models/install", a.apiInstallModels)
 	api("POST /api/models/cancel", a.apiCancelModels)
@@ -343,6 +344,15 @@ func (a *App) apiValidatePhrases(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) apiDevices(w http.ResponseWriter, r *http.Request) {
 	devs, err := audio.InputDevices()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, 200, nonNil(devs))
+}
+
+func (a *App) apiSystemDevices(w http.ResponseWriter, r *http.Request) {
+	devs, err := audio.SystemDevices()
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err)
 		return

@@ -37,6 +37,9 @@ type Engines struct {
 	Streaming Streaming
 	Refiner   Refiner
 	Meeting   *meeting.Processor
+	// SystemVAD returns the voice detector for a meeting's system audio,
+	// loaded on first use and freed with the engines; nil when unavailable.
+	SystemVAD func() (VAD, error)
 	close     func()
 }
 
@@ -64,6 +67,9 @@ type Options struct {
 	// Persistent sources stay open while idle even without wake listening
 	// (files, tests); the microphone otherwise opens only when needed.
 	PersistentSource bool
+	// OpenSystem opens the computer's audio output for a meeting with
+	// meeting.system_audio on; nil where it cannot be recorded.
+	OpenSystem func(cfg *config.Config) (SystemSource, error)
 	// RecordPath records the next session's audio to a WAV (diagnostics).
 	RecordPath string
 	// OnStatus is called after state changes (may be nil).
@@ -111,6 +117,7 @@ type Daemon struct {
 	saveN         int
 	saveOver      bool // past maxSaveAudio; this dictation is not saved
 	recorder      *meeting.Recorder
+	system        *systemChannel     // a meeting's system audio, when recorded
 	stream        *transcript.Stream // the session's incremental transcript
 	wakeSession   bool               // started by the wake phrase
 	quiet         int                // blocks since the VAD last heard speech
@@ -126,7 +133,7 @@ type Daemon struct {
 	draftID        int64
 	draftWarned    bool
 	dictationCount int
-	processingPath string
+	processing     []string // recordings being processed; deleted on cancel
 	sessionMode    string
 	startedAt      time.Time
 	printReq       *PrintRequest // the caller waiting for this session's result
