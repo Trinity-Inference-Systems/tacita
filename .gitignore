@@ -13,3 +13,5 @@ __pycache__/
 # Research runs keep their JSONL ledgers; seeded third-party page text stays local.
 !/runs/**/*.jsonl
 /runs/*/_srcs/
+# Voice profiles (voice setup) are personal; never commit one.
+voice.json
