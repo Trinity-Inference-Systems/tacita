@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -193,8 +194,8 @@ func (d *Daemon) startTracker() {
 				d.profile.warned = true
 			}
 			p = nil
-		} else {
-			emb = d.voiceModel.get(path)
+		} else if emb = d.voiceModel.get(path); emb == nil {
+			d.log.Printf("    background: speaker model still loading; this dictation has no voice checks")
 		}
 	}
 	if p == nil {
@@ -203,21 +204,45 @@ func (d *Daemon) startTracker() {
 	d.tracker = voice.NewTracker(emb, p)
 }
 
-// dropBackground removes the words other people said and logs them.
+// dropBackground removes the words other people said and logs what was
+// measured: how many voice checks ran, how your words scored, the words
+// least like your voice and what was dropped.
 func (d *Daemon) dropBackground(toks []transcript.Token, s voice.Session) []transcript.Token {
 	kept, words := voice.Filter(toks, s, voice.DefaultOptions)
+	describe := func(w voice.Word) string {
+		note := "no voice check"
+		if w.Scored {
+			note = fmt.Sprintf("voice %.2f", w.Score)
+		}
+		return fmt.Sprintf("%q (%.0f dB, p=%.2f, %s)", w.Text, w.Level, math.Exp(w.LogProb), note)
+	}
 	var dropped []string
+	var scored []voice.Word
 	for _, w := range words {
 		if w.Drop {
-			voiceNote := "no voice check"
-			if w.Scored {
-				voiceNote = fmt.Sprintf("voice %.2f", w.Score)
-			}
-			dropped = append(dropped, fmt.Sprintf("%q (%.0f dB, p=%.2f, %s)", w.Text, w.Level, math.Exp(w.LogProb), voiceNote))
+			dropped = append(dropped, describe(w))
 		}
+		if w.Scored {
+			scored = append(scored, w)
+		}
+	}
+	if len(s.Windows) > 0 {
+		sort.Slice(scored, func(i, j int) bool { return scored[i].Score < scored[j].Score })
+		var lowest []string
+		for _, w := range scored[:min(4, len(scored))] {
+			lowest = append(lowest, describe(w))
+		}
+		median := float32(0)
+		if len(scored) > 0 {
+			median = scored[len(scored)/2].Score
+		}
+		d.log.Printf("    background: %d voice checks, median word %.2f; least like you: %s", len(s.Windows), median,
+			strings.Join(lowest, ", "))
 	}
 	if len(dropped) > 0 {
 		d.log.Printf("    background: dropped %s", strings.Join(dropped, ", "))
+	} else {
+		d.log.Printf("    background: nothing dropped")
 	}
 	if s.Failed > 0 {
 		d.log.Printf("    background: %d voice checks failed", s.Failed)
