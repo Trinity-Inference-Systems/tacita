@@ -35,10 +35,13 @@ func SetMainLoopRunning(bool) {}
 
 func pasteChord(focus string) string { return insert.LinuxChord(focus) }
 
-// Pause between clipboard write and chord, and after the chord before the
-// caller presses Return. The previous clipboard returns much later
-// (insert.RestoreDelay).
+// Pause after the paste chord before the caller presses Return. The previous
+// clipboard returns much later (insert.RestoreDelay).
 const pasteDelay = 60 * time.Millisecond
+
+// copyTimeout bounds wl-copy taking the selection. On GNOME it first waits
+// for focus on a popup surface, which a loaded desktop can delay.
+const copyTimeout = 2 * time.Second
 
 type linuxBackend struct{}
 
@@ -70,7 +73,18 @@ func run(timeout time.Duration, name string, args ...string) ([]byte, error) {
 	}
 }
 
+// snapshotClipboard lists the clipboard's types and reads its text at once:
+// each wl-paste costs tens of milliseconds, all of it before the paste.
 func snapshotClipboard() clipSnapshot {
+	type read struct {
+		data []byte
+		err  error
+	}
+	text := make(chan read, 1)
+	go func() {
+		data, err := run(time.Second, "wl-paste")
+		text <- read{data, err}
+	}()
 	types, err := run(time.Second, "wl-paste", "--list-types")
 	if err != nil {
 		return clipSnapshot{}
@@ -78,8 +92,8 @@ func snapshotClipboard() clipSnapshot {
 	listed := strings.Fields(string(types))
 	for _, t := range listed {
 		if strings.Contains(t, "text") {
-			if data, err := run(time.Second, "wl-paste"); err == nil {
-				return clipSnapshot{known: true, mime: "text/plain", data: data}
+			if r := <-text; r.err == nil {
+				return clipSnapshot{known: true, mime: "text/plain", data: r.data}
 			}
 			return clipSnapshot{}
 		}
@@ -95,15 +109,24 @@ func snapshotClipboard() clipSnapshot {
 	return clipSnapshot{known: true, empty: true}
 }
 
-// spawnCopy hands data to wl-copy, which stays alive as the selection owner.
-func spawnCopy(data []byte, mime string) error {
+// setClipboard hands data to wl-copy and returns once the compositor has
+// made it the selection: wl-copy's own process exits only after a round
+// trip confirming the selection, leaving a forked child to serve it.
+func setClipboard(data []byte, mime string) error {
 	cmd := exec.Command("wl-copy", "--type", mime)
 	cmd.Stdin = bytes.NewReader(data)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	go func() { _ = cmd.Wait() }()
-	return nil
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(copyTimeout):
+		_ = cmd.Process.Kill()
+		return errors.New("wl-copy timed out")
+	}
 }
 
 func serving(text string) bool {
@@ -117,7 +140,7 @@ func restore(s clipSnapshot) {
 	case s.empty:
 		_, _ = run(3*time.Second, "wl-copy", "--clear")
 	default:
-		_ = spawnCopy(s.data, s.mime)
+		_ = setClipboard(s.data, s.mime)
 	}
 }
 
@@ -125,12 +148,8 @@ func (linuxBackend) Save() (any, error) { return snapshotClipboard(), nil }
 
 // Paste's mark is the text it put on the clipboard.
 func (linuxBackend) Paste(text, chord, expected string, probe func() string) (any, error) {
-	if err := spawnCopy([]byte(text), "text/plain"); err != nil {
+	if err := setClipboard([]byte(text), "text/plain"); err != nil {
 		return nil, fmt.Errorf("clipboard unavailable: %w", err)
-	}
-	time.Sleep(pasteDelay)
-	if !serving(text) {
-		return nil, errors.New("clipboard serve failed")
 	}
 	if expected != "" && probe != nil && probe() != expected {
 		return text, insert.ErrFocusChanged
@@ -149,16 +168,7 @@ func (linuxBackend) Restore(saved, mark any) {
 	}
 }
 
-func (linuxBackend) Copy(text string) error {
-	if err := spawnCopy([]byte(text), "text/plain"); err != nil {
-		return err
-	}
-	time.Sleep(pasteDelay)
-	if !serving(text) {
-		return errors.New("clipboard serve failed")
-	}
-	return nil
-}
+func (linuxBackend) Copy(text string) error { return setClipboard([]byte(text), "text/plain") }
 
 func (linuxBackend) Key(chord string) error { return sendKey(chord) }
 
