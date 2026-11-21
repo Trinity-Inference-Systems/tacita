@@ -187,27 +187,53 @@ func StripEndPhrase(text, phrase string) string {
 }
 
 // StripSpokenEndPhrase is used when the keyword spotter heard the end phrase
-// at the end of the turn: the recognizer may spell it differently ("voice
-// and" for "voice send"), so the final words are removed when they are a
-// close match. Otherwise it behaves like StripEndPhrase.
+// at the end of the turn, so the transcript's last words are that phrase as
+// the recognizer rendered it. The spotter fires on the phrase's last sound and
+// that block never reaches the transcript, so the rendering may be misspelled
+// ("voice and"), cut short ("voice."), merged ("voicesend") or split ("boy
+// is send"). The tail of one word up to one word more than the phrase that
+// best matches the phrase (or, when shorter, its leading words) is removed.
+// Otherwise it behaves like StripEndPhrase.
 func StripSpokenEndPhrase(text, phrase string) string {
 	if exact := StripEndPhrase(text, phrase); exact != strings.TrimSpace(text) {
 		return exact
 	}
 	want := words(phrase)
 	spans := wordSpan.FindAllStringIndex(text, -1)
-	if len(want) == 0 || len(spans) < len(want) {
+	if len(want) == 0 || len(spans) == 0 {
 		return strings.TrimSpace(text)
 	}
-	tail := spans[len(spans)-len(want):]
-	got := make([]string, len(tail))
-	for i, sp := range tail {
-		got[i] = strings.ToLower(text[sp[0]:sp[1]])
+	full := strings.Join(want, " ")
+	// Ties keep the earlier window: the phrase's own word count first, then
+	// shorter renderings, then a split one.
+	windows := []int{len(want)}
+	for k := len(want) - 1; k >= 1; k-- {
+		windows = append(windows, k)
 	}
-	if similarity(strings.Join(got, " "), strings.Join(want, " ")) < 0.6 {
+	windows = append(windows, len(want)+1)
+	best, cut := 0.6, -1
+	for _, k := range windows {
+		if k > len(spans) {
+			continue
+		}
+		tail := spans[len(spans)-k:]
+		got := make([]string, k)
+		for i, sp := range tail {
+			got[i] = strings.ToLower(text[sp[0]:sp[1]])
+		}
+		g := strings.Join(got, " ")
+		score := similarity(g, full)
+		if k < len(want) {
+			score = max(score, similarity(g, strings.Join(want[:k], " ")))
+		}
+		if score > best || (score == best && cut < 0) {
+			best, cut = score, tail[0][0]
+		}
+	}
+	if cut < 0 {
 		return strings.TrimSpace(text)
 	}
-	return strings.TrimRight(text[:tail[0][0]], " ,.!?;:\t\n")
+	return strings.TrimRight(text[:cut], " ,.!?;:\t\n")
 }
 
 // similarity is 1 - normalized Levenshtein distance.

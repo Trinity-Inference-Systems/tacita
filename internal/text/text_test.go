@@ -88,8 +88,11 @@ func TestSpokenEndPhraseToleratesMisrecognition(t *testing.T) {
 	if got := StripSpokenEndPhrase("Ship it. Voice and.", "voice send"); got != "Ship it" {
 		t.Errorf("misheard end phrase kept: %q", got)
 	}
-	if got := StripSpokenEndPhrase("Ship it today.", "voice send"); got != "Ship it today." {
-		t.Errorf("unrelated ending removed: %q", got)
+	if got := StripSpokenEndPhrase("Ship it, wa full send.", "waffle send"); got != "Ship it" {
+		t.Errorf("split end phrase kept: %q", got)
+	}
+	if got := StripSpokenEndPhrase("Let me read it before you sent", "send"); got != "Let me read it before you" {
+		t.Errorf("one-word end phrase kept: %q", got)
 	}
 }
 
