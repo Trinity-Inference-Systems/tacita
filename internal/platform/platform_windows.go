@@ -511,36 +511,42 @@ func sendChord(chord string) error {
 
 // ---- paste backend ----------------------------------------------------------
 
-// restoreDelay gives the target app time to read the clipboard before the
-// previous contents return.
-const restoreDelay = 300 * time.Millisecond
+// submitDelay lets the target handle the paste chord before the caller
+// presses Return. The previous clipboard returns much later
+// (insert.RestoreDelay).
+const submitDelay = 300 * time.Millisecond
 
 type windowsBackend struct{}
 
 // NewBackend returns the Win32 clipboard and SendInput backend.
 func NewBackend() insert.Backend { return windowsBackend{} }
 
+func (windowsBackend) Save() (any, error) { return snapshotClipboard(), nil }
+
 // Paste puts text on the clipboard, re-checks the target window and sends
-// the paste chord, then restores the previous clipboard unless something
-// else changed it meanwhile. Windows cannot send keys into apps running as
-// administrator from a normal process; those pastes have no effect.
-func (windowsBackend) Paste(text, chord, expected string, probe func() string) error {
-	snap := snapshotClipboard()
+// the paste chord. Its mark is the clipboard sequence number of the write.
+// Windows cannot send keys into apps running as administrator from a normal
+// process; those pastes have no effect.
+func (windowsBackend) Paste(text, chord, expected string, probe func() string) (any, error) {
 	seq, err := writeClipboard(text, true)
 	if err != nil {
-		return fmt.Errorf("clipboard unavailable: %w", err)
+		return nil, fmt.Errorf("clipboard unavailable: %w", err)
 	}
 	if expected != "" && probe != nil && probe() != expected {
-		return insert.ErrFocusChanged
+		return seq, insert.ErrFocusChanged
 	}
 	if err := sendChord(chord); err != nil {
-		return err
+		return seq, err
 	}
-	time.Sleep(restoreDelay)
-	if clipboardSequence() == seq {
-		restoreClipboard(snap)
+	time.Sleep(submitDelay)
+	return seq, nil
+}
+
+func (windowsBackend) Restore(saved, mark any) {
+	// Never overwrite a clipboard something else changed after the paste.
+	if seq, ok := mark.(uint32); ok && clipboardSequence() == seq {
+		restoreClipboard(saved.(clipSnapshot))
 	}
-	return nil
 }
 
 func (windowsBackend) Copy(text string) error {

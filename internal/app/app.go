@@ -60,6 +60,10 @@ type App struct {
 	cancel    context.CancelFunc
 	done      chan struct{}
 	quitOnce  sync.Once
+	clip      insert.Clipboard // every paste's pending clipboard restore
+
+	configMu   sync.Mutex
+	configSeen fileStamp // config.toml as last loaded or written by Tacita
 
 	settingsMu sync.Mutex
 	settings   *settingsServer
@@ -128,7 +132,7 @@ type inserter struct {
 }
 
 func (i inserter) executor() *insert.Executor {
-	return &insert.Executor{Backend: platform.NewBackend(), DryRun: i.app.opts.DryRun,
+	return &insert.Executor{Backend: platform.NewBackend(), Clipboard: &i.app.clip, DryRun: i.app.opts.DryRun,
 		AutoSubmit: i.app.cfg().Exec.AutoSubmit}
 }
 
@@ -210,6 +214,7 @@ func Run(opts Options) error {
 		a.log.Print(err)
 	}
 	a.ctx, a.cancel = context.WithCancel(context.Background())
+	go a.watchConfig()
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() {
@@ -251,6 +256,7 @@ func (a *App) runDaemon() {
 		a.log.Printf("daemon stopped: %v", err)
 	}
 	a.daemon.Close()
+	a.clip.Flush() // the last paste's clipboard restore may still be pending
 	a.stopSettings()
 }
 
@@ -476,6 +482,7 @@ func (a *App) needsSetup() bool {
 
 // reloadConfig re-reads config.toml and applies it everywhere.
 func (a *App) reloadConfig() error {
+	a.noteConfig()
 	cfg, err := config.Load("")
 	if err != nil {
 		a.configErr.Store(&err)
@@ -511,9 +518,58 @@ func (a *App) updateConfig(u config.Updates) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	a.noteConfig()
 	a.configErr.Store(nil)
 	a.applyConfig(cfg)
 	return cfg, nil
+}
+
+// fileStamp identifies one version of a file (zero when it is missing).
+type fileStamp struct {
+	mod  int64
+	size int64
+}
+
+func configStamp() fileStamp {
+	info, err := os.Stat(paths.ConfigFile())
+	if err != nil {
+		return fileStamp{}
+	}
+	return fileStamp{info.ModTime().UnixNano(), info.Size()}
+}
+
+// noteConfig records config.toml as applied, so watchConfig skips it.
+func (a *App) noteConfig() {
+	a.configMu.Lock()
+	a.configSeen = configStamp()
+	a.configMu.Unlock()
+}
+
+// watchConfig applies hand edits of config.toml (the README invites them)
+// like changes made in Settings: until then the old wake and end phrases
+// would stay in force, and a new end phrase would be pasted as text.
+func (a *App) watchConfig() {
+	a.noteConfig()
+	tick := time.NewTicker(2 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-a.ctx.Done():
+			return
+		case <-tick.C:
+		}
+		a.configMu.Lock()
+		changed := configStamp() != a.configSeen
+		a.configMu.Unlock()
+		if !changed {
+			continue
+		}
+		if err := a.reloadConfig(); err != nil {
+			a.log.Printf("config.toml not applied: %v", err)
+		} else {
+			a.log.Printf("config.toml changed; applied")
+		}
+	}
 }
 
 // configError reports the last config.toml parse error, if any.

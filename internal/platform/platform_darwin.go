@@ -56,10 +56,20 @@ type macBackend struct{}
 // NewBackend returns the macOS pasteboard/keyboard backend.
 func NewBackend() insert.Backend { return macBackend{} }
 
+// Save snapshots the clipboard into the native slot Restore reads; the
+// insert.Clipboard holds at most one snapshot at a time.
+func (macBackend) Save() (any, error) {
+	if C.tacita_save() != 0 {
+		return nil, errors.New("cannot snapshot the current clipboard; paste cancelled")
+	}
+	return struct{}{}, nil
+}
+
 // Paste puts text on the clipboard and sends ⌘V. With an expected focus it
 // first re-checks that the same window still has focus; without one (an app
 // that exposes no focused window) it pastes at the current keyboard focus.
-func (macBackend) Paste(text, _ string, expected string, _ func() string) error {
+// Its mark is the pasteboard change count of the write.
+func (macBackend) Paste(text, _ string, expected string, _ func() string) (any, error) {
 	ct := C.CString(text)
 	defer C.free(unsafe.Pointer(ct))
 	var ce *C.char
@@ -67,19 +77,24 @@ func (macBackend) Paste(text, _ string, expected string, _ func() string) error 
 		ce = C.CString(expected)
 		defer C.free(unsafe.Pointer(ce))
 	}
-	switch C.tacita_paste(ct, ce) {
+	var mark C.long
+	switch C.tacita_paste(ct, ce, &mark) {
 	case 0:
-		return nil
+		return int64(mark), nil
 	case 1:
-		return insert.ErrFocusChanged
+		return int64(mark), insert.ErrFocusChanged
 	case 2:
-		return errors.New("macOS clipboard rejected transcript")
+		return nil, errors.New("macOS clipboard rejected transcript")
 	case 3:
-		return errors.New("macOS Accessibility permission required")
-	case 4:
-		return errors.New("cannot snapshot the current clipboard; paste cancelled")
+		return nil, errors.New("macOS Accessibility permission required")
 	}
-	return errors.New("paste failed")
+	return nil, errors.New("paste failed")
+}
+
+func (macBackend) Restore(_, mark any) {
+	if m, ok := mark.(int64); ok {
+		C.tacita_restore(C.long(m))
+	}
 }
 
 func (macBackend) Copy(text string) error {

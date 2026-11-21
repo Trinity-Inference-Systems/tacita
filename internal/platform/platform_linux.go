@@ -35,8 +35,9 @@ func SetMainLoopRunning(bool) {}
 
 func pasteChord(focus string) string { return insert.LinuxChord(focus) }
 
-// Pause between clipboard write and chord, and before restoring: a short
-// after-delay lets the target read stale content (Handy #502).
+// Pause between clipboard write and chord, and after the chord before the
+// caller presses Return. The previous clipboard returns much later
+// (insert.RestoreDelay).
 const pasteDelay = 60 * time.Millisecond
 
 type linuxBackend struct{}
@@ -120,27 +121,32 @@ func restore(s clipSnapshot) {
 	}
 }
 
-func (linuxBackend) Paste(text, chord, expected string, probe func() string) error {
-	snap := snapshotClipboard()
+func (linuxBackend) Save() (any, error) { return snapshotClipboard(), nil }
+
+// Paste's mark is the text it put on the clipboard.
+func (linuxBackend) Paste(text, chord, expected string, probe func() string) (any, error) {
 	if err := spawnCopy([]byte(text), "text/plain"); err != nil {
-		return fmt.Errorf("clipboard unavailable: %w", err)
+		return nil, fmt.Errorf("clipboard unavailable: %w", err)
 	}
 	time.Sleep(pasteDelay)
 	if !serving(text) {
-		return errors.New("clipboard serve failed")
+		return nil, errors.New("clipboard serve failed")
 	}
 	if expected != "" && probe != nil && probe() != expected {
-		return insert.ErrFocusChanged
+		return text, insert.ErrFocusChanged
 	}
 	if err := sendKey(chord); err != nil {
-		return fmt.Errorf("could not press %s (%w)", chord, err)
+		return text, fmt.Errorf("could not press %s (%w)", chord, err)
 	}
 	time.Sleep(pasteDelay)
-	// After success, never overwrite a concurrent clipboard change.
-	if serving(text) {
-		restore(snap)
+	return text, nil
+}
+
+func (linuxBackend) Restore(saved, mark any) {
+	// Never overwrite a clipboard the user changed after the paste.
+	if text, ok := mark.(string); ok && serving(text) {
+		restore(saved.(clipSnapshot))
 	}
-	return nil
 }
 
 func (linuxBackend) Copy(text string) error {

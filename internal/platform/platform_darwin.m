@@ -158,13 +158,10 @@ int tacita_copy(const char *text) {
   return rc;
 }
 
-int tacita_paste(const char *text, const char *expected) {
-  if (!AXIsProcessTrusted()) {
-    return 3;
-  }
-  NSString *str = [NSString stringWithUTF8String:text];
-  __block NSArray<NSDictionary<NSPasteboardType, NSData *> *> *saved = nil;
-  __block NSInteger ours = 0;
+// The snapshot tacita_restore puts back; ARC releases the one it replaces.
+static NSArray<NSDictionary<NSPasteboardType, NSData *> *> *savedItems = nil;
+
+int tacita_save(void) {
   __block int rc = 0;
   onMain(^{
     NSPasteboard *board = [NSPasteboard generalPasteboard];
@@ -181,7 +178,20 @@ int tacita_paste(const char *text, const char *expected) {
       }
       [items addObject:types];
     }
-    saved = items;
+    savedItems = items;
+  });
+  return rc;
+}
+
+int tacita_paste(const char *text, const char *expected, long *mark) {
+  if (!AXIsProcessTrusted()) {
+    return 3;
+  }
+  NSString *str = [NSString stringWithUTF8String:text];
+  __block NSInteger ours = 0;
+  __block int rc = 0;
+  onMain(^{
+    NSPasteboard *board = [NSPasteboard generalPasteboard];
     [board clearContents];
     if (![board setString:str forType:NSPasteboardTypeString]) {
       rc = 2;
@@ -192,6 +202,7 @@ int tacita_paste(const char *text, const char *expected) {
   if (rc != 0) {
     return rc;
   }
+  *mark = (long)ours;
   // Re-probe immediately before the chord: the target must not have moved
   // while the transcript and clipboard were prepared.
   if (!sameFocus(expected)) {
@@ -202,16 +213,21 @@ int tacita_paste(const char *text, const char *expected) {
     return 1;
   }
   tacita_key(2);
+  // Lets the target handle ⌘V before the caller presses Return.
   usleep(120000);
+  return 0;
+}
+
+void tacita_restore(long mark) {
   onMain(^{
     NSPasteboard *board = [NSPasteboard generalPasteboard];
     // Never overwrite something the user copied meanwhile.
-    if (board.changeCount != ours) {
+    if (board.changeCount != (NSInteger)mark || savedItems == nil) {
       return;
     }
     [board clearContents];
     NSMutableArray *items = [NSMutableArray array];
-    for (NSDictionary<NSPasteboardType, NSData *> *types in saved) {
+    for (NSDictionary<NSPasteboardType, NSData *> *types in savedItems) {
       NSPasteboardItem *item = [[NSPasteboardItem alloc] init];
       for (NSPasteboardType type in types) {
         [item setData:types[type] forType:type];
@@ -221,8 +237,8 @@ int tacita_paste(const char *text, const char *expected) {
     if (items.count > 0) {
       [board writeObjects:items];
     }
+    savedItems = nil;
   });
-  return 0;
 }
 
 // ---- hotkeys -------------------------------------------------------------

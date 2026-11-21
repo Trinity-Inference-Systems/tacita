@@ -339,7 +339,7 @@ Settings opens in its own window on macOS and in your browser on Windows and Lin
 | History | Recent dictations and text that didn't paste |
 | System | Start at login, files and data |
 
-Settings are saved to `~/.config/tacita/config.toml` (`%APPDATA%\tacita\config.toml` on Windows). Comments and unknown keys are preserved, so you can also edit the file by hand. Custom words, your Words list and snippets are stored next to it in `vocabulary.json`, `words.json` and `snippets.json`.
+Settings are saved to `~/.config/tacita/config.toml` (`%APPDATA%\tacita\config.toml` on Windows). Comments and unknown keys are preserved, so you can also edit the file by hand; Tacita applies a saved edit within a few seconds, once any dictation in progress finishes. Custom words, your Words list and snippets are stored next to it in `vocabulary.json`, `words.json` and `snippets.json`.
 
 A few settings exist only in the file:
 
