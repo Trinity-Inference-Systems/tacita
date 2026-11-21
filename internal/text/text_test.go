@@ -85,8 +85,20 @@ func TestControlPhrasesAreStrippedOnlyAtTheirEdges(t *testing.T) {
 }
 
 func TestSpokenEndPhraseToleratesMisrecognition(t *testing.T) {
-	if got := StripSpokenEndPhrase("Ship it. Voice and.", "voice send"); got != "Ship it" {
-		t.Errorf("misheard end phrase kept: %q", got)
+	for in, want := range map[string]string{
+		"Ship it. Voice and.":          "Ship it",             // misheard
+		"Ship it. Voice.":              "Ship it",             // last word cut off
+		"Ship it voicesend":            "Ship it",             // merged
+		"Ship it. Voy see send.":       "Ship it",             // split
+		"Ship it voice sen":            "Ship it",             // a wider window must not take "it"
+		"Tell the voice team. Voice.":  "Tell the voice team", // only the phrase's rendering goes
+		"Order a waffle. Voice. Send.": "Order a waffle",      // punctuated apart
+		"Voice send.":                  "",                    // nothing but the phrase
+		"Ship it today.":               "Ship it today.",      // unrelated ending kept
+	} {
+		if got := StripSpokenEndPhrase(in, "voice send"); got != want {
+			t.Errorf("StripSpokenEndPhrase(%q) = %q, want %q", in, got, want)
+		}
 	}
 	if got := StripSpokenEndPhrase("Ship it, wa full send.", "waffle send"); got != "Ship it" {
 		t.Errorf("split end phrase kept: %q", got)
