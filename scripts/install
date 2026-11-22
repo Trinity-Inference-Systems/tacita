@@ -48,6 +48,34 @@ running() {
     fi
 }
 
+# retire_dictatr stops a source-installed Dictatr (Tacita's former name) and
+# removes its launcher, as the packages do by replacing it: the two would
+# fight over the shortcuts, microphone and clipboard. Its binary stays; Tacita
+# has moved its data on first start.
+retire_dictatr() {
+    local launcher="${HOME}/.local/share/applications/dictatr.desktop" found=0
+    if systemctl --user cat dictatr.service >/dev/null 2>&1; then
+        found=1
+        systemctl --user disable --now dictatr.service >/dev/null 2>&1 || true
+    fi
+    if [[ -x "$BIN_DIR/dictatr" ]]; then
+        found=1
+        "$BIN_DIR/dictatr" stop >/dev/null 2>&1 || true
+    fi
+    if command -v gnome-extensions >/dev/null &&
+        gnome-extensions info gnome_focus@dictatr >/dev/null 2>&1; then
+        found=1
+        gnome-extensions disable gnome_focus@dictatr >/dev/null 2>&1 || true
+    fi
+    if [[ -e $launcher ]]; then
+        found=1
+        rm -f "$launcher"
+    fi
+    if [[ $found == 1 ]]; then
+        printf 'Stopped Dictatr (the former name), disabled its unit and GNOME extension and removed its launcher.\n'
+    fi
+}
+
 install_macos() {
     if [[ $desktop == 1 || $vulkan == 1 ]]; then
         printf '%s\n' '--desktop and --vulkan are for Linux; the macOS app is the launcher' >&2
@@ -111,6 +139,7 @@ build_transcribe() {
 
 install_linux() {
     running
+    retire_dictatr
     local lib="${HOME}/.local/lib/tacita" staging tags=()
     staging="$(mktemp -d "${TMPDIR:-/tmp}/tacita-build.XXXXXX")"
     trap "rm -rf '$staging'" EXIT
@@ -181,7 +210,9 @@ install_desktop() {
     fi
     install -m 644 "packaging/linux/gnome_focus@tacita/metadata.json" "$ext/metadata.json"
     install -m 644 "packaging/linux/gnome_focus@tacita/extension.js" "$ext/extension.js"
-    printf 'GNOME focus extension installed but NOT enabled: gnome-extensions enable gnome_focus@tacita\n'
+    if ! gnome-extensions info gnome_focus@tacita 2>/dev/null | grep -q 'Enabled: Yes'; then
+        printf 'GNOME focus extension installed but NOT enabled: gnome-extensions enable gnome_focus@tacita\n'
+    fi
     if [[ ! -e "$units/ydotoold.service" && ! -L "$units/ydotoold.service" ]]; then
         install -m 644 packaging/linux/ydotoold.service "$units/ydotoold.service"
         printf 'Unit installed but NOT enabled: %s\n' "$units/ydotoold.service"

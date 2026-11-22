@@ -473,7 +473,7 @@ systemctl --user disable --now dictatr
 gnome-extensions disable gnome_focus@dictatr
 ```
 
-The Tacita `.deb`, `.rpm` and `tacita-bin` packages replace the `dictatr` packages. For a source install, delete the old files listed under [Uninstall](#uninstall) with `dictatr` in place of `tacita`, then run `scripts/install` (add `--desktop`) from the Tacita checkout.
+The Tacita `.deb`, `.rpm` and `tacita-bin` packages replace the `dictatr` packages. For a source install, `scripts/install` from the Tacita checkout runs these three steps for you and removes Dictatr's launcher; delete the rest of the old files listed under [Uninstall](#uninstall), with `dictatr` in place of `tacita`, when you like.
 
 ## Uninstall
 
