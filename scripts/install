@@ -173,6 +173,12 @@ install_desktop() {
         esac
     done < packaging/linux/tacita.desktop > "$apps/tacita.desktop"
     install -m 644 packaging/linux/tacita.png "$icons/tacita.png"
+    # An icon-theme.cache that another installer left makes GTK look up icons
+    # in it alone, so an icon added after it shows blank until it is rebuilt.
+    local hicolor="${HOME}/.local/share/icons/hicolor"
+    if [[ -e "$hicolor/icon-theme.cache" ]] && command -v gtk-update-icon-cache >/dev/null; then
+        gtk-update-icon-cache -q -f -t "$hicolor" || true
+    fi
     install -m 644 "packaging/linux/gnome_focus@tacita/metadata.json" "$ext/metadata.json"
     install -m 644 "packaging/linux/gnome_focus@tacita/extension.js" "$ext/extension.js"
     printf 'GNOME focus extension installed but NOT enabled: gnome-extensions enable gnome_focus@tacita\n'
