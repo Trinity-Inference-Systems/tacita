@@ -56,19 +56,14 @@ type macBackend struct{}
 // NewBackend returns the macOS pasteboard/keyboard backend.
 func NewBackend() insert.Backend { return macBackend{} }
 
-// Save snapshots the clipboard into the native slot Restore reads; the
-// insert.Clipboard holds at most one snapshot at a time.
-func (macBackend) Save() (any, error) {
-	if C.tacita_save() != 0 {
-		return nil, errors.New("cannot snapshot the current clipboard; paste cancelled")
-	}
-	return struct{}{}, nil
-}
+// Save has nothing to do: tacita_paste snapshots the clipboard and restores
+// it itself.
+func (macBackend) Save() (any, error) { return nil, nil }
 
 // Paste puts text on the clipboard and sends ⌘V. With an expected focus it
 // first re-checks that the same window still has focus; without one (an app
 // that exposes no focused window) it pastes at the current keyboard focus.
-// Its mark is the pasteboard change count of the write.
+// It returns no mark: the native paste has already restored the clipboard.
 func (macBackend) Paste(text, _ string, expected string, _ func() string) (any, error) {
 	ct := C.CString(text)
 	defer C.free(unsafe.Pointer(ct))
@@ -77,25 +72,23 @@ func (macBackend) Paste(text, _ string, expected string, _ func() string) (any, 
 		ce = C.CString(expected)
 		defer C.free(unsafe.Pointer(ce))
 	}
-	var mark C.long
-	switch C.tacita_paste(ct, ce, &mark) {
+	switch C.tacita_paste(ct, ce) {
 	case 0:
-		return int64(mark), nil
+		return nil, nil
 	case 1:
-		return int64(mark), insert.ErrFocusChanged
+		return nil, insert.ErrFocusChanged
 	case 2:
 		return nil, errors.New("macOS clipboard rejected transcript")
 	case 3:
 		return nil, errors.New("macOS Accessibility permission required")
+	case 4:
+		return nil, errors.New("cannot snapshot the current clipboard; paste cancelled")
 	}
 	return nil, errors.New("paste failed")
 }
 
-func (macBackend) Restore(_, mark any) {
-	if m, ok := mark.(int64); ok {
-		C.tacita_restore(C.long(m))
-	}
-}
+// Restore has nothing to do (see Save).
+func (macBackend) Restore(_, _ any) {}
 
 func (macBackend) Copy(text string) error {
 	ct := C.CString(text)

@@ -8,16 +8,10 @@
 // *reason: 0 ok, 1 not trusted for Accessibility, 2 no focused app/window.
 char *tacita_focus_identity(int *reason);
 
-// Clipboard snapshot for tacita_restore, kept in one slot that the next
-// tacita_save replaces. Returns 0 ok, 4 cannot snapshot clipboard.
-int tacita_save(void);
-// Clipboard paste with focus re-verification. expected may be NULL. On 0
-// and 1, *mark is the pasteboard change count of the write. Returns 0 ok,
-// 1 focus changed (text left on clipboard), 2 clipboard rejected, 3 not
-// trusted.
-int tacita_paste(const char *text, const char *expected, long *mark);
-// Puts the saved snapshot back unless the pasteboard changed since mark.
-void tacita_restore(long mark);
+// Clipboard paste with focus re-verification. expected may be NULL.
+// Returns 0 ok, 1 focus changed (text left on clipboard), 2 clipboard
+// rejected, 3 not trusted, 4 cannot snapshot clipboard.
+int tacita_paste(const char *text, const char *expected);
 int tacita_copy(const char *text);
 // chord: 0 enter, 1 ctrl+enter, 2 cmd+v. Returns 0 ok, 3 not trusted.
 int tacita_key(int chord);
