@@ -146,19 +146,41 @@ func restore(s clipSnapshot) {
 
 func (linuxBackend) Save() (any, error) { return snapshotClipboard(), nil }
 
+// focusReturnWait bounds waiting for focus to come back after wl-copy. Where
+// the compositor lacks a data-control protocol (GNOME), wl-copy takes the
+// selection from a surface of its own that briefly holds keyboard focus.
+const focusReturnWait = 400 * time.Millisecond
+
 // Paste's mark is the text it put on the clipboard.
 func (linuxBackend) Paste(text, chord, expected string, probe func() string) (any, error) {
 	if err := setClipboard([]byte(text), "text/plain"); err != nil {
 		return nil, fmt.Errorf("clipboard unavailable: %w", err)
 	}
-	if expected != "" && probe != nil && probe() != expected {
-		return text, insert.ErrFocusChanged
+	if expected != "" && probe != nil {
+		if !focusReturns(probe, expected) {
+			return text, insert.ErrFocusChanged
+		}
+	} else {
+		// Nothing reports when wl-copy's surface lets go of focus.
+		time.Sleep(pasteDelay)
 	}
 	if err := sendKey(chord); err != nil {
 		return text, fmt.Errorf("could not press %s (%w)", chord, err)
 	}
 	time.Sleep(pasteDelay)
 	return text, nil
+}
+
+// focusReturns polls until focus is back on expected, or focusReturnWait.
+func focusReturns(probe func() string, expected string) bool {
+	deadline := time.Now().Add(focusReturnWait)
+	for probe() != expected {
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	return true
 }
 
 func (linuxBackend) Restore(saved, mark any) {
