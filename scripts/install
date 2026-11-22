@@ -53,25 +53,26 @@ running() {
 # fight over the shortcuts, microphone and clipboard. Its binary stays; Tacita
 # has moved its data on first start.
 retire_dictatr() {
-    local launcher="${HOME}/.local/share/applications/dictatr.desktop" found=0
-    if systemctl --user cat dictatr.service >/dev/null 2>&1; then
-        found=1
+    local launcher="${HOME}/.local/share/applications/dictatr.desktop" changed=0
+    if systemctl --user is-enabled --quiet dictatr.service 2>/dev/null ||
+        systemctl --user is-active --quiet dictatr.service 2>/dev/null; then
+        changed=1
         systemctl --user disable --now dictatr.service >/dev/null 2>&1 || true
     fi
-    if [[ -x "$BIN_DIR/dictatr" ]]; then
-        found=1
+    if [[ -x "$BIN_DIR/dictatr" ]] && "$BIN_DIR/dictatr" status >/dev/null 2>&1; then
+        changed=1
         "$BIN_DIR/dictatr" stop >/dev/null 2>&1 || true
     fi
     if command -v gnome-extensions >/dev/null &&
-        gnome-extensions info gnome_focus@dictatr >/dev/null 2>&1; then
-        found=1
+        gnome-extensions info gnome_focus@dictatr 2>/dev/null | grep -q 'Enabled: Yes'; then
+        changed=1
         gnome-extensions disable gnome_focus@dictatr >/dev/null 2>&1 || true
     fi
     if [[ -e $launcher ]]; then
-        found=1
+        changed=1
         rm -f "$launcher"
     fi
-    if [[ $found == 1 ]]; then
+    if [[ $changed == 1 ]]; then
         printf 'Stopped Dictatr (the former name), disabled its unit and GNOME extension and removed its launcher.\n'
     fi
 }
