@@ -150,8 +150,10 @@ def main():
     y = top + 92
     out.append(f'<line x1="{X0}" y1="{y + 0.5}" x2="{X1}" y2="{y + 0.5}" stroke="{MUTED}"/>')
 
-    # footer
-    y += 52
+    # sign-off, then footer
+    y += 96
+    out.append(text(X0, y, "The mogging will continue until morale improves.", "lede"))
+    y += 56
     out.append(f'<line x1="{X0}" y1="{y + 0.5}" x2="{X1}" y2="{y + 0.5}" stroke="{RULE}"/>')
     y += 42
     out.append(mark(X0, y - 17, 20, MUTED))
