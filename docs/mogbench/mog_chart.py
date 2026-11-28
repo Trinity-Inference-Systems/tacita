@@ -75,18 +75,20 @@ def main():
                         INK if strong else MUTED))
         x -= len(label) * 13 * (MONO_ADVANCE + 0.14)
 
-    # hero
-    out.append(mark(1330, 112, 360, GHOST))
+    # hero: title left, the record right
     out.append(text(X0, 182, "TACITA \u00b7 DICTATION BENCHMARK", "mono label", fill=MUTED))
     out.append(text(X0 - 5, 330, "MOGBENCH", "hero"))
-    out.append(text(X0, 392, "Tacita: dictation that never leaves your machine.", "lede"))
+    out.append(text(X1, 182, "RECORD", "mono label", "end", MUTED))
+    out.append(text(X1, 330, "15\u20130", "score", "end"))
+    out.append(text(X1, 370, "15 MATCHUPS \u00b7 15 MOGS", "mono label", "end", MUTED))
+    out.append(text(X0, 392, "Tacita mogs Hex and the whole cloud.", "lede"))
     out.append(text(X0, 428, "100% local. No cloud, no account, no GPU. Runs on anything, even a potato.",
                     "lede-2", fill=MUTED))
 
     tiles = [
         (f"{HEX[0][3]:.1f}\u00d7", "FASTER THAN HEX", f"Your words in {HEX[0][1]}. Hex takes {HEX[0][2]}"),
         ("9", "WORDS HEX DROPPED", "lost from 8 dictations"),
-        ("0 / 8", "REDONE AFTER STOP", "Hex threw out its text on 5 of 8"),
+        ("5 / 8", "TIMES HEX GAVE UP", "Threw out its own text and started over"),
         (f"{1.28 / 0.10:.1f}\u00d7", "FASTER THAN WISPR FLOW", "Your words in 0.10 s. Wispr takes 1.28 s"),
     ]
     gap = 32
@@ -106,14 +108,15 @@ def main():
     rh = 58
 
     def table(y, title, them_label, rows):
-        out.append(text(X0, y, title, "mono label", fill=MUTED))
+        out.append(text(X0, y, title, "mono label"))
+        out.append(text(X1, y, "MOGGED", "mono label strong", "end"))
         top = y + 22
         out.append(f'<line x1="{X0}" y1="{top + 0.5}" x2="{X1}" y2="{top + 0.5}" stroke="{INK}"/>')
         hy = top + 31
         out.append(text(X0, hy, "TEST", "mono th", fill=MUTED))
         out.append(text(c_us, hy, "TACITA", "mono th", "end", MUTED))
         out.append(text(c_them, hy, them_label, "mono th", "end", MUTED))
-        out.append(text(c_mog, hy, "MOG", "mono th", "end", MUTED))
+        out.append(text(c_mog, hy, "MOGGED", "mono th", "end", MUTED))
         y = top + 46
         out.append(f'<line x1="{X0}" y1="{y + 0.5}" x2="{X1}" y2="{y + 0.5}" stroke="{RULE}"/>')
         for i, (name, us, them, ratio) in enumerate(rows):
@@ -129,19 +132,20 @@ def main():
             out.append(f'<rect x="{b0}" y="{ry + 19}" width="{bx(ratio) - b0:.1f}" height="20" fill="{INK}"/>')
         return y + len(rows) * rh
 
-    y = table(ty + 268, "VS HEX 3.5.2 \u00b7 SAME AUDIO, HEAD TO HEAD", "HEX", HEX)
+    y = table(ty + 268, "HEX 3.5.2 \u00b7 MOGGED ON THE SAME AUDIO", "HEX", HEX)
     rows = [(name, "0.10 s", f"{s:.2f} s" if name != "Aqua Voice" else "~1 s", s / 0.10)
             for name, s in WAIT]
-    y = table(y + 84, "VS THE CLOUD \u00b7 TIME UNTIL YOUR WORDS APPEAR", "THEM", rows)
-    y = table(y + 84, "VS THE CLOUD \u00b7 ACCURACY", "THEM", ACCURACY)
+    y = table(y + 84, "THE CLOUD \u00b7 TIME UNTIL YOUR WORDS APPEAR", "THEM", rows)
+    y = table(y + 84, "THE CLOUD \u00b7 ACCURACY", "THEM", ACCURACY)
 
     # local row: the one thing no cloud app can match
     y += 84
-    out.append(text(X0, y, "VS THE CLOUD \u00b7 PRIVACY", "mono label", fill=MUTED))
+    out.append(text(X0, y, "THE CLOUD \u00b7 PRIVACY", "mono label"))
+    out.append(text(X1, y, "MOGGED", "mono label strong", "end"))
     top = y + 22
     out.append(f'<line x1="{X0}" y1="{top + 0.5}" x2="{X1}" y2="{top + 0.5}" stroke="{INK}"/>')
-    out.append(text(X0, top + 62, "Your voice leaves your machine", "td strong"))
-    out.append(text(c_us, top + 62, "Never", "td num", "end"))
+    out.append(text(X0, top + 62, "Your voice sent to the cloud", "td strong"))
+    out.append(text(c_us, top + 62, "0 bytes", "td num", "end"))
     out.append(text(X1, top + 62, "Wispr Flow, Aqua Voice, Willow Voice: every word", "td", "end", MUTED))
     y = top + 92
     out.append(f'<line x1="{X0}" y1="{y + 0.5}" x2="{X1}" y2="{y + 0.5}" stroke="{MUTED}"/>')
@@ -168,6 +172,7 @@ def main():
         ".th{font-size:13px;letter-spacing:.1em}",
         ".small{font-size:12px;letter-spacing:.12em}",
         ".hero{font-size:150px;font-weight:700;letter-spacing:-.055em}",
+        ".score{font-size:150px;font-weight:700;letter-spacing:-.04em}",
         ".lede{font-size:30px;font-weight:500;letter-spacing:-.015em}",
         ".lede-2{font-size:24px;font-weight:400;letter-spacing:-.01em}",
         ".tile{font-size:104px;font-weight:600;letter-spacing:-.05em}",
