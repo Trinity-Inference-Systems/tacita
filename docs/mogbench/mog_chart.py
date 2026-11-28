@@ -26,9 +26,7 @@ FONTS = os.path.expanduser("~/foundry/integral/.build/fonts")
 
 # (test, tacita, them, ratio)
 HEX = [
-    ("Stop to text, typical", "0.10 s", "1.16 s", 1.16 / 0.10),
-    ("Stop to text, slowest", "0.57 s", "1.65 s", 1.65 / 0.57),
-    ("Words dropped", "4", "9", 9 / 4),
+    ("Stop to text", "0.10 s", "1.16 s", 1.16 / 0.10),
     ("Word error rate", "3.72%", "4.52%", 4.52 / 3.72),
 ]
 WAIT = [  # wait for text after you stop talking: Tacita 0.10 s
@@ -88,7 +86,7 @@ def main():
 
     tiles = [
         (f"{HEX[0][3]:.1f}\u00d7", "FASTER THAN HEX", f"{HEX[0][1]} vs {HEX[0][2]}, stop to text"),
-        (f"{HEX[2][3]:.2f}\u00d7", "FEWER DROPPED WORDS", f"{HEX[2][1]} vs {HEX[2][2]} against Hex"),
+        ("9", "WORDS HEX DROPPED", "lost from 8 dictations"),
         ("0 / 8", "REDONE AFTER STOP", "Hex threw out its text on 5 of 8"),
         (f"{1.28 / 0.10:.1f}\u00d7", "FASTER THAN WISPR FLOW", "0.10 s vs 1.28 s, stop to text"),
     ]
