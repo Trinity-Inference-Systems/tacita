@@ -19,8 +19,8 @@
 <text x="120.0" y="428.0" class="lede-2" text-anchor="start" fill="#8C8C92">100% local. No cloud, no account, no GPU. Runs on anything, even a potato.</text>
 <rect x="120.0" y="492" width="316.0" height="2" fill="#F2F2F2"/>
 <text x="116.0" y="600.0" class="tile" text-anchor="start" fill="#F2F2F2">11.6×</text>
-<text x="120.0" y="640.0" class="mono label" text-anchor="start" fill="#F2F2F2">FASTER THAN HEX</text>
-<text x="120.0" y="669.0" class="tile-sub" text-anchor="start" fill="#8C8C92">Your words in 0.10 s. Hex takes 1.16 s</text>
+<text x="120.0" y="640.0" class="mono label" text-anchor="start" fill="#F2F2F2">LESS LAG THAN HEX</text>
+<text x="120.0" y="669.0" class="tile-sub" text-anchor="start" fill="#8C8C92">0.10 s lag. Hex: 1.16 s</text>
 <rect x="468.0" y="492" width="316.0" height="2" fill="#F2F2F2"/>
 <text x="464.0" y="600.0" class="tile" text-anchor="start" fill="#F2F2F2">9</text>
 <text x="468.0" y="640.0" class="mono label" text-anchor="start" fill="#F2F2F2">WORDS HEX DROPPED</text>
@@ -31,8 +31,8 @@
 <text x="816.0" y="669.0" class="tile-sub" text-anchor="start" fill="#8C8C92">Threw out its own text and started over</text>
 <rect x="1164.0" y="492" width="316.0" height="2" fill="#F2F2F2"/>
 <text x="1160.0" y="600.0" class="tile" text-anchor="start" fill="#F2F2F2">12.8×</text>
-<text x="1164.0" y="640.0" class="mono label" text-anchor="start" fill="#F2F2F2">FASTER THAN WISPR FLOW</text>
-<text x="1164.0" y="669.0" class="tile-sub" text-anchor="start" fill="#8C8C92">Your words in 0.10 s. Wispr takes 1.28 s</text>
+<text x="1164.0" y="640.0" class="mono label" text-anchor="start" fill="#F2F2F2">LESS LAG THAN WISPR FLOW</text>
+<text x="1164.0" y="669.0" class="tile-sub" text-anchor="start" fill="#8C8C92">0.10 s lag. Wispr Flow: 1.28 s</text>
 <text x="120.0" y="760.0" class="mono label" text-anchor="start" fill="#F2F2F2">HEX 3.5.2 · MOGGED ON THE SAME AUDIO</text>
 <text x="1480.0" y="760.0" class="mono label strong" text-anchor="end" fill="#F2F2F2">MOGGED</text>
 <line x1="120" y1="782.5" x2="1480" y2="782.5" stroke="#F2F2F2"/>
@@ -42,7 +42,7 @@
 <text x="1120.0" y="813.0" class="mono th" text-anchor="end" fill="#8C8C92">MOGGED</text>
 <line x1="120" y1="828.5" x2="1480" y2="828.5" stroke="#2A2A2D"/>
 <line x1="120" y1="886.5" x2="1480" y2="886.5" stroke="#2A2A2D"/>
-<text x="120.0" y="865.0" class="td strong" text-anchor="start" fill="#F2F2F2">Time until your words appear</text>
+<text x="120.0" y="865.0" class="td strong" text-anchor="start" fill="#F2F2F2">Lag after you stop talking</text>
 <text x="830.0" y="865.0" class="td num" text-anchor="end" fill="#F2F2F2">0.10 s</text>
 <text x="990.0" y="865.0" class="td" text-anchor="end" fill="#8C8C92">1.16 s</text>
 <text x="1120.0" y="865.0" class="td num" text-anchor="end" fill="#F2F2F2">11.60×</text>
@@ -55,7 +55,7 @@
 <text x="1120.0" y="923.0" class="td num" text-anchor="end" fill="#F2F2F2">1.22×</text>
 <rect x="1170" y="905" width="310" height="20" fill="#141416"/>
 <rect x="1170" y="905" width="23.5" height="20" fill="#F2F2F2"/>
-<text x="120.0" y="1028.0" class="mono label" text-anchor="start" fill="#F2F2F2">THE CLOUD · TIME UNTIL YOUR WORDS APPEAR</text>
+<text x="120.0" y="1028.0" class="mono label" text-anchor="start" fill="#F2F2F2">THE CLOUD · LAG AFTER YOU STOP TALKING</text>
 <text x="1480.0" y="1028.0" class="mono label strong" text-anchor="end" fill="#F2F2F2">MOGGED</text>
 <line x1="120" y1="1050.5" x2="1480" y2="1050.5" stroke="#F2F2F2"/>
 <text x="120.0" y="1081.0" class="mono th" text-anchor="start" fill="#8C8C92">TEST</text>
