@@ -26,7 +26,7 @@ FONTS = os.path.expanduser("~/foundry/integral/.build/fonts")
 
 # (test, tacita, them, ratio)
 HEX = [
-    ("Lag after you stop talking", "0.10 s", "1.16 s", 1.16 / 0.10),
+    ("Latency after you stop talking", "0.10 s", "1.16 s", 1.16 / 0.10),
     ("Word error rate", "3.72%", "4.52%", 4.52 / 3.72),
 ]
 WAIT = [  # wait for text after you stop talking: Tacita 0.10 s
@@ -86,10 +86,10 @@ def main():
                     "lede-2", fill=MUTED))
 
     tiles = [
-        (f"{HEX[0][3]:.1f}\u00d7", "LESS LAG THAN HEX", f"{HEX[0][1]} lag. Hex: {HEX[0][2]}"),
+        (f"{HEX[0][3]:.1f}\u00d7", "LOWER LATENCY THAN HEX", f"{HEX[0][1]} latency. Hex: {HEX[0][2]}"),
         ("9", "WORDS HEX DROPPED", "lost from 8 dictations"),
         ("5 / 8", "TIMES HEX GAVE UP", "Threw out its own text and started over"),
-        (f"{1.28 / 0.10:.1f}\u00d7", "LESS LAG THAN WISPR FLOW", "0.10 s lag. Wispr Flow: 1.28 s"),
+        (f"{1.28 / 0.10:.1f}\u00d7", "LOWER LATENCY THAN WISPR", "0.10 s latency. Wispr Flow: 1.28 s"),
     ]
     gap = 32
     tw = (X1 - X0 - gap * (len(tiles) - 1)) / len(tiles)
@@ -135,7 +135,7 @@ def main():
     y = table(ty + 268, "HEX 3.5.2 \u00b7 MOGGED ON THE SAME AUDIO", "HEX", HEX)
     rows = [(name, "0.10 s", f"{s:.2f} s" if name != "Aqua Voice" else "~1 s", s / 0.10)
             for name, s in WAIT]
-    y = table(y + 84, "THE CLOUD \u00b7 LAG AFTER YOU STOP TALKING", "THEM", rows)
+    y = table(y + 84, "THE CLOUD \u00b7 LATENCY AFTER YOU STOP TALKING", "THEM", rows)
     y = table(y + 84, "THE CLOUD \u00b7 ACCURACY", "THEM", ACCURACY)
 
     # local row: the one thing no cloud app can match
