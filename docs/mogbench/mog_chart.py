@@ -34,7 +34,6 @@ WAIT = [  # wait for text after you stop talking: Tacita 0.10 s
     ("Deepgram Nova 3", 0.66), ("Superwhisper Cloud", 0.41), ("Willow Voice", 0.20),
 ]
 ACCURACY = [
-    ("Meeting accuracy vs Wispr Flow (WER)", "8.9%", "10.6%", 10.6 / 8.9),
     ("Speech model vs Aqua\u2019s Avalon (WER)", "5.91%", "6.24%", 6.24 / 5.91),
 ]
 BRAND_ITEMS = [("TACITA", True), ("100% LOCAL", False), ("NO GPU NEEDED", False)]
