@@ -42,6 +42,7 @@ Experiment code and results behind the dictation and meeting changes on `team-ma
 - **eval/metrics.py** scores one hypothesis file: plain, whisper and case- and punctuation-sensitive WER with S/D/I, insertion runs, and with `--terms`, term recall and precision and B-WER/U-WER. **eval/personal_set.py** turns dictations saved with `dictation.save_audio` into a test set (`stats`, `review`, `apply`, `manifest`). See `eval/README.md`.
 - **gpubench** (`experiments/gpubench`) measures transcribe.cpp on Vulkan and on the CPU against the sherpa-onnx recognizers; see the GPU section below. It takes the same ONNX Runtime flags as asrlab, `-live DIR` to run the preview recognizer alongside, and `-mode live` for the preview recognizer alone.
 - **vulkanbench** (`experiments/vulkanbench`) measures the shipped Vulkan recognizer's memory policies and runs it end to end through the daemon.
+- **hexbench** (`experiments/hexbench/run.sh`) runs Tacita and the Hex 3.5.2 release end to end on the same dictations in real time; see "Tacita against Hex" below.
 - **bench-run** (`experiments/bench-run [-x] CMD...`) runs a decoding job holding one of three machine-wide slots, or all of them with `-x` for timing and GPU runs; after parallel runs froze the laptop once, every script here goes through it. The scripts call it as `data/bench-run`: link it once with `ln -s ../experiments/bench-run data/bench-run`.
 
 ## Results
@@ -442,3 +443,23 @@ Conditions:
   - Meetings and far-field audio.
   - Cold page-cache loads.
   - The RSS growth over a long-running process (resolved above).
+
+## Tacita against Hex, end to end (`results/hexbench`)
+
+The applications themselves, not their recognizers, on the first 8 dictations (6.1 min, 753 words) in real time, on the machine above with nothing else heavy running (load 1.6–2.1). `hexbench/run.sh` downloads and checks everything it needs.
+
+- **Hex:** the 3.5.2 Linux release binary (`hex-3.5.2-linux-x64`, sha256 `4e066beb…836731a`) with the models it pins (Parakeet Unified English Q8_0, Silero VAD 6.2), isolated as Hex's own `perf/` benches isolate it: its own data folder, Xvfb, D-Bus session and runtime directory, no updates. `HEX_AUDIO_FIXTURE` stands in for the microphone; the driver starts each dictation as its recording begins and sends `dictation stop --print` 0.3 s after it ends, through the local API as the `hex` CLI does. Default settings except: no sounds, and the indicator hidden (on Xvfb it renders on llvmpipe, about two cores while recording). One warm-up dictation first, as Hex's dictation bench does. Hex picked Vulkan on the 780M and streamed.
+- **Tacita:** `evaldaemon -speed 1` at `989b767`, default config (sherpa-onnx with the per-channel int8 final model, 4 threads), and with `asr.engine = "vulkan"` on the same GGUF Hex uses.
+- **Both:** the same audio and the same Stop (0.3 s after the recording, after 0.6 s of lead room tone); latency is Stop to text. CPU and peak memory are of the process tree, sampled every 0.25 s; GTT and VRAM from amdgpu `fdinfo`.
+
+| App | Engine | WER (whisper) | Stop to text p50 / p90 / max | CPU-s per audio-s | Peak memory |
+| --- | --- | --- | --- | --- | --- |
+| Hex 3.5.2 | transcribe.cpp Vulkan | 4.52% (S20 D9 I5) | 1.16 / 1.65 / 1.65 s | 0.092 | RSS 0.28 + GTT 0.69 + VRAM 0.28 GB |
+| Tacita | sherpa-onnx CPU (default) | 3.72% (S19 D4 I5) | 0.00 / 0.47 / 0.47 s | 0.384 | RSS 1.82 GB |
+| Tacita | transcribe.cpp Vulkan | 3.85% (S21 D4 I4) | 0.00 / 0.31 / 0.31 s | 0.223 | RSS 0.66 + GTT 0.69 + VRAM 0.08 GB |
+
+- **Accuracy:** Hex − Tacita is +0.80 points against the CPU engine (95% interval −0.28, +2.11) and +0.66 against Vulkan (−0.66, +2.09): Tacita is ahead, but 8 dictations do not settle it. The difference is deletions (9 against 4).
+- **Latency:** Hex's stream judged itself unusable on 5 of the 8 dictations (`source=fallback`: its coverage check found speech the stream had not transcribed) and decoded the whole recording after Stop, 1.07–1.65 s; the 3 it kept took 0.56–0.59 s. Tacita had pasted 5 of 8 within 2 ms of Stop, because `transcript.Stream` has decoded everything up to the last pause by then; the other 3 took 0.16–0.47 s.
+- **Caveat on Tacita's latency:** evaldaemon feeds the audio after Stop unpaced, so Tacita's 0.1 s `audio.release_tail` costs no wall time here; a real release adds up to 0.1 s. Hex's release tail (adaptive, at most 0.2 s) is inside its numbers.
+- **CPU and memory:** Hex on Vulkan uses the least CPU (0.09 against 0.22 for Tacita on Vulkan, whose preview recognizer and VAD stay on the CPU) and the least resident memory. Tacita's CPU path holds 1.8 GB.
+- **Not measured:** the indicator and overlay of either app, Hex on the CPU (it transcribes the whole clip after Stop there), the other 16 dictations, real microphones.
