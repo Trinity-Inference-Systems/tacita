@@ -1,0 +1,9 @@
+experiments/results/hexbench/hex-vulkan.jsonl.gz  vs  experiments/results/hexbench/tacita-sherpa.jsonl.gz  (8 shared items)
+  plain    A   5.18%  B   4.38%  A-B +0.80 [95% -0.28, +2.11]  words 753  items A better 1, B better 2  sub/del/ins A 25/9/5 B 24/4/5
+  whisper  A   4.52%  B   3.72%  A-B +0.80 [95% -0.28, +2.11]  words 753  items A better 1, B better 2  sub/del/ins A 20/9/5 B 19/4/5
+experiments/results/hexbench/hex-vulkan.jsonl.gz  vs  experiments/results/hexbench/tacita-vulkan.jsonl.gz  (8 shared items)
+  plain    A   5.18%  B   4.38%  A-B +0.80 [95% -0.60, +2.32]  words 753  items A better 2, B better 3  sub/del/ins A 25/9/5 B 25/4/4
+  whisper  A   4.52%  B   3.85%  A-B +0.66 [95% -0.66, +2.09]  words 753  items A better 2, B better 3  sub/del/ins A 20/9/5 B 21/4/4
+experiments/results/hexbench/tacita-sherpa.jsonl.gz  vs  experiments/results/hexbench/tacita-vulkan.jsonl.gz  (8 shared items)
+  plain    A   4.38%  B   4.38%  A-B +0.00 [95% -0.71, +0.58]  words 753  items A better 1, B better 2  sub/del/ins A 24/4/5 B 25/4/4
+  whisper  A   3.72%  B   3.85%  A-B -0.13 [95% -0.81, +0.40]  words 753  items A better 1, B better 1  sub/del/ins A 19/4/5 B 21/4/4
