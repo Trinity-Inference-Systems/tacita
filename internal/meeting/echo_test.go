@@ -91,7 +91,11 @@ func TestOneToOneCallReadsInTurnOrder(t *testing.T) {
 	// side's turns stay apart even though one speaker said them all.
 	mic, sys := callRecordings(t, 10, 0, 0)
 	micToks := append(tokens("Good, thanks.", 3.0, 3.2), tokens("And yourself?", 8.0, 8.2)...)
-	res, err := p.Process(Channel{paths[0], micToks}, &Channel{paths[1], sysToks}, never)
+	p := &Processor{RegionsFunc: regions(speech.Region{Start: 0, End: 10, Speaker: 0}),
+		EchoFunc:   func(m, _ []float32, _ func() bool) ([]float32, error) { return m, nil },
+		Transcribe: func([]float32, func() bool) ([]transcript.Token, error) { return micToks, nil }}
+	sysToks := append(tokens("Hi, how are you?", 0.5, 0.7, 0.9, 1.1), tokens("Great to hear.", 6.0, 6.2, 6.4)...)
+	res, err := p.Process(Channel{Recording: mic}, &Channel{sys, sysToks}, never)
 	if err != nil {
 		t.Fatal(err)
 	}

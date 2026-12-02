@@ -7,6 +7,7 @@ require (
 	github.com/gen2brain/malgo v0.11.26
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/k2-fsa/sherpa-onnx-go v1.13.8
+	github.com/yalue/onnxruntime_go v1.32.0
 	golang.org/x/image v0.36.0
 	golang.org/x/sys v0.27.0
 )

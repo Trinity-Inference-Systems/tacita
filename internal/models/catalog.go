@@ -57,11 +57,11 @@ func (m Model) DownloadSize() int64 {
 }
 
 const (
-	kwsName      = "sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20"
-	streamName   = "sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05"
-	finalName    = "parakeet-unified-en-0.6b-int8-pw"
-	segName      = "sherpa-onnx-pyannote-segmentation-3-0"
-	embedName    = "nemo_en_titanet_small.onnx"
+	kwsName    = "sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20"
+	streamName = "sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05"
+	finalName  = "parakeet-unified-en-0.6b-int8-pw"
+	segName    = "sherpa-onnx-pyannote-segmentation-3-0"
+	embedName  = "nemo_en_titanet_small.onnx"
 	// The echo canceller: DTLN-aec (128 units) as exported to ONNX by
 	// Hyprnote, pinned to a commit of its repository.
 	echoName     = "dtln-aec-128"
