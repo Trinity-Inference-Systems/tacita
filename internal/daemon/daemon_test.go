@@ -431,8 +431,9 @@ func (h *harness) run(steps ...[]step) {
 			h.builds++
 			kws := &fakeKWS{t: h.t}
 			return &Engines{VAD: h.vad, KWS: kws, Streaming: h.asr, Refiner: h.ref, Meeting: h.meet,
-				SystemVAD: func() (VAD, error) { return &fakeVAD{minSilence: 3}, nil },
-				close:     func() { kws.closed = true }}, nil
+				SystemVAD:    func() (VAD, error) { return &fakeVAD{minSilence: 3}, nil },
+				RecordingVAD: func() (VAD, func(), error) { return &fakeVAD{minSilence: 3}, func() {}, nil },
+				close:        func() { kws.closed = true }}, nil
 		},
 		OpenSource: func(*config.Config) (audio.Source, error) { return src, nil },
 		OpenSystem: func(*config.Config) (SystemSource, error) {
@@ -873,6 +874,7 @@ func TestMeetingTranscribesSystemAudioAsRemoteSpeaker(t *testing.T) {
 	h := newHarness(t, func(c *config.Config) { c.Meeting.SystemAudio = true })
 	h.ref.texts = []string{"Team decided to review the design.", "Sounds good to me."}
 	h.meet.RegionsFunc = regions(speech.Region{Start: 0, End: 10, Speaker: 0})
+	h.meet.EchoFunc = func(mic, _ []float32, _ func() bool) ([]float32, error) { return mic, nil }
 	// The call speaks while the microphone is quiet; its blocks carry the
 	// second loud run's marker for fakeRefiner.
 	sys := &fakeSystem{}

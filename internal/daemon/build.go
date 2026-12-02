@@ -53,6 +53,10 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 	if err != nil {
 		return nil, err
 	}
+	echo, err := resolve(cfg.Meeting.EchoModel)
+	if err != nil {
+		return nil, err
+	}
 	vadConfig := speech.VADConfig{Model: vadPath, Threshold: cfg.VAD.Threshold,
 		MinSilenceDuration: cfg.VAD.MinSilenceDuration, MaxSpeechDuration: cfg.VAD.MaxSpeechDuration}
 	vad, err := speech.NewVAD(vadConfig)
@@ -83,7 +87,7 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 		return nil, err
 	}
 	refiner := finalRefiner(cfg, speech.NewRefinerWith(finalDir, opts), log.Default())
-	proc := &meeting.Processor{Segmentation: seg, Embedding: emb, Threads: cfg.ASR.Threads,
+	proc := &meeting.Processor{Segmentation: seg, Embedding: emb, Echo: echo, Threads: cfg.ASR.Threads,
 		Summarizer: &meeting.Summarizer{Client: &llm.Client{Endpoint: cfg.Meeting.SummaryEndpoint,
 			Model: cfg.Meeting.SummaryModel, APIKeyEnv: cfg.Meeting.SummaryAPIKeyEnv}}}
 	// A meeting's system audio needs a detector of its own; it loads with
@@ -114,6 +118,13 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 			systemVAD = v
 		}
 		return systemVAD, nil
+	}
+	e.RecordingVAD = func() (VAD, func(), error) {
+		v, err := speech.NewVAD(vadConfig)
+		if err != nil {
+			return nil, nil, err
+		}
+		return v, v.Close, nil
 	}
 	return e, nil
 }

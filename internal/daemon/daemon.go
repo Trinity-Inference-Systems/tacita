@@ -41,7 +41,10 @@ type Engines struct {
 	// SystemVAD returns the voice detector for a meeting's system audio,
 	// loaded on first use and freed with the engines; nil when unavailable.
 	SystemVAD func() (VAD, error)
-	close     func()
+	// RecordingVAD returns a new voice detector, and its release, for
+	// transcribing a finished recording.
+	RecordingVAD func() (VAD, func(), error)
+	close        func()
 }
 
 // Close frees the engines.
@@ -643,7 +646,7 @@ func engineConfigChanged(a, b *config.Config) bool {
 		a.KWS.Score != b.KWS.Score || a.KWS.Threshold != b.KWS.Threshold ||
 		a.KWS.WakePhrase != b.KWS.WakePhrase || a.KWS.EndPhrase != b.KWS.EndPhrase ||
 		a.ASR != b.ASR || a.Meeting.SegmentationModel != b.Meeting.SegmentationModel ||
-		a.Meeting.EmbeddingModel != b.Meeting.EmbeddingModel
+		a.Meeting.EmbeddingModel != b.Meeting.EmbeddingModel || a.Meeting.EchoModel != b.Meeting.EchoModel
 }
 
 // submit queues an ordered background job.

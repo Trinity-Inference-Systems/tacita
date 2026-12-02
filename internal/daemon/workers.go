@@ -284,13 +284,15 @@ func (d *Daemon) processMeeting(token int64, recording string, stream *transcrip
 	proc := d.meetingProcessor()
 	mic := meeting.Channel{Recording: recording}
 	var sys *meeting.Channel
-	toks, err := d.sessionTokens(stream)
-	mic.Tokens = toks
-	if err == nil && system != nil {
+	var err error
+	if system != nil {
+		// The live microphone transcript holds the call's echo; processing
+		// recognizes the microphone again once the echo is removed.
+		stream.Cancel()
 		sys = &meeting.Channel{Recording: system.path}
 		sys.Tokens, err = d.sessionTokens(system.stream)
-	} else if system != nil {
-		system.stream.Cancel()
+	} else {
+		mic.Tokens, err = d.sessionTokens(stream)
 	}
 	res := meeting.Result{}
 	if err == nil {
@@ -417,6 +419,7 @@ func (d *Daemon) meetingProcessor() *meeting.Processor {
 	cfg := d.cfg()
 	p.Summarizer = &meeting.Summarizer{Client: &llm.Client{Endpoint: cfg.Meeting.SummaryEndpoint,
 		Model: cfg.Meeting.SummaryModel, APIKeyEnv: cfg.Meeting.SummaryAPIKeyEnv}}
+	p.Transcribe = d.transcribeRecording
 	return p
 }
 

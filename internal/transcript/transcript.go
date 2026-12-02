@@ -306,6 +306,17 @@ func (s *Stream) voicedAfter(from int64) bool {
 	return false
 }
 
+// Idle waits until no decode is pending or running. Feeding a finished
+// recording, a caller waits after each block so the windows come out as
+// they would with a recognizer that keeps up in real time.
+func (s *Stream) Idle() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for (s.req != nil || s.busy) && !s.done {
+		s.cond.Wait()
+	}
+}
+
 // Cancel stops the stream; a decode in flight finishes and is discarded.
 func (s *Stream) Cancel() {
 	s.mu.Lock()

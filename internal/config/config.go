@@ -126,6 +126,7 @@ type Meeting struct {
 	SummaryAPIKeyEnv  string `toml:"summary_api_key_env"`
 	SegmentationModel string `toml:"segmentation_model"`
 	EmbeddingModel    string `toml:"embedding_model"`
+	EchoModel         string `toml:"echo_model"` // removes the call from the microphone
 	// SystemAudio also transcribes what the computer plays (the other
 	// side of a call) in meeting notes, as its own channel.
 	SystemAudio  bool   `toml:"system_audio"`
@@ -237,7 +238,8 @@ func Default() *Config {
 		Dictation: Dictation{KeepHistory: true, RecoveryTTL: 86400, SessionMaxS: 3600, FilterBackground: true},
 		Meeting: Meeting{Mode: ModeDictation,
 			SegmentationModel: "models/sherpa-onnx-pyannote-segmentation-3-0/model.int8.onnx",
-			EmbeddingModel:    "models/nemo_en_titanet_small.onnx"},
+			EmbeddingModel:    "models/nemo_en_titanet_small.onnx",
+			EchoModel:         "models/dtln-aec-128"},
 		UI: UI{LivePreview: true, Sounds: true, Theme: "dark", Accent: AccentGradient, IdleHandle: true},
 		Hotkeys: Hotkeys{Push: "ctrl+alt+space", Toggle: "ctrl+alt+t", Cancel: "ctrl+alt+x",
 			PasteLast: "ctrl+alt+v", EscapeCancels: true, HoldToTalk: true, FnHold: true},

@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"gitlab.com/integral-inference/tacita/internal/aec"
 	"gitlab.com/integral-inference/tacita/internal/audio"
 	"gitlab.com/integral-inference/tacita/internal/llm"
 	"gitlab.com/integral-inference/tacita/internal/speech"
@@ -103,13 +104,20 @@ func (s *Summarizer) Summarize(transcript string, cancelled func() bool) (string
 }
 
 // Processor labels speakers in recordings and publishes meeting notes. The
-// words come from the session's transcript, recognized while recording.
+// words come from the session's transcript, recognized while recording,
+// except a microphone heard beside system audio: its echo-free audio is
+// recognized by Transcribe once the meeting ends.
 type Processor struct {
 	Segmentation, Embedding string
+	Echo                    string // echo canceller model directory
 	Threads                 int
 	Summarizer              *Summarizer
+	// Transcribe recognizes the words of a whole recording.
+	Transcribe func(samples []float32, cancelled func() bool) ([]transcript.Token, error)
 	// RegionsFunc replaces speaker diarization (tests).
 	RegionsFunc func(samples []float32, cancelled func() bool) ([]speech.Region, error)
+	// EchoFunc replaces echo cancellation (tests).
+	EchoFunc func(mic, system []float32, cancelled func() bool) ([]float32, error)
 
 	mu       sync.Mutex
 	diarizer *speech.Diarizer
@@ -126,6 +134,31 @@ func (p *Processor) CheckModels() error {
 		}
 	}
 	return nil
+}
+
+// CheckEcho reports a missing echo model, which recording system audio
+// beside the microphone needs.
+func (p *Processor) CheckEcho() error {
+	if p.EchoFunc != nil || aec.Installed(p.Echo) {
+		return nil
+	}
+	return errors.New("echo model missing; run tacita models install --meeting")
+}
+
+// cancelEcho removes the system audio's echo from the microphone.
+func (p *Processor) cancelEcho(mic, sys []float32, cancelled func() bool) ([]float32, error) {
+	if p.EchoFunc != nil {
+		return p.EchoFunc(mic, sys, cancelled)
+	}
+	c := aec.Canceller{Dir: p.Echo, Threads: p.Threads}
+	out, err := c.Cancel(mic, sys, cancelled)
+	if errors.Is(err, aec.ErrCancelled) {
+		return nil, ErrCancelled
+	}
+	if err != nil {
+		return nil, fmt.Errorf("echo cancellation failed: %w", err)
+	}
+	return out, nil
 }
 
 func (p *Processor) loadDiarizer() (*speech.Diarizer, error) {
@@ -226,9 +259,10 @@ func turnStarts(toks []transcript.Token) []float64 {
 
 // Process labels the session's transcript with speakers, publishes it (and
 // a summary when configured) next to the microphone recording and deletes
-// the raw audio. With a system audio channel, the microphone's copy of the
-// call is removed and the call's voices are labelled as remote speakers.
-// On failure the WAVs are kept so the user can retry.
+// the raw audio. With a system audio channel, the call's echo is cancelled
+// from the microphone, whose words are then recognized afresh from what is
+// left, and the call's voices are labelled as remote speakers. On failure
+// the WAVs are kept so the user can retry.
 func (p *Processor) Process(mic Channel, system *Channel, cancelled func() bool) (Result, error) {
 	if cancelled() {
 		return Result{}, ErrCancelled
@@ -245,7 +279,14 @@ func (p *Processor) Process(mic Channel, system *Channel, cancelled func() bool)
 			return Result{}, err
 		}
 		sysToks = system.Tokens
-		micToks = RemoveEcho(micToks, sysToks)
+		// The microphone hears the call through the speakers; with the
+		// call itself as the reference, only the room is left.
+		if samples, err = p.cancelEcho(samples, sysSamples, cancelled); err != nil {
+			return Result{}, err
+		}
+		if micToks, err = p.Transcribe(samples, cancelled); err != nil {
+			return Result{}, err
+		}
 	}
 	micRegions, err := p.regions(samples, micToks, cancelled)
 	if err != nil {

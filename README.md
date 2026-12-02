@@ -37,7 +37,7 @@ Tacita understands English only.
 | System | macOS 13 Ventura or later. Built and used on Apple silicon; Intel Macs should work but are untested. | Windows 10 or 11, x64. Tested on Windows Server 2022. | Wayland with GNOME 45 or later, KDE Plasma, Hyprland, Sway or niri. X11 sessions are untested. |
 | To build from source | Go 1.24 or later, plus the Xcode Command Line Tools | Go 1.24 or later, plus mingw-w64 (gcc and windres) and zip. On Windows, MSYS2 provides them. | Go 1.24 or later, gcc, pkg-config and the GTK 3 headers |
 | To run | Nothing else | Nothing else | wl-clipboard and XWayland, plus wtype on Hyprland, Sway and niri |
-| Disk | About 860 MB of speech models, plus 47 MB for meeting notes | Same | Same |
+| Disk | About 860 MB of speech models, plus 54 MB for meeting notes | Same | Same |
 
 While it runs, Tacita uses about 2 GB of memory, measured on macOS. The models stay loaded so that dictation starts instantly.
 
@@ -70,7 +70,7 @@ macOS is the main platform. Windows and Linux support is newer and has had less 
 
    ```sh
    tacita models install            # about 860 MB
-   tacita models install --meeting  # also the speaker models for meeting notes (47 MB more)
+   tacita models install --meeting  # also the speaker and echo models for meeting notes (54 MB more)
    ```
 
 3. Start it.
@@ -289,7 +289,7 @@ The audio recording is deleted once the transcript is safely written. Meeting no
 
 A collaborative draft records several people on one microphone. Tacita then pastes an editable draft labelled by speaker, without pressing Return. To make it the default for the shortcut and the wake phrase, choose **Collaborative** in Settings › Shortcuts.
 
-By default only the microphone is recorded, so voices that play through your headphones are not captured. To transcribe the other side of a call, turn on **Transcribe system audio** in Settings › Meetings (`system_audio = true` under `[meeting]`). Tacita then also records what the computer plays, on a channel of its own, and labels those voices **Remote speaker 1**, **Remote speaker 2** and so on. The two channels are never mixed: when the microphone picks up the call from your speakers, the words it heard that the call already said at the same moment are left out, so nothing is transcribed twice, while words you say over the call are kept.
+By default only the microphone is recorded, so voices that play through your headphones are not captured. To transcribe the other side of a call, turn on **Transcribe system audio** in Settings › Meetings (`system_audio = true` under `[meeting]`). Tacita then also records what the computer plays, on a channel of its own, and labels those voices **Remote speaker 1**, **Remote speaker 2** and so on. The two channels are never mixed. When the microphone picks up the call from your speakers, Tacita removes it with an echo canceller after the meeting, the way call apps do, using the recorded call as the reference. It then transcribes what is left, so the call is never transcribed as you while your own words are kept. On headphones the microphone holds no echo and is left as recorded. Because the microphone is transcribed again after you stop, the notes take longer to arrive than without system audio.
 
 - macOS uses ScreenCaptureKit and needs the **Screen & System Audio Recording** permission (Settings › System). Tacita records only the sound and leaves out its own sounds.
 - Windows records the default output through WASAPI loopback, following it when you switch outputs.
@@ -526,7 +526,7 @@ Tacita is a single Go program with small native hosts.
    - Before each decode, the window's level is raised so that its loudest speech sits near −3 dBFS (at most 30 dB of gain; loud audio is left alone). Parakeet misses most words of speech recorded 20 dB too quietly, so a quiet microphone or a soft voice now transcribes almost as well as a loud one.
    - If the final transcript has no words (a laugh, a cough), nothing is pasted and you see "Didn't catch that". The live recognizer's text is pasted only if the final recognizer fails.
    - When AI polish is configured, the language model compares both hypotheses in context to resolve likely recognition errors without adding content.
-   - For meetings, pyannote segmentation and NeMo TitaNet tell the speakers apart after you stop, and each word of the transcript made while recording takes the speaker heard when it was spoken.
+   - For meetings, pyannote segmentation and NeMo TitaNet tell the speakers apart after you stop, and each word of the transcript made while recording takes the speaker heard when it was spoken. With system audio, [DTLN-aec](https://github.com/breizhn/DTLN-aec) (through [onnxruntime_go](https://github.com/yalue/onnxruntime_go)) first removes the call from the microphone, with the system recording lined up to the echo as its reference, and the microphone is transcribed again from the result.
 3. **Pasting.** The primary text is cleaned up (vocabulary, words matched by sound, fillers, spacing, emoji and, if turned on, spoken commands), optionally polished with the alternate hypothesis and preferred spellings, and pasted through the clipboard with a synthetic ⌘V or Ctrl+V (Ctrl+Shift+V in Linux terminals). Your previous clipboard is restored afterwards. On Linux the shortcut is sent with wtype on wlroots compositors, the XDG RemoteDesktop portal on GNOME and KDE, or ydotool.
 4. **Overlay.** The pill is drawn in Go (`internal/overlay`) as a display list. The macOS (CoreGraphics) and Linux (cairo/Pango) hosts replay it; on Windows, a pure-Go renderer (`internal/raster`) draws it into a layered window. Every state can be rendered to PNG without opening a window.
 
@@ -534,6 +534,7 @@ Go dependencies:
 - [sherpa-onnx-go](https://github.com/k2-fsa/sherpa-onnx), Apache-2.0, which bundles [ONNX Runtime](https://github.com/microsoft/onnxruntime), MIT.
 - [malgo](https://github.com/gen2brain/malgo), Unlicense; miniaudio is MIT-0 or public domain.
 - [BurntSushi/toml](https://github.com/BurntSushi/toml), MIT.
+- [onnxruntime_go](https://github.com/yalue/onnxruntime_go), MIT, runs the echo canceller on the bundled ONNX Runtime.
 - [godbus/dbus](https://github.com/godbus/dbus), BSD-2-Clause, used on Linux only.
 - [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys), [x/image](https://pkg.go.dev/golang.org/x/image) and [x/text](https://pkg.go.dev/golang.org/x/text), BSD-3-Clause, used on Windows only.
 

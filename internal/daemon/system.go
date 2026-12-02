@@ -11,18 +11,43 @@ import (
 // systemChannel records and transcribes a meeting's system audio (the
 // other side of a call) beside the microphone. It is kept separate, never
 // mixed in: the microphone also hears the call through speakers, and
-// meeting.RemoveEcho drops that copy by comparing the two transcripts.
-// Each microphone block pulls the same length of system audio, so both
-// recordings share one timeline.
+// meeting processing cancels that echo with this recording as the
+// reference. Each microphone block pulls the same length of system audio,
+// so both recordings share one timeline.
 type systemChannel struct {
-	src        SystemSource
+	src    SystemSource
+	rec    *meeting.Recorder
+	words  channelTranscript
+	buf    []float32
+	warned bool
+}
+
+// channelTranscript feeds one channel's audio to its transcript the way the
+// microphone's turns are: a long silence pauses it, and each completed
+// utterance lets it decode.
+type channelTranscript struct {
 	vad        VAD
-	rec        *meeting.Recorder
 	stream     *transcript.Stream
-	buf        []float32
 	quiet      int
 	longPaused bool
-	warned     bool
+}
+
+func (c *channelTranscript) feed(samples []float32) {
+	c.vad.Accept(samples)
+	speech := c.vad.IsSpeech()
+	c.stream.Append(samples, speech)
+	if speech {
+		c.quiet, c.longPaused = 0, false
+	} else if c.quiet++; !c.longPaused && float64(c.quiet*len(samples))/audio.SampleRate >= longPause {
+		c.stream.Pause(true)
+		c.longPaused = true
+	}
+	for _, s := range c.vad.PopSegments() {
+		if s >= 0.5 && !c.longPaused {
+			c.stream.Pause(false)
+			break
+		}
+	}
 }
 
 // systemTake is a finished system channel handed to meeting processing.
@@ -42,6 +67,9 @@ func (d *Daemon) openSystem(rec *meeting.Recorder) {
 		if d.opts.OpenSystem == nil || d.engines.SystemVAD == nil {
 			return errors.New("not supported in this build")
 		}
+		if err := d.engines.Meeting.CheckEcho(); err != nil {
+			return err
+		}
 		vad, err := d.engines.SystemVAD()
 		if err != nil {
 			return err
@@ -56,8 +84,8 @@ func (d *Daemon) openSystem(rec *meeting.Recorder) {
 			src.Close()
 			return err
 		}
-		d.system = &systemChannel{src: src, vad: vad, rec: srec,
-			stream: transcript.New(d.decoder(), transcript.Options{})}
+		d.system = &systemChannel{src: src, rec: srec,
+			words: channelTranscript{vad: vad, stream: transcript.New(d.decoder(), transcript.Options{})}}
 		return nil
 	}()
 	if err != nil {
@@ -77,23 +105,7 @@ func (c *systemChannel) listen(n int) ([]float32, error) {
 	if err := c.rec.Append(samples); err != nil {
 		return nil, err
 	}
-	c.vad.Accept(samples)
-	speech := c.vad.IsSpeech()
-	c.stream.Append(samples, speech)
-	if speech {
-		c.quiet, c.longPaused = 0, false
-	} else if c.quiet++; !c.longPaused && float64(c.quiet*n)/audio.SampleRate >= longPause {
-		c.stream.Pause(true)
-		c.longPaused = true
-	}
-	// A completed utterance lets the transcript decode it, as a VAD-ended
-	// turn does for the microphone.
-	for _, s := range c.vad.PopSegments() {
-		if s >= 0.5 && !c.longPaused {
-			c.stream.Pause(false)
-			break
-		}
-	}
+	c.words.feed(samples)
 	return samples, nil
 }
 
@@ -104,17 +116,37 @@ func (c *systemChannel) finish(log Logger) *systemTake {
 	path, err := c.rec.Close()
 	if err != nil {
 		log.Printf("system audio not finalized (%v); kept %s", err, path)
-		c.stream.Cancel()
+		c.words.stream.Cancel()
 		return nil
 	}
-	return &systemTake{path: path, stream: c.stream}
+	return &systemTake{path: path, stream: c.words.stream}
 }
 
 // discard drops the channel and its recording.
 func (c *systemChannel) discard(log Logger) {
 	c.src.Close()
-	c.stream.Cancel()
+	c.words.stream.Cancel()
 	if err := c.rec.Discard(); err != nil {
 		log.Printf("system audio discard failed (%v)", err)
 	}
+}
+
+// transcribeRecording recognizes a finished recording's words, fed block by
+// block as if it were being captured, with a voice detector of its own.
+func (d *Daemon) transcribeRecording(samples []float32, cancelled func() bool) ([]transcript.Token, error) {
+	vad, release, err := d.engines.RecordingVAD()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	c := channelTranscript{vad: vad, stream: transcript.New(d.decoder(), transcript.Options{})}
+	for at := 0; at < len(samples); at += blockSamples {
+		if cancelled() {
+			c.stream.Cancel()
+			return nil, transcript.ErrCancelled
+		}
+		c.feed(samples[at:min(at+blockSamples, len(samples))])
+		c.stream.Idle()
+	}
+	return d.sessionTokens(c.stream)
 }

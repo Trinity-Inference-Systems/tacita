@@ -1,7 +1,7 @@
 // Package models installs and verifies pinned offline model weights.
 //
 // Weights are never packaged. Install downloads each artifact from a pinned
-// Hugging Face revision, GitHub release or this project's GitLab package
+// Hugging Face revision, GitHub release or commit, or this project's GitLab package
 // registry, checks its SHA-256 while streaming, extracts only the required
 // files from archives, and publishes a model directory atomically. Starting
 // the daemon never downloads anything.
@@ -62,6 +62,10 @@ const (
 	finalName    = "parakeet-unified-en-0.6b-int8-pw"
 	segName      = "sherpa-onnx-pyannote-segmentation-3-0"
 	embedName    = "nemo_en_titanet_small.onnx"
+	// The echo canceller: DTLN-aec (128 units) as exported to ONNX by
+	// Hyprnote, pinned to a commit of its repository.
+	echoName     = "dtln-aec-128"
+	echoGitHub   = "https://raw.githubusercontent.com/fastrepl/anarlog/35f1799e25526cdcdb26718cadb6040f42d8fa46/crates/aec/data/models/"
 	vadRepo      = "csukuangfj/vad"
 	vadRevision  = "fba88cd2e921609e7675c3aaf51e0b9b295da4bc"
 	ggufName     = "parakeet-unified-en-0.6b-gguf"
@@ -154,6 +158,17 @@ var Catalog = []Model{
 			SHA256: "ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e",
 			Size:   40257283, File: embedName}},
 		License: "Apache-2.0 (NeMo)", LicenseURL: "https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/titanet_small",
+	},
+	{
+		ID: "echo", Title: "Call echo removal", Detail: "DTLN-aec (128 units)", Group: Meeting,
+		Relative: echoName, Required: []string{"model_128_1.onnx", "model_128_2.onnx"},
+		Artifacts: []Artifact{
+			{URL: echoGitHub + "model_128_1.onnx", File: "model_128_1.onnx", Size: 2004506,
+				SHA256: "a060e46a6bebed03d6360262d814851dc6c2806cec7c1b6a388e617cae7c082c"},
+			{URL: echoGitHub + "model_128_2.onnx", File: "model_128_2.onnx", Size: 5285219,
+				SHA256: "6b6e312f701a3fad2aac2981ca1ed978d25dffa0bc8da9f33235a2e91f56705a"},
+		},
+		License: "MIT", LicenseURL: "https://github.com/breizhn/DTLN-aec/blob/main/LICENSE",
 	},
 	// The same Unified English model as final_en, exported for transcribe.cpp
 	// (Q8_0). Only builds made with -tags vulkan use it.
