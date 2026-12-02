@@ -292,8 +292,8 @@ A collaborative draft records several people on one microphone. Tacita then past
 By default only the microphone is recorded, so voices that play through your headphones are not captured. To transcribe the other side of a call, turn on **Transcribe system audio** in Settings › Meetings (`system_audio = true` under `[meeting]`). Tacita then also records what the computer plays, on a channel of its own, and labels those voices **Remote speaker 1**, **Remote speaker 2** and so on. The two channels are never mixed: when the microphone picks up the call from your speakers, the words it heard that the call already said at the same moment are left out, so nothing is transcribed twice, while words you say over the call are kept.
 
 - macOS uses ScreenCaptureKit and needs the **Screen & System Audio Recording** permission (Settings › System). Tacita records only the sound and leaves out its own sounds.
-- Windows records the default output through WASAPI loopback.
-- Linux records the default output's monitor through PulseAudio or PipeWire.
+- Windows records the default output through WASAPI loopback, following it when you switch outputs.
+- Linux records the default output's monitor through PulseAudio or PipeWire, following it within a second when you switch outputs or one is unplugged or disconnected.
 
 **Record from** (`system_device`) picks another output: on Linux any output's monitor, on Windows any output, and on macOS an input such as a virtual loopback device. If system audio can't be opened, the meeting records the microphone alone and says so.
 

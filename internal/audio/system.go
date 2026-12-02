@@ -5,6 +5,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 	"unsafe"
 
 	"github.com/gen2brain/malgo"
@@ -20,6 +21,7 @@ type System struct {
 	buf     []float32
 	primed  bool
 	stopped bool
+	periods int // device periods received
 	release func()
 }
 
@@ -45,6 +47,7 @@ func OpenSystem(device string) (*System, error) {
 func (s *System) push(samples []float32) {
 	s.mu.Lock()
 	s.buf = append(s.buf, samples...)
+	s.periods++
 	if over := len(s.buf) - ringSeconds*SampleRate; over > 0 { // nobody pulling
 		s.buf = append(s.buf[:0], s.buf[over:]...)
 	}
@@ -184,6 +187,46 @@ func openSystemDevice(device string) (*System, error) {
 // on); id nil means the backend's default.
 func startMalgoSystem(ctx *malgo.AllocatedContext, id *malgo.DeviceID) (*System, error) {
 	s := &System{}
+	dev, err := s.startDevice(ctx, id, s.stop)
+	if err != nil {
+		_ = ctx.Uninit()
+		ctx.Free()
+		return nil, err
+	}
+	s.release = func() {
+		if uninitDevice(dev) {
+			_ = ctx.Uninit()
+			ctx.Free()
+		}
+	}
+	return s, nil
+}
+
+// uninitWait bounds how long closing a capture may take.
+const uninitWait = 2 * time.Second
+
+// uninitDevice releases dev and reports whether it finished. A stream
+// pinned to an output that was removed can never stop: pipewire-pulse keeps
+// it unlinked and never answers the cork miniaudio sends first. Such a
+// device is left to its thread, and the caller must keep the context it
+// was opened on.
+func uninitDevice(dev *malgo.Device) bool {
+	done := make(chan struct{})
+	go func() {
+		dev.Uninit()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return true
+	case <-time.After(uninitWait):
+		return false
+	}
+}
+
+// startDevice starts a capture on id (nil = the backend's default) that
+// feeds s; stop, when set, runs if the device reports stopping.
+func (s *System) startDevice(ctx *malgo.AllocatedContext, id *malgo.DeviceID, stop func()) (*malgo.Device, error) {
 	kind := malgo.Capture
 	if runtime.GOOS == "windows" {
 		kind = malgo.Loopback
@@ -196,14 +239,6 @@ func startMalgoSystem(ctx *malgo.AllocatedContext, id *malgo.DeviceID) (*System,
 	if id != nil {
 		cfg.Capture.DeviceID = id.Pointer()
 	}
-	var dev *malgo.Device
-	s.release = func() {
-		if dev != nil {
-			dev.Uninit()
-		}
-		_ = ctx.Uninit()
-		ctx.Free()
-	}
 	dev, err := malgo.InitDevice(ctx.Context, cfg, malgo.DeviceCallbacks{
 		Data: func(_, input []byte, frames uint32) {
 			if frames == 0 || len(input) < int(frames)*4 {
@@ -211,16 +246,14 @@ func startMalgoSystem(ctx *malgo.AllocatedContext, id *malgo.DeviceID) (*System,
 			}
 			s.push(unsafe.Slice((*float32)(unsafe.Pointer(&input[0])), frames))
 		},
-		Stop: s.stop,
+		Stop: stop,
 	})
 	if err != nil {
-		dev = nil
-		s.Close()
 		return nil, fmt.Errorf("cannot open system audio: %w", err)
 	}
 	if err := dev.Start(); err != nil {
-		s.Close()
+		dev.Uninit()
 		return nil, fmt.Errorf("cannot start system audio: %w", err)
 	}
-	return s, nil
+	return dev, nil
 }

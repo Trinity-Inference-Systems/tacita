@@ -56,7 +56,6 @@ type Mic struct {
 	head    int // read index
 	size    int // samples available
 	closed  bool
-	stopped bool
 	dropped int
 }
 
@@ -96,10 +95,10 @@ func OpenMic(device string) (*Mic, error) {
 		cfg.Capture.DeviceID = chosen.ID.Pointer()
 		m.name = chosen.Name()
 	}
-	dev, err := malgo.InitDevice(ctx.Context, cfg, malgo.DeviceCallbacks{
-		Data: m.onData,
-		Stop: m.onStop,
-	})
+	// No Stop callback: PulseAudio reports a suspension, such as the stream
+	// moving to another input mid-recording, as a stop and then resumes.
+	// A device that really stops is caught by Read's deadline.
+	dev, err := malgo.InitDevice(ctx.Context, cfg, malgo.DeviceCallbacks{Data: m.onData})
 	if err != nil {
 		m.free()
 		return nil, fmt.Errorf("cannot open microphone: %w", err)
@@ -132,15 +131,8 @@ func (m *Mic) onData(_, input []byte, frames uint32) {
 	m.cond.Broadcast()
 }
 
-func (m *Mic) onStop() {
-	m.mu.Lock()
-	m.stopped = true
-	m.mu.Unlock()
-	m.cond.Broadcast()
-}
-
 // Read blocks until len(dst) samples are available. It fails if the device
-// stops or delivers nothing for two seconds.
+// delivers nothing for two seconds.
 func (m *Mic) Read(dst []float32) error {
 	deadline := time.Now().Add(2*time.Second + time.Duration(len(dst))*time.Second/SampleRate)
 	timer := time.AfterFunc(time.Until(deadline), m.cond.Broadcast)
@@ -151,7 +143,7 @@ func (m *Mic) Read(dst []float32) error {
 		if m.closed {
 			return errors.New("microphone closed")
 		}
-		if m.stopped || time.Now().After(deadline) {
+		if time.Now().After(deadline) {
 			return ErrDeviceStalled
 		}
 		m.cond.Wait()

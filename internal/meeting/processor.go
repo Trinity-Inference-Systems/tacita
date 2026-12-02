@@ -211,10 +211,15 @@ func readRecording(path string) ([]float32, error) {
 	return samples, nil
 }
 
-func starts(lines []SpeechLine) []float64 {
-	out := make([]float64, len(lines))
-	for i, l := range lines {
-		out[i] = l.Start
+// turnStarts returns where each turn in toks begins: the first word and
+// every word after a pause of turnGap.
+func turnStarts(toks []transcript.Token) []float64 {
+	var out []float64
+	ws := words(toks)
+	for i, w := range ws {
+		if i == 0 || w.start-ws[i-1].start >= turnGap {
+			out = append(out, w.start)
+		}
 	}
 	return out
 }
@@ -250,11 +255,10 @@ func (p *Processor) Process(mic Channel, system *Channel, cancelled func() bool)
 	if err != nil {
 		return Result{}, err
 	}
-	// Each side's lines break where the other side starts talking, so the
+	// Each side's lines break wherever the other side starts talking, so the
 	// transcript reads in turn order.
-	remote := linesWithBreaks(sysToks, sysRegions, nil)
-	lines := linesWithBreaks(micToks, micRegions, starts(remote))
-	remote = linesWithBreaks(sysToks, sysRegions, starts(lines))
+	lines := linesWithBreaks(micToks, micRegions, turnStarts(sysToks))
+	remote := linesWithBreaks(sysToks, sysRegions, turnStarts(micToks))
 	for i := range remote {
 		remote[i].Remote = true
 	}
