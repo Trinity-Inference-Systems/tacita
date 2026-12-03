@@ -75,6 +75,8 @@ func run(timeout time.Duration, name string, args ...string) ([]byte, error) {
 
 // snapshotClipboard lists the clipboard's types and reads its text at once:
 // each wl-paste costs tens of milliseconds, all of it before the paste.
+// --no-newline matters: plain wl-paste appends a newline to text, and the
+// restore would write it back, growing the clipboard by one line per paste.
 func snapshotClipboard() clipSnapshot {
 	type read struct {
 		data []byte
@@ -82,7 +84,7 @@ func snapshotClipboard() clipSnapshot {
 	}
 	text := make(chan read, 1)
 	go func() {
-		data, err := run(time.Second, "wl-paste")
+		data, err := run(time.Second, "wl-paste", "--no-newline")
 		text <- read{data, err}
 	}()
 	types, err := run(time.Second, "wl-paste", "--list-types")

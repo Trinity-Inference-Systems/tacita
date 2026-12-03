@@ -49,6 +49,45 @@ func sentKeys(t *testing.T, logPath string) string {
 	return strings.TrimSpace(string(b))
 }
 
+// A paste's restore must give back the clipboard byte for byte. wl-paste
+// appends a newline to text unless told not to, so each paste once grew the
+// clipboard by a line until it was a stack of blank lines.
+func TestRestoreReturnsClipboardUnchanged(t *testing.T) {
+	bin := desktop(t, "wayland", "GNOME")
+	t.Setenv("PATH", bin+":/usr/bin:/bin")
+	clip := filepath.Join(bin, "clipboard")
+	fakeTool(t, bin, "wl-paste", `case "$1" in
+--list-types) echo text/plain ;;
+-n|--no-newline) cat `+clip+` ;;
+*) cat `+clip+`; echo ;;
+esac`)
+	fakeTool(t, bin, "wl-copy", "cat > "+clip)
+	for _, before := range []string{"one line", "ends in a newline\n", ""} {
+		if err := os.WriteFile(clip, []byte(before), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		b := linuxBackend{}
+		for range 3 {
+			saved, err := b.Save()
+			if err != nil {
+				t.Fatal(err)
+			}
+			const transcript = "dictated"
+			if err := os.WriteFile(clip, []byte(transcript), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			b.Restore(saved, transcript)
+		}
+		got, err := os.ReadFile(clip)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != before {
+			t.Fatalf("clipboard %q after three pastes, want %q", got, before)
+		}
+	}
+}
+
 func TestYdotool1SendsKeycodes(t *testing.T) {
 	bin := desktop(t, "wayland", "GNOME")
 	// ydotool 1.x: help on stdout, exit 0; key takes KEYCODE:STATE.
