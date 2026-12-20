@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Build libtacita_core (shared audio normalization, pause-cut streaming window
+# controller, CMUdict+G2P phonetic matcher, and text cleanup pipeline) for
+# mobile targets from cmd/tacita-core.
+#
+# usage: scripts/build-core android|ios [output-dir]
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[[ $# -ge 1 ]] || { printf 'usage: scripts/build-core android|ios [output-dir]\n' >&2; exit 2; }
+target="$1"
+out="${2:-$ROOT/dist/core/$target}"
+mkdir -p "$out"
+cd "$ROOT"
+
+case "$target" in
+    android)
+        ndk_root="${ANDROID_NDK_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}/ndk/27.2.12479018}"
+        host_tag="$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)"
+        cc="${CC:-$ndk_root/toolchains/llvm/prebuilt/$host_tag/bin/aarch64-linux-android28-clang}"
+        [[ -x "$cc" ]] || { printf 'Android NDK clang not found at %s\n' "$cc" >&2; exit 1; }
+        GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$cc" \
+            go build -trimpath -buildmode=c-shared -ldflags="-s -w" \
+            -o "$out/libtacita_core.so" ./cmd/tacita-core
+        printf '%s\n' "$out/libtacita_core.so" "$out/libtacita_core.h"
+        ;;
+    ios)
+        if [[ "$(uname -s)" == Darwin ]]; then
+            sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+            cc_bin="$(xcrun --sdk iphoneos --find clang)"
+            ar_bin="$(xcrun --sdk iphoneos --find ar)"
+            extra=""
+        else
+            swift_tc="${SWIFT_TOOLCHAIN:-$HOME/.local/share/swiftly/toolchains/6.4.4/usr/bin}"
+            darwin_bundle="${DARWIN_SDK_BUNDLE:-$HOME/.swiftpm/swift-sdks/darwin.artifactbundle}"
+            sdk="$darwin_bundle/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.3.sdk"
+            lld="$darwin_bundle/toolset/bin/ld64.lld"
+            cc_bin="$swift_tc/clang"
+            ar_bin="$swift_tc/llvm-ar"
+            extra="-fuse-ld=$lld"
+        fi
+        wrapper="$(mktemp)"
+        trap 'rm -f "$wrapper"' EXIT
+        cat > "$wrapper" <<EOF
+#!/usr/bin/env bash
+exec "$cc_bin" -target arm64-apple-ios17.0 -isysroot "$sdk" -F"$sdk/System/Library/Frameworks" $extra -Wno-unused-command-line-argument "\$@"
+EOF
+        chmod +x "$wrapper"
+        GOOS=ios GOARCH=arm64 CGO_ENABLED=1 CC="$wrapper" AR="$ar_bin" \
+            go build -trimpath -buildmode=c-archive -ldflags="-s -w" \
+            -o "$out/libtacita_core.a" ./cmd/tacita-core
+        printf '%s\n' "$out/libtacita_core.a" "$out/libtacita_core.h"
+        ;;
+    *)
+        printf 'unsupported target %s (expected android or ios)\n' "$target" >&2
+        exit 2
+        ;;
+esac
