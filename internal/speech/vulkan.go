@@ -1,10 +1,11 @@
-//go:build vulkan
+//go:build tcpp || vulkan
 
 package speech
 
-// Built with -tags vulkan against libtranscribe (transcribe.cpp v0.4.1 with
-// its Vulkan backend); scripts/install --vulkan sets CGO_CFLAGS and
-// CGO_LDFLAGS and ships the libraries next to the binary.
+// Built with -tags tcpp (or -tags vulkan) against libtranscribe
+// (transcribe.cpp v0.6.0 with Metal on macOS, Vulkan on Linux, and
+// CPU_REPACK SIMD kernels everywhere). scripts/build-transcribe builds the
+// library and release/install scripts ship it beside the binary.
 
 /*
 #cgo LDFLAGS: -ltranscribe
@@ -46,10 +47,22 @@ import (
 // The log callback must be installed once, before any model loads.
 func init() { C.quiet() }
 
-// Vulkan is the final Parakeet recognizer on transcribe.cpp's Vulkan
-// backend, loaded lazily from a GGUF file. It is safe for concurrent use;
-// decodes are serialized, as the library allows one run in flight per
-// model.
+var (
+	initBackendsOnce sync.Once
+	initBackendsErr  error
+)
+
+func initBackends() error {
+	initBackendsOnce.Do(func() {
+		initBackendsErr = check(C.transcribe_init_backends_default(), "initializing backends")
+	})
+	return initBackendsErr
+}
+
+// Vulkan is the final Parakeet recognizer backed by transcribe.cpp (Metal on
+// macOS, Vulkan on Linux when available, or CPU_REPACK SIMD everywhere),
+// loaded lazily from a GGUF file. It is safe for concurrent use; decodes are
+// serialized, as the library allows one run in flight per model.
 type Vulkan struct {
 	cfg   VulkanConfig
 	mu    sync.Mutex
@@ -64,7 +77,7 @@ type Vulkan struct {
 // the first decode.
 func NewVulkan(cfg VulkanConfig) (*Vulkan, error) {
 	if info, err := os.Stat(cfg.Model); err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
-		return nil, fmt.Errorf("GGUF model missing: %s; run tacita models install --vulkan", cfg.Model)
+		return nil, fmt.Errorf("GGUF model missing: %s; run tacita models install", cfg.Model)
 	}
 	return &Vulkan{cfg: cfg}, nil
 }
@@ -76,20 +89,39 @@ func check(st C.transcribe_status, what string) error {
 	return fmt.Errorf("transcribe.cpp %s: %s", what, C.GoString(C.transcribe_status_string(C.int(st))))
 }
 
-// load opens the model on a Vulkan device and proves it with one decode,
-// so a driver that loads but cannot compute fails here rather than on the
-// first dictation. It also builds the shaders the first decode needs.
+// load opens the model on the configured backend and proves it with one
+// decode, so a driver that loads but cannot compute fails here rather than on
+// the first dictation. It also builds the shaders the first decode needs.
 // Callers hold v.mu.
 func (v *Vulkan) load() error {
 	if v.sess != nil {
 		return nil
 	}
-	if !bool(C.transcribe_backend_available(C.TRANSCRIBE_BACKEND_VULKAN)) {
-		return errors.New("no Vulkan device available")
+	if err := initBackends(); err != nil {
+		return err
+	}
+	var req C.transcribe_backend_request
+	switch v.cfg.Backend {
+	case "", "auto":
+		req = C.TRANSCRIBE_BACKEND_AUTO
+	case "metal":
+		if !bool(C.transcribe_backend_available(C.TRANSCRIBE_BACKEND_METAL)) {
+			return errors.New("no Metal device available")
+		}
+		req = C.TRANSCRIBE_BACKEND_METAL
+	case "vulkan":
+		if !bool(C.transcribe_backend_available(C.TRANSCRIBE_BACKEND_VULKAN)) {
+			return errors.New("no Vulkan device available")
+		}
+		req = C.TRANSCRIBE_BACKEND_VULKAN
+	case "cpu":
+		req = C.TRANSCRIBE_BACKEND_CPU
+	default:
+		return fmt.Errorf("unknown transcribe.cpp backend %q", v.cfg.Backend)
 	}
 	var lp C.struct_transcribe_model_load_params
 	C.transcribe_model_load_params_init(&lp)
-	lp.backend = C.TRANSCRIBE_BACKEND_VULKAN
+	lp.backend = req
 	path := C.CString(v.cfg.Model)
 	defer C.free(unsafe.Pointer(path))
 	if err := check(C.transcribe_model_load_file(path, &lp, &v.model), "loading "+v.cfg.Model); err != nil {

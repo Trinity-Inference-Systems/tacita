@@ -13,11 +13,26 @@ OUT="${1:-$ROOT/dist}"
 SHORT_VERSION="$("$ROOT/scripts/version")"
 cd "$ROOT"
 
-CC="${CC:-x86_64-w64-mingw32-gcc}"
+if [[ -z "${CC:-}" ]]; then
+    if command -v x86_64-w64-mingw32-gcc-posix >/dev/null; then
+        CC=x86_64-w64-mingw32-gcc-posix
+    else
+        CC=x86_64-w64-mingw32-gcc
+    fi
+fi
+if [[ -z "${CXX:-}" ]]; then
+    if command -v x86_64-w64-mingw32-g++-posix >/dev/null; then
+        CXX=x86_64-w64-mingw32-g++-posix
+    else
+        CXX=x86_64-w64-mingw32-g++
+    fi
+fi
 WINDRES="${WINDRES:-x86_64-w64-mingw32-windres}"
-for tool in go "$CC" "$WINDRES" zip; do
+for tool in go "$CC" "$CXX" "$WINDRES" cmake git zip; do
     command -v "$tool" >/dev/null || { printf 'build-windows needs %s\n' "$tool" >&2; exit 2; }
 done
+
+tcpp_prefix="$(CC="$CC" CXX="$CXX" scripts/build-transcribe --os windows --arch x86_64)"
 
 version="$(scripts/version --stamp)"
 IFS=. read -r major minor patch <<<"$SHORT_VERSION"
@@ -38,14 +53,50 @@ rm -rf "$stage" "$OUT/$name.zip"
 mkdir -p "$stage"
 ldflags="-s -w -X gitlab.com/integral-inference/tacita/internal/version.Version=$version"
 export GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC
-go build -trimpath -ldflags "$ldflags" -o "$stage/tacita.exe" ./cmd/tacita
-go build -trimpath -ldflags "$ldflags -H windowsgui" -o "$stage/Tacita App.exe" ./cmd/tacita
-unset GOOS GOARCH CGO_ENABLED
+export CGO_CFLAGS="${CGO_CFLAGS:--g -O2} -I$tcpp_prefix/include"
+export CGO_LDFLAGS="${CGO_LDFLAGS:--g -O2} -L$tcpp_prefix/lib"
+go build -trimpath -tags tcpp -ldflags "$ldflags" -o "$stage/tacita.exe" ./cmd/tacita
+go build -trimpath -tags tcpp -ldflags "$ldflags -H windowsgui" -o "$stage/Tacita App.exe" ./cmd/tacita
+unset GOOS GOARCH CGO_ENABLED CGO_CFLAGS CGO_LDFLAGS
 
 libs="$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-windows)/lib/x86_64-pc-windows-gnu"
 cp "$libs/sherpa-onnx-c-api.dll" "$libs/onnxruntime.dll" "$stage/"
+cp "$tcpp_prefix/bin/"*.dll "$stage/"
+# mingw-w64 -posix links libwinpthread-1.dll dynamically so all ggml DLLs share one pthread table.
+objdump="${OBJDUMP:-x86_64-w64-mingw32-objdump}"
+if command -v "$objdump" >/dev/null && "$objdump" -p "$stage/libtranscribe.dll" | grep -i 'DLL Name: libwinpthread-1\.dll' >/dev/null; then
+    wp_dll="$("$CC" -print-file-name=libwinpthread-1.dll)"
+    if [[ ! -f "$wp_dll" ]]; then
+        wp_dir="$(dirname "$("$CC" -print-file-name=libwinpthread.dll.a)")"
+        for cand in "$wp_dir/libwinpthread-1.dll" "$wp_dir/../bin/libwinpthread-1.dll" /usr/x86_64-w64-mingw32/lib/libwinpthread-1.dll /usr/x86_64-w64-mingw32/bin/libwinpthread-1.dll; do
+            if [[ -f "$cand" ]]; then wp_dll="$cand"; break; fi
+        done
+    fi
+    if [[ ! -f "$wp_dll" ]]; then
+        printf 'build-windows: libtranscribe.dll needs libwinpthread-1.dll, not found in toolchain\n' >&2
+        exit 1
+    fi
+    cp "$wp_dll" "$stage/libwinpthread-1.dll"
+fi
 chmod 644 "$stage/"*.dll
+if command -v "$objdump" >/dev/null; then
+    for bin in "$stage/"*.exe "$stage/"*.dll; do
+        while read -r dll; do
+            case "${dll,,}" in
+                kernel32.dll|msvcrt.dll|advapi32.dll|user32.dll|gdi32.dll|shell32.dll|ole32.dll|oleaut32.dll|ws2_32.dll|winmm.dll|imm32.dll|comdlg32.dll|shlwapi.dll|uxtheme.dll|dwmapi.dll|dbghelp.dll|setupapi.dll|dxgi.dll|bcrypt.dll|crypt32.dll|ntdll.dll|secur32.dll|userenv.dll|ucrtbase.dll|api-ms-win-*)
+                    ;;
+                *)
+                    if [[ ! -f "$stage/$dll" ]]; then
+                        printf 'build-windows: %s imports unbundled DLL %s\n' "$(basename "$bin")" "$dll" >&2
+                        exit 1
+                    fi
+                    ;;
+            esac
+        done < <("$objdump" -p "$bin" | awk '/DLL Name:/ {print $3}')
+    done
+fi
 scripts/copy-licenses "$stage/tacita.exe" "$stage/licenses"
+cp "$tcpp_prefix/share/licenses/transcribe/"* "$stage/licenses/"
 
 (cd "$OUT" && zip -qr "$name.zip" "$name")
 printf '%s\n' "$OUT/$name.zip"

@@ -17,7 +17,9 @@ type Group string
 const (
 	Core    Group = "core"    // dictation: VAD, wake words, live preview, final ASR
 	Meeting Group = "meeting" // meeting and collaborative speaker labels
-	Vulkan  Group = "vulkan"  // optional GPU final ASR (asr.engine = "vulkan")
+	// Vulkan is kept as an accepted CLI/API group alias; the unified GGUF final
+	// model now installs in Core for Metal, Vulkan and CPU backends alike.
+	Vulkan Group = "vulkan"
 )
 
 // Artifact is one downloaded object.
@@ -59,7 +61,8 @@ func (m Model) DownloadSize() int64 {
 const (
 	kwsName    = "sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20"
 	streamName = "sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05"
-	finalName  = "parakeet-unified-en-0.6b-int8-pw"
+	finalName  = "parakeet-unified-en-0.6b-ud-mxfp4-q6-gptq"
+	finalFile  = "parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ-d10.gguf"
 	segName    = "sherpa-onnx-pyannote-segmentation-3-0"
 	embedName  = "nemo_en_titanet_small.onnx"
 	// The echo canceller: DTLN-aec (128 units) as exported to ONNX by
@@ -67,10 +70,7 @@ const (
 	echoName     = "dtln-aec-128"
 	echoGitHub   = "https://raw.githubusercontent.com/fastrepl/anarlog/35f1799e25526cdcdb26718cadb6040f42d8fa46/crates/aec/data/models/"
 	vadRepo      = "csukuangfj/vad"
-	vadRevision  = "fba88cd2e921609e7675c3aaf51e0b9b295da4bc"
-	ggufName     = "parakeet-unified-en-0.6b-gguf"
-	ggufRepo     = "handy-computer/parakeet-unified-en-0.6b-gguf"
-	ggufRev      = "7e948f21b7bdbac698d3318db9d350f1096f3b6c" // Hex's pin
+	vadRevision  = "fba88cd2e9246b6706f98ec13c7c50c6b299181f2474fa05cbc8046acc274396"
 	sherpaGitHub = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
 	// Generic packages of this project on GitLab, public; a file that
 	// changed there fails its SHA-256 check instead of installing.
@@ -119,29 +119,24 @@ var Catalog = []Model{
 			Size:   134369642, Archive: true}},
 		License: "Apache-2.0", LicenseURL: "https://huggingface.co/GilgameshWind/X-ASR-zh-en",
 	},
-	// Sherpa's current Unified export exposes only its offline graph, so X-ASR
-	// remains the independent low-latency preview model.
-	//
-	// The final model is sherpa-onnx's fp32 export of Parakeet Unified,
-	// re-quantized to per-channel int8 MatMul weights with the encoder's
-	// pointwise convolutions as MatMul (experiments/quant/requant.py
-	// --pointwise-matmul). It decodes about twice as fast as sherpa-onnx's own
-	// int8 export, whose ConvInteger layers are slow, at the same accuracy on
-	// the daemon's level-normalized input (experiments/results/quant). The
-	// NVIDIA Open Model License requires its text and the NOTICE with copies.
+	// Unified English 0.6B quantized with sensitivity-guided mixed precision
+	// (Q8_0 on pred/joint/pre_encode, Q6_K on 83 outlier projections, and
+	// regularized 2nd-order float64 Cholesky H^-1 Hessian GPTQ MXFP4 with
+	// --damp 0.10 on the 182 bulk layers; experiments/results/quant-mxfp4).
+	// Runs via transcribe.cpp v0.6.0 on Metal (macOS), Vulkan (Linux) and
+	// CPU_REPACK SIMD (AVX2 / ARM64 NEON dotprod), replacing both the 688 MB
+	// ONNX int8 export and the 731 MB Q8_0 GGUF at 356 MB with better accuracy
+	// on FLEURS, Dictation, AMI and quiet speech.
 	{
-		ID: "final_en", Title: "Transcription", Detail: "NVIDIA Parakeet Unified English 0.6B (int8, per-channel)", Group: Core,
+		ID: "final_en", Title: "Transcription", Detail: "NVIDIA Parakeet Unified English 0.6B (UD-MXFP4-Q6 Hessian GPTQ, GGUF)", Group: Core,
 		Relative: finalName,
-		Required: []string{"tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "NOTICE.txt", "LICENSE.md"},
+		Required: []string{finalFile, "NOTICE.txt", "LICENSE.md"},
 		Artifacts: []Artifact{
-			gitlab(finalName, "1.0.0", "tokens.txt", "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff", 8952),
-			gitlab(finalName, "1.0.0", "encoder.int8.onnx", "9f17f17513d28e92e5ccb73ca05fcf2db8a4694687ed18bf569a96cf49e83b63", 657295767),
-			gitlab(finalName, "1.0.0", "decoder.int8.onnx", "33fad12d9234605d0faa1ba0b1778956debcdc9aa29438214eb70796f2c92cc0", 28885609),
-			gitlab(finalName, "1.0.0", "joiner.int8.onnx", "36432a28f5abc8e7ba45ce3826814af73bd6ad58a1d0789f913bad32840493dc", 1747400),
+			gitlab(finalName, "1.0.0", finalFile, "79a4ecc013e23b5666976285086ff01738b558dcc9e50d9b8c414e15d1da8e6d", 373661696),
 			gitlab(finalName, "1.0.0", "NOTICE.txt", "4744c0589f0156e1779731c3a0cd6bf7c79021bb843470b566ae9b9c9bd0bac7", 822),
 			gitlab(finalName, "1.0.0", "LICENSE.md", "d2b4c8dcdd492235d0de45cef37669cca59115af07e38757b5cecfd9fb546b5e", 10526),
 		},
-		License: "NVIDIA Open Model License (re-quantized derivative)", LicenseURL: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/",
+		License: "NVIDIA Open Model License (Hessian-GPTQ quantized derivative)", LicenseURL: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/",
 	},
 	{
 		ID: "segmentation", Title: "Speaker turns", Detail: "pyannote segmentation 3.0", Group: Meeting,
@@ -169,15 +164,6 @@ var Catalog = []Model{
 				SHA256: "6b6e312f701a3fad2aac2981ca1ed978d25dffa0bc8da9f33235a2e91f56705a"},
 		},
 		License: "MIT", LicenseURL: "https://github.com/breizhn/DTLN-aec/blob/main/LICENSE",
-	},
-	// The same Unified English model as final_en, exported for transcribe.cpp
-	// (Q8_0). Only builds made with -tags vulkan use it.
-	{
-		ID: "final_en_vulkan", Title: "GPU transcription", Detail: "NVIDIA Parakeet Unified English 0.6B (GGUF Q8_0, Vulkan)",
-		Group: Vulkan, Relative: ggufName, Required: []string{"parakeet-unified-en-0.6b-Q8_0.gguf"},
-		Artifacts: []Artifact{hf(ggufRepo, ggufRev, "parakeet-unified-en-0.6b-Q8_0.gguf",
-			"4b50b6dd862bf6e346929aaf4f5eaacec003bfa3f56462d6c874b41ef2f38795", 731357568)},
-		License: "NVIDIA Open Model License (model); CC-BY-4.0 (GGUF export)", LicenseURL: "https://huggingface.co/" + ggufRepo,
 	},
 }
 

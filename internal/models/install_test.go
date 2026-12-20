@@ -251,21 +251,22 @@ func TestArchivesRejectLinksAndBadHashes(t *testing.T) {
 	}
 }
 
-func TestVulkanModelIsOptionalAndWhereTheConfigLooks(t *testing.T) {
-	for _, m := range Select(Core, Meeting) {
-		if m.Group == Vulkan {
-			t.Fatalf("%s installs by default", m.ID)
+func TestCoreFinalModelMatchesDefaultConfigGGUF(t *testing.T) {
+	var final *Model
+	for _, m := range Select(Core) {
+		if m.ID == "final_en" {
+			mm := m
+			final = &mm
+			break
 		}
 	}
-	gpu := Select(Vulkan)
-	if len(gpu) != 1 {
-		t.Fatalf("vulkan models: %v", gpu)
+	if final == nil {
+		t.Fatal("final_en missing from Core catalog")
 	}
-	m := gpu[0]
-	if want := config.Default().ASR.FinalGGUF; "models/"+m.Relative+"/"+m.Required[0] != want {
-		t.Fatalf("installs %s/%s, config reads %s", m.Relative, m.Required[0], want)
+	if want := config.Default().ASR.FinalGGUF; "models/"+final.Relative+"/"+final.Required[0] != want {
+		t.Fatalf("installs %s/%s, config reads %s", final.Relative, final.Required[0], want)
 	}
-	if _, err := Verify(t.TempDir(), Vulkan); err == nil || !strings.Contains(err.Error(), "tacita models install --vulkan") {
-		t.Fatalf("vulkan verify: %v", err)
+	if _, err := Verify(t.TempDir(), Core); err == nil || !strings.Contains(err.Error(), "tacita models install") {
+		t.Fatalf("core verify: %v", err)
 	}
 }

@@ -44,11 +44,13 @@ type ASR struct {
 	Streaming string `toml:"streaming"` // live preview model
 	FinalEN   string `toml:"final_en"`  // authoritative transcript, decoded at pauses
 	Threads   int    `toml:"threads"`
-	// Engine runs the final recognizer: "sherpa" (CPU, every build) or
-	// "vulkan" (transcribe.cpp on the GPU, only in builds made with -tags
-	// vulkan; other builds fall back to sherpa with a warning).
+	// Engine runs the final recognizer: "auto" (transcribe.cpp: Metal on macOS,
+	// Vulkan on Linux when available, CPU_REPACK SIMD otherwise; falls back to
+	// sherpa-onnx if built without libtranscribe or the GGUF is not installed),
+	// "metal" (require Metal), "vulkan" (require Vulkan), "cpu" (transcribe.cpp
+	// CPU_REPACK), or "sherpa".
 	Engine    string `toml:"engine"`
-	FinalGGUF string `toml:"final_gguf"` // GGUF export of the final model for engine "vulkan"
+	FinalGGUF string `toml:"final_gguf"` // GGUF final model (UD-MXFP4-Q6 Hessian GPTQ)
 	// Spinning lets ONNX Runtime's idle worker threads spin-wait between
 	// operators. Off by default: on a Ryzen 7 8845H it cost 2.3 times the
 	// CPU during dictation for 34 ms less p90 release-to-text.
@@ -193,7 +195,8 @@ const (
 	// model, the default until the per-channel re-quantization replaced it.
 	previousFinalENModel = "models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
 	legacyFinalENModel   = "models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
-	defaultFinalGGUF     = "models/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf"
+	defaultFinalGGUF     = "models/parakeet-unified-en-0.6b-ud-mxfp4-q6-gptq/parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ-d10.gguf"
+	previousFinalGGUF    = "models/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf"
 )
 
 // FinalENFallback names the model to use while the default final model is
@@ -209,8 +212,11 @@ func (c *Config) FinalENFallback() string {
 
 // Final recognizer engines (asr.engine).
 const (
-	EngineSherpa = "sherpa"
+	EngineAuto   = "auto"
+	EngineMetal  = "metal"
 	EngineVulkan = "vulkan"
+	EngineCPU    = "cpu"
+	EngineSherpa = "sherpa"
 )
 
 // MaxPreRoll is the longest pre-roll the daemon keeps buffered before a start.
@@ -228,7 +234,7 @@ func Default() *Config {
 			Streaming: "models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05",
 			FinalEN:   defaultFinalENModel,
 			Threads:   4,
-			Engine:    EngineSherpa,
+			Engine:    EngineAuto,
 			FinalGGUF: defaultFinalGGUF},
 		Audio: Audio{PreRoll: 0.4, ReleaseTail: 0.1},
 		Polish: Polish{Deterministic: true, Filler: true, Emoji: true, Enabled: true, Phonetic: true,
@@ -286,6 +292,9 @@ func (c *Config) decode(text string) error {
 	// untouched.
 	if c.ASR.FinalEN == legacyFinalENModel || c.ASR.FinalEN == previousFinalENModel {
 		c.ASR.FinalEN = defaultFinalENModel
+	}
+	if c.ASR.FinalGGUF == previousFinalGGUF {
+		c.ASR.FinalGGUF = defaultFinalGGUF
 	}
 	// paste_last arrived after people chose their shortcuts: a default that
 	// collides with one of theirs stays unbound instead of invalidating the file.
@@ -371,9 +380,9 @@ func (c *Config) Validate() error {
 		add(errors.New("asr.threads must be between 1 and 64"))
 	}
 	switch c.ASR.Engine {
-	case EngineSherpa, EngineVulkan:
+	case EngineAuto, EngineMetal, EngineVulkan, EngineCPU, EngineSherpa:
 	default:
-		add(fmt.Errorf("asr.engine must be %q or %q", EngineSherpa, EngineVulkan))
+		add(fmt.Errorf("asr.engine must be %q, %q, %q, %q or %q", EngineAuto, EngineMetal, EngineVulkan, EngineCPU, EngineSherpa))
 	}
 	add(inRange("asr.blank_penalty", c.ASR.BlankPenalty, 0, 5))
 	add(inRange("audio.pre_roll", c.Audio.PreRoll, 0, MaxPreRoll))

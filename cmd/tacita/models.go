@@ -21,7 +21,7 @@ func cmdModels(args []string) error {
 	action := args[0]
 	fs := flag.NewFlagSet("models "+action, flag.ContinueOnError)
 	meeting := fs.Bool("meeting", false, "include the optional speaker-labelling models")
-	vulkan := fs.Bool("vulkan", false, "include the GGUF model for asr.engine = \"vulkan\" (builds made with scripts/install --vulkan)")
+	vulkan := fs.Bool("vulkan", false, "accepted for compatibility; the unified GGUF final model is now included in the default install")
 	if err := fs.Parse(args[1:]); err != nil {
 		return exitCode(2)
 	}

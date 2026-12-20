@@ -1,11 +1,11 @@
-//go:build !vulkan
+//go:build !(tcpp || vulkan)
 
 package speech
 
 import "errors"
 
-// ErrNoVulkan is NewVulkan's error in builds made without -tags vulkan.
-var ErrNoVulkan = errors.New("built without Vulkan support (install with scripts/install --vulkan)")
+// ErrNoVulkan is NewVulkan's error in builds made without -tags tcpp.
+var ErrNoVulkan = errors.New("built without transcribe.cpp support (build with -tags tcpp)")
 
 // Vulkan is unavailable in this build; NewVulkan always fails.
 type Vulkan struct{}

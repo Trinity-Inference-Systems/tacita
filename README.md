@@ -229,7 +229,7 @@ Tacita runs on Wayland desktops: GNOME 45 or later, KDE Plasma, Hyprland (includ
 
 Apps can't see the fn key on Linux. To dictate, press the shortcut once to start and again to finish, hold it where your desktop reports key releases (GNOME 48 or later, KDE Plasma, Hyprland global binds, or `ptt`/`ptt-stop` binds), or click the microphone on the pill.
 
-**Optional: final transcripts on the GPU.** From a source checkout, `scripts/install --vulkan` (it combines with `--desktop`) also builds [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) v0.4.1 with Vulkan and a Tacita that can use it; the build needs git, cmake, a C++ compiler, glslc and the Vulkan headers (`sudo apt install git cmake g++ glslc libvulkan-dev`). Then run `tacita models install --vulkan`, set `engine = "vulkan"` under `[asr]` in `config.toml` and restart Tacita. It runs the same Parakeet Unified model, exported to GGUF at 8 bits, on the GPU. On a Radeon 780M, 24 read dictations came out as accurately as on the CPU (4.14% against 4.32% word error rate, a tie), and the time from stop to paste fell from 0.30 s to 0.08 s at the median and from 0.55 s to 0.19 s at the 90th percentile. If the GPU model fails to load or decode, Tacita logs it and goes back to the CPU recognizer. This build needs the Vulkan loader (`libvulkan.so.1`) to start.
+**Final recognizer backend (`transcribe.cpp` v0.6.0).** Release builds and `scripts/install` bundle [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) v0.6.0 with our `CPU_REPACK` `MXFP4` SIMD patch and install the 356 MB sensitivity-guided mixed-precision Parakeet Unified 0.6B model (`UD-MXFP4-Q6` Hessian GPTQ, `experiments/results/quant-mxfp4`). By default (`asr.engine = "auto"`), Tacita runs it on Metal (Apple Silicon), Vulkan (Linux when a Vulkan driver is present — the module loads dynamically so systems without `libvulkan.so.1` still start cleanly), or AVX2/AVX-512/NEON `CPU_REPACK` SIMD (Windows, Intel Macs, and Linux without Vulkan). On a Ryzen 7 8845H + Radeon 780M, `UD-MXFP4-Q6-GPTQ` cuts peak RSS roughly 3× vs `sherpa-onnx` while improving accuracy across FLEURS, dictation, AMI and quiet speech, running at ~0.048 RTF on CPU and ~0.025 RTF on Vulkan. Set `engine = "cpu"`, `"vulkan"`, or `"sherpa"` under `[asr]` in `config.toml` to force a specific backend; if `transcribe.cpp` or the GGUF model is unavailable, Tacita falls back cleanly to `sherpa-onnx`. Building from source on Linux needs `git`, `cmake`, `g++` (plus `glslc`, `spirv-headers`, and `libvulkan-dev` for Vulkan support; pass `scripts/install --no-vulkan` for CPU-only).
 
 ## Using Tacita
 
@@ -348,7 +348,7 @@ A few settings exist only in the file:
 | `asr.threads` | `4` | CPU threads per recognizer. On an 8-core Ryzen 7 8845H, 8 threads brought the 90th-percentile time from stop to text from 0.58 s to 0.48 s for 30% more CPU. |
 | `asr.spinning` | `false` | Lets ONNX Runtime's threads spin while they wait. On the same machine it used 2.3 times the CPU during dictation to save 34 ms at the 90th percentile. |
 | `asr.blank_penalty` | `0` | Biases the final recognizer against skipping audio: fewer dropped words, more inserted ones. 0.25 was neutral on dictation; 0.5 and above dropped more words. |
-| `asr.engine` | `"sherpa"` | `"vulkan"` runs the final recognizer on the GPU in builds made with `scripts/install --vulkan` (see [Install on Linux](#install-on-linux)). |
+| `asr.engine` | `"auto"` | Final recognizer backend: `"auto"` (Metal on Apple Silicon, Vulkan on Linux when available, `CPU_REPACK` SIMD otherwise), `"vulkan"`, `"cpu"`, or `"sherpa"`. |
 | `audio.pre_roll` | `0.4` | Seconds of audio kept from before a key or click start. |
 | `audio.release_tail` | `0.1` | Seconds of audio kept after you release the key or stop; 0.1 s keeps the end of your last word without waiting longer. |
 
@@ -358,7 +358,7 @@ A few settings exist only in the file:
 tacita start | stop | status        start, quit or inspect the background app
 tacita settings                     open Settings
 tacita recover                      copy the latest text that couldn't be pasted
-tacita models install|verify [--meeting] [--vulkan]
+tacita models install|verify [--meeting]
 tacita ctl [--print] start|stop|push|dictate|raw|meeting|collaborative|ptt|ptt-stop|cancel|toggle|paste-last|reload
 tacita shortcuts apply|remove       register GNOME shortcuts (Linux, GNOME 47 or older)
 tacita run [--dry-run] [--input file.wav] [--no-ui]

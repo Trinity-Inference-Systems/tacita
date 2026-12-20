@@ -109,19 +109,24 @@ func TestFallbackRefinerRetriesAFailedDecodeOnBackup(t *testing.T) {
 func TestFinalRefinerChoice(t *testing.T) {
 	sherpa := &fakeRecognizer{name: "sherpa"}
 	cfg := config.Default()
+	cfg.ASR.Engine = config.EngineSherpa
 	var log lines
 	if r := finalRefiner(cfg, sherpa, &log); r != sherpa || len(log) != 0 {
-		t.Fatalf("default engine: %T, log %q", r, log)
+		t.Fatalf("sherpa engine: %T, log %q", r, log)
 	}
-	// A missing GGUF file (or, without -tags vulkan, the build itself)
+	// A missing GGUF file (or, without -tags tcpp, the build itself)
 	// leaves sherpa in charge and says why.
-	cfg.ASR.Engine = config.EngineVulkan
-	cfg.ASR.FinalGGUF = filepath.Join(t.TempDir(), "missing.gguf")
-	if r := finalRefiner(cfg, sherpa, &log); r != sherpa {
-		t.Fatalf("vulkan without a model: %T", r)
-	}
-	if len(log) != 1 || !strings.Contains(log[0], "using sherpa-onnx") {
-		t.Fatalf("log %q", log)
+	for _, engine := range []string{config.EngineAuto, config.EngineVulkan, config.EngineCPU} {
+		log = nil
+		cfg = config.Default()
+		cfg.ASR.Engine = engine
+		cfg.ASR.FinalGGUF = filepath.Join(t.TempDir(), "missing.gguf")
+		if r := finalRefiner(cfg, sherpa, &log); r != sherpa {
+			t.Fatalf("%s without a model: %T", engine, r)
+		}
+		if len(log) != 1 || !strings.Contains(log[0], "using sherpa-onnx") {
+			t.Fatalf("%s log %q", engine, log)
+		}
 	}
 }
 

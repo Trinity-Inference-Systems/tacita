@@ -1,0 +1,300 @@
+#!/usr/bin/env bash
+# Build patched transcribe.cpp v0.6.0 (with CPU_REPACK MXFP4 SIMD kernels)
+# into a cached prefix for Linux, macOS or Windows, and print the prefix path.
+#
+#   Linux (x86_64, aarch64):
+#     shared libtranscribe + dynamic ggml backends (all CPU ISA variants +
+#     optional Vulkan module that degrades cleanly when libvulkan.so.1 is absent).
+#   macOS (arm64, x86_64):
+#     arm64: shared libtranscribe with embedded Metal shaders + CPU.
+#     x86_64: shared libtranscribe with AVX2/FMA/F16C CPU_REPACK (macOS 13+ floor).
+#   Windows (x86_64 via mingw-w64):
+#     shared libtranscribe.dll + dynamic ggml CPU ISA variant DLLs with static
+#     MinGW runtime so no extra libgcc/libstdc++/winpthread DLLs are needed.
+#
+# usage: scripts/build-transcribe [--os linux|darwin|windows]
+#                                 [--arch x86_64|aarch64|arm64]
+#                                 [--vulkan|--no-vulkan]
+#                                 [--cache DIR]
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TCPP_TAG=v0.6.0
+TCPP_COMMIT=fcdf11ce393741db1bf7a84c9d3b6d74c6684866
+PATCHES=(
+    "$ROOT/packaging/patches/transcribe-cpu-repack-mxfp4.patch"
+    "$ROOT/packaging/patches/transcribe-mingw-compat.patch"
+    "$ROOT/packaging/patches/transcribe-aarch64-gcc12.patch"
+)
+
+usage() {
+    printf 'usage: scripts/build-transcribe [--os linux|darwin|windows] [--arch x86_64|aarch64|arm64] [--vulkan|--no-vulkan] [--cache DIR]\n' >&2
+    exit 2
+}
+
+host_os() {
+    case "$(uname -s)" in
+        Linux) echo linux ;;
+        Darwin) echo darwin ;;
+        MINGW* | MSYS* | CYGWIN*) echo windows ;;
+        *) printf 'unsupported host OS %s\n' "$(uname -s)" >&2; exit 2 ;;
+    esac
+}
+
+host_arch() {
+    case "$(uname -m)" in
+        x86_64 | amd64) echo x86_64 ;;
+        aarch64 | arm64) echo aarch64 ;;
+        *) printf 'unsupported host arch %s\n' "$(uname -m)" >&2; exit 2 ;;
+    esac
+}
+
+os="$(host_os)"
+arch="$(host_arch)"
+vulkan=auto
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/tacita"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --os) [[ $# -ge 2 ]] || usage; os="$2"; shift ;;
+        --arch) [[ $# -ge 2 ]] || usage; arch="$2"; shift ;;
+        --vulkan) vulkan=on ;;
+        --no-vulkan) vulkan=off ;;
+        --cache) [[ $# -ge 2 ]] || usage; cache="$2"; shift ;;
+        *) usage ;;
+    esac
+    shift
+done
+
+case "$os" in
+    linux | darwin | windows) ;;
+    *) printf 'unsupported target OS %s\n' "$os" >&2; exit 2 ;;
+esac
+case "$arch" in
+    x86_64 | amd64) arch=x86_64 ;;
+    aarch64 | arm64)
+        if [[ "$os" == darwin ]]; then arch=arm64; else arch=aarch64; fi
+        ;;
+    *) printf 'unsupported target arch %s\n' "$arch" >&2; exit 2 ;;
+esac
+
+linux_gnu_triple() {
+    case "$1" in
+        x86_64) echo x86_64-linux-gnu ;;
+        aarch64) echo aarch64-linux-gnu ;;
+    esac
+}
+
+has_linux_vulkan_deps() {
+    command -v glslc >/dev/null || return 1
+    [[ -f /usr/include/vulkan/vulkan.h || -f /usr/local/include/vulkan/vulkan.h ]] || return 1
+    # ggml-vulkan requires SPIRV-HeadersConfig.cmake (package spirv-headers).
+    compgen -G "/usr/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake" >/dev/null ||
+        compgen -G "/usr/local/share/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake" >/dev/null ||
+        compgen -G "/usr/lib/*/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake" >/dev/null ||
+        compgen -G "/usr/lib/cmake/SPIRV-Headers/SPIRV-HeadersConfig.cmake" >/dev/null || return 1
+    local gnu
+    gnu="$(linux_gnu_triple "$arch")"
+    [[ -e "/usr/lib/$gnu/libvulkan.so" || -e "/usr/lib/libvulkan.so" || -e "/usr/lib64/libvulkan.so" || -e "/usr/local/lib/libvulkan.so" ]] || return 1
+    return 0
+}
+
+vk_on=OFF
+if [[ "$os" == linux ]]; then
+    case "$vulkan" in
+        on)
+            if ! has_linux_vulkan_deps; then
+                printf 'transcribe.cpp Vulkan build needs glslc, spirv-headers and libvulkan-dev for %s\n' "$arch" >&2
+                exit 1
+            fi
+            vk_on=ON
+            ;;
+        off) vk_on=OFF ;;
+        auto)
+            if has_linux_vulkan_deps; then vk_on=ON; else vk_on=OFF; fi
+            ;;
+    esac
+fi
+
+sha256_file() {
+    if command -v sha256sum >/dev/null; then
+        sha256sum "$1" | awk '{print $1}'
+    else
+        shasum -a 256 "$1" | awk '{print $1}'
+    fi
+}
+
+patch_sha="$(cat "${PATCHES[@]}" | (sha256sum 2>/dev/null || shasum -a 256) | awk '{print $1}')"
+stamp="$TCPP_COMMIT:$patch_sha:$os:$arch:vk=$vk_on"
+base="$cache/transcribe.cpp-$TCPP_TAG"
+src="$base/src"
+build="$base/build-$os-$arch-vk$vk_on"
+prefix="$base/prefix-$os-$arch-vk$vk_on"
+
+if [[ -f "$prefix/.complete" ]] && [[ "$(cat "$prefix/.complete")" == "$stamp" ]]; then
+    printf '%s\n' "$prefix"
+    exit 0
+fi
+
+for tool in git cmake; do
+    command -v "$tool" >/dev/null || { printf 'build-transcribe needs %s\n' "$tool" >&2; exit 1; }
+done
+
+mkdir -p "$base"
+if [[ ! -d "$src" ]]; then
+    if [[ -n "${TACITA_TRANSCRIBE_SRC:-}" && -d "${TACITA_TRANSCRIBE_SRC}/.git" ]]; then
+        git clone --quiet "$TACITA_TRANSCRIBE_SRC" "$src"
+    else
+        git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$TCPP_TAG" \
+            https://github.com/handy-computer/transcribe.cpp "$src"
+    fi
+fi
+if [[ "$(git -c safe.directory="$src" -C "$src" rev-parse HEAD)" != "$TCPP_COMMIT" ]]; then
+    printf '%s is not transcribe.cpp %s (%s); remove it and retry\n' "$src" "$TCPP_TAG" "$TCPP_COMMIT" >&2
+    exit 1
+fi
+for patch in "${PATCHES[@]}"; do
+    if ! git -c safe.directory="$src" -C "$src" apply --reverse --check "$patch" 2>/dev/null; then
+        git -c safe.directory="$src" -C "$src" apply "$patch"
+    fi
+done
+
+cmake_args=(
+    -S "$src"
+    -B "$build"
+    -DCMAKE_BUILD_TYPE=Release
+    -DTRANSCRIBE_BUILD_SHARED=ON
+    -DTRANSCRIBE_BUILD_TESTS=OFF
+    -DTRANSCRIBE_BUILD_EXAMPLES=OFF
+    -DTRANSCRIBE_USE_OPENMP=OFF
+    -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF
+    -DCMAKE_INSTALL_LIBDIR=lib
+    -DCMAKE_INSTALL_BINDIR=bin
+)
+if command -v ninja >/dev/null; then
+    cmake_args+=(-G Ninja)
+fi
+
+case "$os" in
+    linux)
+        cmake_args+=(
+            -DTRANSCRIBE_GGML_BACKEND_DL=ON
+            -DGGML_CPU_ALL_VARIANTS=ON
+            -DTRANSCRIBE_X86_CONSERVATIVE=ON
+            -DTRANSCRIBE_VULKAN="$vk_on"
+        )
+        if [[ "$vk_on" == ON && -f /usr/local/include/vulkan/vulkan.hpp ]]; then
+            cmake_args+=(
+                -DVulkan_INCLUDE_DIR=/usr/local/include
+                -DCMAKE_PREFIX_PATH=/usr/local
+            )
+        fi
+        gnu="$(linux_gnu_triple "$arch")"
+        if [[ "$(host_arch)" != "$arch" ]]; then
+            cmake_args+=(
+                -DCMAKE_SYSTEM_NAME=Linux
+                -DCMAKE_SYSTEM_PROCESSOR="$arch"
+                -DCMAKE_C_COMPILER="${CC:-$gnu-gcc}"
+                -DCMAKE_CXX_COMPILER="${CXX:-$gnu-g++}"
+            )
+            if [[ "$vk_on" == ON && -e "/usr/lib/$gnu/libvulkan.so" ]]; then
+                cmake_args+=(-DVulkan_LIBRARY="/usr/lib/$gnu/libvulkan.so")
+            fi
+        fi
+        ;;
+    darwin)
+        # Pin Apple's clang shims so Homebrew LLVM clang cannot reject Apple SDK headers.
+        cc="${CC:-/usr/bin/clang}"
+        cxx="${CXX:-/usr/bin/clang++}"
+        cmake_args+=(
+            -DCMAKE_C_COMPILER="$cc"
+            -DCMAKE_CXX_COMPILER="$cxx"
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+            -DCMAKE_OSX_ARCHITECTURES="$arch"
+            -DCMAKE_MACOSX_RPATH=ON
+            -DCMAKE_INSTALL_NAME_DIR=@rpath
+        )
+        if [[ "$arch" == arm64 ]]; then
+            cmake_args+=(
+                -DTRANSCRIBE_METAL=ON
+                -DGGML_METAL=ON
+                -DGGML_METAL_EMBED_LIBRARY=ON
+                -DGGML_NATIVE=OFF
+            )
+        else
+            # macOS 13+ requires 2017+ Intel Macs, all of which support AVX2/FMA/F16C/BMI2.
+            cmake_args+=(
+                -DTRANSCRIBE_METAL=OFF
+                -DTRANSCRIBE_X86_CONSERVATIVE=ON
+                -DGGML_AVX=ON
+                -DGGML_AVX2=ON
+                -DGGML_FMA=ON
+                -DGGML_F16C=ON
+                -DGGML_BMI2=ON
+            )
+        fi
+        ;;
+    windows)
+        if [[ "$(host_os)" != windows ]]; then
+            # Debian's default mingw-w64 uses the win32 thread model (no C++17 std::mutex);
+            # prefer the -posix compilers when installed (they are part of the same package).
+            if [[ -z "${CC:-}" ]]; then
+                if command -v x86_64-w64-mingw32-gcc-posix >/dev/null; then
+                    cc=x86_64-w64-mingw32-gcc-posix
+                else
+                    cc=x86_64-w64-mingw32-gcc
+                fi
+            else
+                cc="$CC"
+            fi
+            if [[ -z "${CXX:-}" ]]; then
+                if command -v x86_64-w64-mingw32-g++-posix >/dev/null; then
+                    cxx=x86_64-w64-mingw32-g++-posix
+                else
+                    cxx=x86_64-w64-mingw32-g++
+                fi
+            else
+                cxx="$CXX"
+            fi
+            cmake_args+=(
+                -DCMAKE_SYSTEM_NAME=Windows
+                -DCMAKE_SYSTEM_PROCESSOR=AMD64
+                -DCMAKE_C_COMPILER="$cc"
+                -DCMAKE_CXX_COMPILER="$cxx"
+            )
+        fi
+        mingw_static="-static-libgcc -static-libstdc++ -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic -Wl,--exclude-libs,ALL"
+        cmake_args+=(
+            -DTRANSCRIBE_GGML_BACKEND_DL=ON
+            -DGGML_CPU_ALL_VARIANTS=ON
+            -DTRANSCRIBE_X86_CONSERVATIVE=ON
+            -DTRANSCRIBE_VULKAN=OFF
+            -DCMAKE_SHARED_LINKER_FLAGS="$mingw_static"
+            -DCMAKE_MODULE_LINKER_FLAGS="$mingw_static"
+        )
+        ;;
+esac
+
+jobs="${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
+log="$base/build-$os-$arch-vk$vk_on.log"
+printf 'Building transcribe.cpp %s (%s/%s, vulkan=%s) in %s (log: %s)\n' \
+    "$TCPP_TAG" "$os" "$arch" "$vk_on" "$build" "$log" >&2
+
+rm -rf "$build" "$prefix"
+if ! {
+    cmake "${cmake_args[@]}" &&
+        cmake --build "$build" -j"$jobs" &&
+        cmake --install "$build" --prefix "$prefix"
+} >"$log" 2>&1; then
+    tail -n 30 "$log" >&2
+    printf 'transcribe.cpp build failed; full log: %s\n' "$log" >&2
+    exit 1
+fi
+
+mkdir -p "$prefix/share/licenses/transcribe"
+cp "$src/LICENSE" "$prefix/share/licenses/transcribe/transcribe.cpp-LICENSE.txt"
+cp "$src/THIRD-PARTY-LICENSES.md" "$prefix/share/licenses/transcribe/transcribe.cpp-THIRD-PARTY-LICENSES.md"
+cp "$src/ggml/LICENSE" "$prefix/share/licenses/transcribe/ggml-LICENSE.txt"
+[[ -f "$src/src/third_party/miniz/LICENSE" ]] && cp "$src/src/third_party/miniz/LICENSE" "$prefix/share/licenses/transcribe/miniz-LICENSE.txt"
+
+printf '%s\n' "$stamp" > "$prefix/.complete"
+printf '%s\n' "$prefix"

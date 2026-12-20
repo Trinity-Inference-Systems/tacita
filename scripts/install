@@ -9,9 +9,9 @@
 #          ~/.local/bin/tacita. --desktop also installs the launcher, icon,
 #          GNOME focus extension (not enabled) and systemd user units (not
 #          enabled; an existing unit is replaced only when unedited).
-#          --vulkan also builds transcribe.cpp with Vulkan (cached under
-#          ~/.cache/tacita) and links it in for asr.engine = "vulkan"; it
-#          needs git, cmake, a C++ compiler, glslc and the Vulkan headers.
+#          Builds transcribe.cpp v0.6.0 (Metal on macOS; Vulkan + CPU_REPACK
+#          SIMD on Linux; pass --vulkan to require Vulkan or --no-vulkan for
+#          CPU-only).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN_DIR="${HOME}/.local/bin"
@@ -23,19 +23,17 @@ UNIT_EXEC='ExecStart=/usr/bin/tacita run'
 SHIPPED_UNITS=(
     ec22214e54ff0b8bbe980a90d3b602c567f34e4b03f3b621ea60f58208ed460d # 7e059aa
 )
-# transcribe.cpp for --vulkan: the release Hex pins.
-TCPP_TAG=v0.4.1
-TCPP_COMMIT=4d7c1ccefd39e5a9ea36cca5f8fefc6dcc14b99b
 usage() {
-    printf 'usage: scripts/install [--desktop] [--vulkan]\n' >&2
+    printf 'usage: scripts/install [--desktop] [--vulkan|--no-vulkan]\n' >&2
     exit 2
 }
 desktop=0
-vulkan=0
+vulkan=auto
 for arg in "$@"; do
     case "$arg" in
         --desktop) desktop=1 ;;
-        --vulkan) vulkan=1 ;;
+        --vulkan) vulkan=on ;;
+        --no-vulkan) vulkan=off ;;
         *) usage ;;
     esac
 done
@@ -78,8 +76,8 @@ retire_dictatr() {
 }
 
 install_macos() {
-    if [[ $desktop == 1 || $vulkan == 1 ]]; then
-        printf '%s\n' '--desktop and --vulkan are for Linux; the macOS app is the launcher' >&2
+    if [[ $desktop == 1 || $vulkan != auto ]]; then
+        printf '%s\n' '--desktop and --vulkan/--no-vulkan are for Linux; macOS always builds Metal/CPU via build-macos-app' >&2
         exit 2
     fi
     running
@@ -99,60 +97,22 @@ install_macos() {
     printf 'Command line: %s -> the app binary\n' "$BIN_DIR/tacita"
 }
 
-# build_transcribe builds transcribe.cpp as Hex's Linux release does
-# (shared, GGML_NATIVE=OFF, no system BLAS) with Vulkan, and installs it to
-# $tcpp_prefix with its libraries finding each other through $ORIGIN. The
-# build is cached outside the checkout and reused.
-build_transcribe() {
-    local cache="${XDG_CACHE_HOME:-$HOME/.cache}/tacita/transcribe.cpp-$TCPP_TAG" tool
-    tcpp_prefix="$cache/prefix"
-    [[ -e $tcpp_prefix/.complete ]] && return
-    for tool in git cmake c++ glslc; do
-        if ! command -v "$tool" >/dev/null; then
-            printf -- '--vulkan needs %s (Debian/Ubuntu: apt install git cmake g++ glslc libvulkan-dev)\n' "$tool" >&2
-            exit 1
-        fi
-    done
-    if [[ ! -d $cache/src ]]; then
-        git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$TCPP_TAG" \
-            https://github.com/handy-computer/transcribe.cpp "$cache/src"
-    fi
-    if [[ $(git -C "$cache/src" rev-parse HEAD) != "$TCPP_COMMIT" ]]; then
-        printf '%s is not transcribe.cpp %s (%s); remove it and retry\n' "$cache/src" "$TCPP_TAG" "$TCPP_COMMIT" >&2
-        exit 1
-    fi
-    local log="$cache/build.log"
-    printf 'Building transcribe.cpp %s with Vulkan in %s (log: %s)\n' "$TCPP_TAG" "$cache" "$log"
-    if ! {
-        cmake -S "$cache/src" -B "$cache/build" -DCMAKE_BUILD_TYPE=Release -DTRANSCRIBE_VULKAN=ON \
-            -DTRANSCRIBE_BUILD_SHARED=ON -DTRANSCRIBE_BUILD_TESTS=OFF -DTRANSCRIBE_BUILD_EXAMPLES=OFF \
-            -DGGML_NATIVE=OFF -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF -DCMAKE_INSTALL_LIBDIR=lib &&
-            cmake --build "$cache/build" -j"${CMAKE_BUILD_PARALLEL_LEVEL:-$(nproc)}" &&
-            rm -rf "$tcpp_prefix" &&
-            cmake --install "$cache/build" --prefix "$tcpp_prefix"
-    } >"$log" 2>&1; then
-        tail -n 20 "$log" >&2
-        printf 'transcribe.cpp build failed; full log: %s\n' "$log" >&2
-        exit 1
-    fi
-    touch "$tcpp_prefix/.complete"
-}
-
 install_linux() {
     running
     retire_dictatr
-    local lib="${HOME}/.local/lib/tacita" staging tags=()
+    local lib="${HOME}/.local/lib/tacita" staging tcpp_prefix vk_arg=()
     staging="$(mktemp -d "${TMPDIR:-/tmp}/tacita-build.XXXXXX")"
     trap "rm -rf '$staging'" EXIT
-    if [[ $vulkan == 1 ]]; then
-        build_transcribe
-        tags=(-tags vulkan)
-        export CGO_CFLAGS="${CGO_CFLAGS:--g -O2} -I$tcpp_prefix/include"
-        export CGO_LDFLAGS="${CGO_LDFLAGS:--g -O2} -L$tcpp_prefix/lib"
-    fi
+    case "$vulkan" in
+        on) vk_arg=(--vulkan) ;;
+        off) vk_arg=(--no-vulkan) ;;
+    esac
+    tcpp_prefix="$(scripts/build-transcribe --os linux "${vk_arg[@]}")"
+    export CGO_CFLAGS="${CGO_CFLAGS:--g -O2} -I$tcpp_prefix/include"
+    export CGO_LDFLAGS="${CGO_LDFLAGS:--g -O2} -L$tcpp_prefix/lib"
     local version
     version="$(scripts/version --stamp)"
-    CGO_ENABLED=1 go build -trimpath "${tags[@]}" \
+    CGO_ENABLED=1 go build -trimpath -tags tcpp \
         -ldflags "-s -w -X gitlab.com/integral-inference/tacita/internal/version.Version=$version -extldflags '-Wl,-rpath,\$ORIGIN/lib'" \
         -o "$staging/tacita" ./cmd/tacita
     mkdir -p "$staging/lib"
@@ -160,28 +120,18 @@ install_linux() {
     ldd "$staging/tacita" | awk '$3 ~ /sherpa-onnx-go-linux/ {print $3}' | while read -r so; do
         cp -L "$so" "$staging/lib/"
     done
-    if [[ $vulkan == 1 ]]; then
-        # libtranscribe and the ggml libraries it loads, under their sonames.
-        LD_LIBRARY_PATH="$tcpp_prefix/lib" ldd "$staging/tacita" |
-            awk -v d="$tcpp_prefix/lib/" 'index($3, d) == 1 {print $3}' | while read -r so; do
-            cp -L "$so" "$staging/lib/"
-        done
-        if ldd "$staging/tacita" | grep 'not found' >&2; then
-            printf 'the Vulkan build is missing libraries\n' >&2
-            exit 1
-        fi
+    # libtranscribe, libggml, and the dynamic ggml backend modules (CPU ISA tiers + Vulkan).
+    cp -a "$tcpp_prefix/lib"/libtranscribe*.so* "$tcpp_prefix/lib"/libggml*.so* "$staging/lib/"
+    if ldd "$staging/tacita" | grep 'not found' >&2; then
+        printf 'the Linux build is missing libraries\n' >&2
+        exit 1
     fi
     mkdir -p "$lib" "$BIN_DIR"
     rm -rf "$lib/lib" "$lib/licenses"
     install -m 755 "$staging/tacita" "$lib/tacita"
-    cp -r "$staging/lib" "$lib/lib"
+    cp -a "$staging/lib" "$lib/lib"
     scripts/copy-licenses "$staging/tacita" "$lib/licenses"
-    if [[ $vulkan == 1 ]]; then
-        local src="${tcpp_prefix%/prefix}/src"
-        cp "$src/LICENSE" "$lib/licenses/transcribe.cpp-LICENSE.txt"
-        cp "$src/THIRD-PARTY-LICENSES.md" "$lib/licenses/transcribe.cpp-THIRD-PARTY-LICENSES.md"
-        cp "$src/ggml/LICENSE" "$lib/licenses/ggml-LICENSE.txt"
-    fi
+    cp "$tcpp_prefix/share/licenses/transcribe/"* "$lib/licenses/"
     ln -sfn "$lib/tacita" "$BIN_DIR/tacita"
     printf 'Installed %s (linked from %s)\n' "$lib/tacita" "$BIN_DIR/tacita"
     if [[ $desktop == 1 ]]; then
@@ -286,10 +236,5 @@ case "$(uname -s)" in
     Linux) install_linux ;;
     *) printf 'unsupported system %s\n' "$(uname -s)" >&2; exit 2 ;;
 esac
-if [[ $vulkan == 1 ]]; then
-    printf 'Next: tacita models install --vulkan   (about 1.5 GB, checked with SHA-256)\n'
-    printf '      set [asr] engine = "vulkan" in config.toml (sherpa-onnx stays the fallback)\n'
-else
-    printf 'Next: tacita models install [--meeting]   (about 860 MB, checked with SHA-256)\n'
-fi
+printf 'Next: tacita models install [--meeting]   (about 525 MB, checked with SHA-256)\n'
 printf '      tacita start\n'

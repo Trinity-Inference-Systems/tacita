@@ -25,26 +25,54 @@ esac
 
 build="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 version="$(scripts/version --stamp)"
+arch="$(uname -m)"
+
+tcpp_prefix="$(scripts/build-transcribe --os darwin --arch "$arch")"
+export CGO_CFLAGS="${CGO_CFLAGS:--g -O2} -I$tcpp_prefix/include"
+export CGO_LDFLAGS="${CGO_LDFLAGS:--g -O2} -L$tcpp_prefix/lib"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
-CGO_ENABLED=1 go build -trimpath \
+CGO_ENABLED=1 go build -trimpath -tags tcpp \
     -ldflags "-s -w -X gitlab.com/integral-inference/tacita/internal/version.Version=$version" \
     -o "$APP/Contents/MacOS/tacita" ./cmd/tacita
 libs="$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-macos)/lib/$triple"
 cp "$libs/libsherpa-onnx-c-api.dylib" "$libs/libonnxruntime.dylib" "$APP/Contents/Frameworks/"
-chmod 644 "$APP/Contents/Frameworks/"*.dylib
+cp -a "$tcpp_prefix/lib"/libtranscribe*.dylib "$tcpp_prefix/lib"/libggml*.dylib "$APP/Contents/Frameworks/"
+find "$APP/Contents/Frameworks" -maxdepth 1 -type f -name '*.dylib' -exec chmod 644 {} +
 
-# Load the bundled libraries only: drop the module-cache search paths.
+# Load the bundled libraries only: drop the module-cache and build-prefix search paths.
 while read -r rpath; do
     install_name_tool -delete_rpath "$rpath" "$APP/Contents/MacOS/tacita"
 done < <(otool -l "$APP/Contents/MacOS/tacita" | awk '/cmd LC_RPATH/ {getline; getline; print $2}')
 install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/tacita"
+# Ensure the executable and bundled dylibs resolve every sibling via @rpath inside Frameworks/.
+rewrite_bundled_deps() {
+    local target="$1"
+    while read -r dep; do
+        local dep_base
+        dep_base="$(basename "$dep")"
+        if [[ -e "$APP/Contents/Frameworks/$dep_base" && "$dep" != "@rpath/$dep_base" && "$dep" != "@loader_path/$dep_base" ]]; then
+            install_name_tool -change "$dep" "@rpath/$dep_base" "$target"
+        fi
+    done < <(otool -L "$target" | awk 'NR > 1 {print $1}')
+}
+rewrite_bundled_deps "$APP/Contents/MacOS/tacita"
+for lib in "$APP/Contents/Frameworks/"*.dylib; do
+    [[ -L "$lib" ]] && continue
+    base="$(basename "$lib")"
+    cur_id="$(otool -D "$lib" | awk 'NR == 2 {print $1}')"
+    if [[ "$cur_id" != @rpath/* ]]; then
+        install_name_tool -id "@rpath/$base" "$lib"
+    fi
+    rewrite_bundled_deps "$lib"
+done
 
 sed -e "s/__SHORT_VERSION__/$SHORT_VERSION/" -e "s/__BUILD__/$build/" \
     packaging/macos/Info.plist > "$APP/Contents/Info.plist"
 cp packaging/macos/Tacita.icns "$APP/Contents/Resources/"
 scripts/copy-licenses "$APP/Contents/MacOS/tacita" "$APP/Contents/Resources/Licenses"
+cp "$tcpp_prefix/share/licenses/transcribe/"* "$APP/Contents/Resources/Licenses/"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 identity="${CODESIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null |
@@ -57,6 +85,7 @@ if [[ "$identity" != "-" ]]; then
     if [[ "${TIMESTAMP:-0}" == 1 ]]; then sign+=(--timestamp); else sign+=(--timestamp=none); fi
 fi
 for lib in "$APP/Contents/Frameworks/"*.dylib; do
+    [[ -L "$lib" ]] && continue
     "${sign[@]}" "$lib"
 done
 "${sign[@]}" --entitlements packaging/macos/entitlements.plist "$APP"

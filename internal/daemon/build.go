@@ -157,22 +157,27 @@ type closingRefiner interface {
 	Close()
 }
 
-// finalRefiner returns sherpa unless asr.engine asks for Vulkan and this
-// build and the GGUF file can provide it; then sherpa stays the fallback.
+// finalRefiner returns transcribe.cpp (Metal, Vulkan, or CPU_REPACK per
+// asr.engine) when this build and the GGUF file can provide it, with sherpa
+// as the fallback; asr.engine = "sherpa" bypasses transcribe.cpp directly.
 func finalRefiner(cfg *config.Config, sherpa closingRefiner, logger Logger) closingRefiner {
-	if cfg.ASR.Engine != config.EngineVulkan {
+	if cfg.ASR.Engine == config.EngineSherpa {
 		return sherpa
 	}
 	gguf, err := cfg.Resolve(cfg.ASR.FinalGGUF)
 	if err == nil {
 		var v *speech.Vulkan
-		v, err = speech.NewVulkan(speech.VulkanConfig{Model: gguf, Threads: cfg.ASR.Threads,
-			TrimIdle: vulkanTrimIdle})
+		v, err = speech.NewVulkan(speech.VulkanConfig{
+			Model:    gguf,
+			Backend:  cfg.ASR.Engine,
+			Threads:  cfg.ASR.Threads,
+			TrimIdle: vulkanTrimIdle,
+		})
 		if err == nil {
 			return &fallbackRefiner{primary: v, backup: sherpa, log: logger}
 		}
 	}
-	logger.Printf("Vulkan final ASR unavailable, using sherpa-onnx: %v", err)
+	logger.Printf("transcribe.cpp final ASR unavailable (%s), using sherpa-onnx: %v", cfg.ASR.Engine, err)
 	return sherpa
 }
 
@@ -199,7 +204,7 @@ func (f *fallbackRefiner) fail(err error) {
 	f.failed = true
 	f.mu.Unlock()
 	if first {
-		f.log.Printf("Vulkan final ASR failed, using sherpa-onnx: %v", err)
+		f.log.Printf("transcribe.cpp final ASR failed, using sherpa-onnx: %v", err)
 		f.primary.Close()
 	}
 }

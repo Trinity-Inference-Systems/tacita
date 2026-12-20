@@ -53,8 +53,9 @@ if [[ $docker == 1 ]]; then
         mounts+=(-v "$common:$common:ro")
     fi
     exec docker run --rm --user "$(id -u):$(id -g)" "${mounts[@]}" -w "$ROOT" \
-        -e HOME=/tmp -e GOCACHE=/cache/go-build -e GOMODCACHE=/cache/go-mod \
+        -e HOME=/tmp -e XDG_CACHE_HOME=/cache -e GOCACHE=/cache/go-build -e GOMODCACHE=/cache/go-mod \
         -e GLIBC_MAX="$GLIBC_MAX" \
+        ${CMAKE_BUILD_PARALLEL_LEVEL:+-e CMAKE_BUILD_PARALLEL_LEVEL="$CMAKE_BUILD_PARALLEL_LEVEL"} \
         "$image" scripts/build-linux --arch "$arch" "$OUT"
 fi
 
@@ -62,12 +63,17 @@ export CGO_ENABLED=1 GOOS=linux GOARCH="$goarch"
 strip="${STRIP:-strip}"
 if [[ "$(go env GOHOSTARCH)" != "$goarch" ]]; then
     export CC="${CC:-$gnu-gcc}"
+    export CXX="${CXX:-$gnu-g++}"
     export PKG_CONFIG_LIBDIR="${PKG_CONFIG_LIBDIR:-/usr/lib/$gnu/pkgconfig:/usr/share/pkgconfig}"
     strip="${STRIP:-$gnu-strip}"
 fi
-for tool in go "${CC:-gcc}" patchelf readelf "$strip" nfpm; do
+for tool in go "${CC:-gcc}" "${CXX:-g++}" cmake git patchelf readelf "$strip" nfpm; do
     command -v "$tool" >/dev/null || { printf 'build-linux needs %s (or use --docker)\n' "$tool" >&2; exit 2; }
 done
+
+tcpp_prefix="$(scripts/build-transcribe --os linux --arch "$arch")"
+export CGO_CFLAGS="${CGO_CFLAGS:--g -O2} -I$tcpp_prefix/include"
+export CGO_LDFLAGS="${CGO_LDFLAGS:--g -O2} -L$tcpp_prefix/lib"
 
 short="$(scripts/version)"
 version="$(scripts/version --stamp)"
@@ -79,7 +85,7 @@ mkdir -p "$stage/lib"
 # The version stamp carries the commit; Go's own VCS stamping misreads
 # worktrees mounted into the build container. PIE and full RELRO, as distro
 # packages are built.
-go build -trimpath -buildvcs=false -buildmode=pie \
+go build -trimpath -buildvcs=false -buildmode=pie -tags tcpp \
     -ldflags "-s -w -X gitlab.com/integral-inference/tacita/internal/version.Version=$version -extldflags '-Wl,-z,relro,-z,now'" \
     -o "$stage/tacita" ./cmd/tacita
 # Load the bundled libraries only: drop the module-cache search path that
@@ -87,10 +93,11 @@ go build -trimpath -buildvcs=false -buildmode=pie \
 patchelf --set-rpath "\$ORIGIN/lib" "$stage/tacita"
 libs="$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-linux)/lib/$triple"
 install -m 644 "$libs/libsherpa-onnx-c-api.so" "$libs/libonnxruntime.so" "$stage/lib/"
+cp -a "$tcpp_prefix/lib"/libtranscribe*.so* "$tcpp_prefix/lib"/libggml*.so* "$stage/lib/"
 # Upstream ships them with symbol tables; a fifth smaller without.
-"$strip" --strip-unneeded "$stage/lib/"*.so
+find "$stage/lib" -maxdepth 1 -type f -name '*.so*' -exec "$strip" --strip-unneeded {} +
 
-glibc="$(readelf -W --version-info "$stage/tacita" "$stage/lib/"*.so |
+glibc="$(readelf -W --version-info "$stage/tacita" "$stage/lib/"*.so* |
     grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/^GLIBC_//' | sort -uV | tail -n 1)"
 if [[ "$(printf '%s\n%s\n' "$glibc" "$GLIBC_MAX" | sort -V | tail -n 1)" != "$GLIBC_MAX" ]]; then
     printf 'the build needs glibc %s, newer than GLIBC_MAX %s: build on an older system\n' "$glibc" "$GLIBC_MAX" >&2
@@ -98,6 +105,7 @@ if [[ "$(printf '%s\n%s\n' "$glibc" "$GLIBC_MAX" | sort -V | tail -n 1)" != "$GL
 fi
 
 scripts/copy-licenses "$stage/tacita" "$stage/licenses"
+cp "$tcpp_prefix/share/licenses/transcribe/"* "$stage/licenses/"
 share="$stage/share"
 install -D -m 644 packaging/linux/tacita.desktop "$share/applications/tacita.desktop"
 install -D -m 644 packaging/linux/tacita.png "$share/icons/hicolor/512x512/apps/tacita.png"

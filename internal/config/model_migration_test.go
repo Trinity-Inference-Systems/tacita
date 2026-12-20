@@ -29,3 +29,22 @@ func TestBuiltInFinalModelsMigrateWithoutChangingCustomPaths(t *testing.T) {
 		t.Fatalf("custom final model got fallback %q", got)
 	}
 }
+
+func TestPreviousFinalGGUFMigratesWithoutChangingCustomPaths(t *testing.T) {
+	cfg, err := Parse("[asr]\nfinal_gguf = \"" + previousFinalGGUF + "\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.ASR.FinalGGUF != defaultFinalGGUF {
+		t.Fatalf("%s migrated to %q; want %q", previousFinalGGUF, cfg.ASR.FinalGGUF, defaultFinalGGUF)
+	}
+
+	const custom = "/opt/tacita/custom.gguf"
+	cfg, err = Parse("[asr]\nfinal_gguf = \"" + custom + "\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.ASR.FinalGGUF != custom {
+		t.Fatalf("custom final_gguf changed to %q", cfg.ASR.FinalGGUF)
+	}
+}

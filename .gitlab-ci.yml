@@ -63,7 +63,7 @@ windows:
     - !reference [.release-refs, rules]
   script:
     - apt-get update -qq
-    - apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 zip >/dev/null
+    - apt-get install -y -qq --no-install-recommends cmake git ninja-build gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64 zip >/dev/null
     - scripts/build-windows
   artifacts:
     paths:
@@ -80,6 +80,7 @@ macos:
     - !reference [.release-refs, rules]
   script:
     - command -v go >/dev/null || brew install go
+    - command -v cmake >/dev/null || brew install cmake
     - scripts/build-macos-app dist
   artifacts:
     paths:
