@@ -1,0 +1,97 @@
+=== 4-BACKEND ACCURACY & CLIP-BY-CLIP PARITY AUDIT (AMI50 + FLEURS20 + ATT20_10 + NONSPEECH10) ===
+MODEL              | BACKEND        |  AMI50   FL20  ATT20 NS | DIFF vs x86 (AMI/FL/ATT) |    RTF  p50s physMB
+-------------------------------------------------------------------------------------------------------------------
+01-Q8_0            | orthanc-x86    | 23.17%  3.64%  4.39%  0 |              (reference) |      -     -      -
+01-Q8_0            | iP17-Metal16   | 22.01%  3.64%  4.39%  0 |       3/50   0/20   0/10 | 0.0151 0.147  205.0
+01-Q8_0            | iP17-CPU4t     | 23.17%  3.64%  4.39%  0 |       2/50   0/20   0/10 | 0.0896 0.886  171.2
+01-Q8_0            | Pixel8-NEON4t  | 23.17%  3.64%  4.39%  0 |       1/50   0/20   0/10 |      -     -      -
+02-Q6_K            | orthanc-x86    | 21.24%  3.87%  4.39%  0 |              (reference) |      -     -      -
+02-Q6_K            | iP17-Metal16   | 21.62%  3.64%  4.39%  0 |       1/50   1/20   0/10 | 0.0152 0.155  212.4
+02-Q6_K            | iP17-CPU4t     | 22.01%  3.87%  4.39%  0 |       2/50   0/20   0/10 | 0.1312 1.160  170.7
+03-Q5_K            | orthanc-x86    | 23.17%  3.64%  4.39%  0 |              (reference) |      -     -      -
+03-Q5_K            | iP17-Metal16   | 22.01%  3.64%  4.39%  0 |       1/50   0/20   0/10 | 0.0154 0.159  223.1
+03-Q5_K            | iP17-CPU4t     | 22.01%  3.64%  4.39%  0 |       2/50   0/20   0/10 | 0.1461 1.485  184.8
+04-Q4_K            | orthanc-x86    | 24.32%  3.87%  5.26%  0 |              (reference) |      -     -      -
+04-Q4_K            | iP17-Metal16   | 24.32%  3.87%  4.39%  0 |       6/50   1/20   2/10 | 0.0195 0.203  234.9
+04-Q4_K            | iP17-CPU4t     | 24.32%  3.87%  4.39%  0 |       6/50   1/20   2/10 | 0.1095 1.020  193.0
+04-Q4_K            | Pixel8-NEON4t  | 24.71%  4.10%  4.39%  0 |       6/50   2/20   2/10 |      -     -      -
+05-Q4_0            | orthanc-x86    | 22.01%  3.87%  4.39%  0 |              (reference) |      -     -      -
+05-Q4_0            | iP17-Metal16   | 22.01%  3.64%  4.39%  0 |       4/50   1/20   0/10 | 0.0255 0.261  246.8
+05-Q4_0            | iP17-CPU4t     | 22.39%  3.64%  4.39%  0 |       5/50   1/20   1/10 | 0.1256 1.135  202.8
+06-UD-Q4_0-Q8      | orthanc-x86    | 23.55%  3.64%  4.39%  0 |              (reference) |      -     -      -
+06-UD-Q4_0-Q8      | iP17-Metal16   | 22.78%  3.64%  4.39%  0 |       2/50   0/20   0/10 | 0.0244 0.247  258.1
+06-UD-Q4_0-Q8      | iP17-CPU4t     | 22.78%  3.64%  4.39%  0 |       3/50   0/20   0/10 | 1.0875 0.971  189.3
+06-UD-Q4_0-Q8      | Pixel8-NEON4t  | 22.39%  3.64%  4.39%  0 |       3/50   0/20   0/10 |      -     -      -
+07-MXFP4-pw        | orthanc-x86    | 21.24%  3.42%  4.39%  0 |              (reference) |      -     -      -
+07-MXFP4-pw        | iP17-Metal16   | 21.24%  3.42%  4.39%  0 |       1/50   0/20   0/10 | 0.0149 0.143  253.4
+07-MXFP4-pw        | iP17-CPU4t     | 21.24%  3.42%  4.39%  0 |       0/50   0/20   0/10 | 0.1180 1.234  219.9
+07-MXFP4-pw        | Pixel8-NEON4t  | 21.24%  3.42%  4.39%  0 |       1/50   0/20   0/10 |      -     -      -
+08-UD-MXFP4-Q6     | orthanc-x86    | 21.62%  3.42%  4.39%  0 |              (reference) |      -     -      -
+08-UD-MXFP4-Q6     | iP17-Metal16   | 21.62%  3.42%  4.39%  0 |       0/50   0/20   0/10 | 0.0144 0.143  286.7
+08-UD-MXFP4-Q6     | iP17-CPU4t     | 21.62%  3.42%  4.39%  0 |       0/50   0/20   0/10 | 0.1223 1.277  207.7
+08-UD-MXFP4-Q6     | Pixel8-NEON4t  | 21.62%  3.87%  4.39%  0 |       0/50   2/20   0/10 |      -     -      -
+09-UD-MXFP4-Q8     | orthanc-x86    | 21.62%  3.42%  4.39%  0 |              (reference) |      -     -      -
+09-UD-MXFP4-Q8     | iP17-Metal16   | 21.62%  3.42%  4.39%  0 |       0/50   0/20   0/10 | 0.0146 0.151  301.6
+09-UD-MXFP4-Q8     | iP17-CPU4t     | 21.62%  3.42%  4.39%  0 |       0/50   0/20   0/10 | 0.1331 1.344  241.0
+09-UD-MXFP4-Q8     | Pixel8-NEON4t  | 21.62%  3.42%  4.39%  0 |       0/50   0/20   0/10 |      -     -      -
+10-IQ4_XS-im       | orthanc-x86    | 21.62%  3.64%  4.39%  0 |              (reference) |      -     -      -
+10-IQ4_XS-im       | iP17-Metal16   | 22.01%  3.42%  4.82%  0 |       2/50   1/20   1/10 | 0.0192 0.208  250.0
+10-IQ4_XS-im       | iP17-CPU4t     | 21.62%  3.42%  4.82%  0 |       3/50   1/20   1/10 | 0.1411 1.218  215.2
+10-IQ4_XS-im       | Pixel8-NEON4t  | 21.24%  3.42%  4.39%  0 |       1/50   1/20   0/10 |      -     -      -
+11-IQ4_NL-im       | orthanc-x86    | 21.62%  3.64%  4.39%  0 |              (reference) |      -     -      -
+11-IQ4_NL-im       | iP17-Metal16   | 21.62%  3.64%  4.39%  0 |       1/50   0/20   0/10 | 0.0270 0.271  264.3
+11-IQ4_NL-im       | iP17-CPU4t     | 21.62%  3.64%  4.39%  0 |       1/50   0/20   0/10 | 0.1645 1.353  209.7
+12-UD-IQ4_XS-Q8    | orthanc-x86    | 20.85%  3.64%  4.39%  0 |              (reference) |      -     -      -
+12-UD-IQ4_XS-Q8    | iP17-Metal16   | 21.24%  3.64%  4.39%  0 |       1/50   0/20   0/10 | 0.0304 0.297  275.4
+12-UD-IQ4_XS-Q8    | iP17-CPU4t     | 21.24%  3.64%  4.39%  0 |       1/50   0/20   0/10 | 0.1727 1.806  231.1
+13-UD-IQ3_S-Q6     | orthanc-x86    | 22.01%  3.64%  4.39%  0 |              (reference) |      -     -      -
+13-UD-IQ3_S-Q6     | iP17-Metal16   | 22.01%  3.87%  4.39%  0 |       0/50   1/20   0/10 | 0.0304 0.313  266.5
+13-UD-IQ3_S-Q6     | iP17-CPU4t     | 22.01%  3.87%  4.39%  0 |       0/50   1/20   0/10 | 0.3445 3.197  239.0
+
+=== IPHONE 17 PRO STOP-TO-TEXT UTTERANCE LATENCY CURVE (ms) ===
+MODEL              | BACKEND        |    2.0s    4.3s    7.0s    9.9s   15.6s | FL20 RTF  enc/dec ms
+----------------------------------------------------------------------------------------------------
+01-Q8_0            | iP17-Metal16   |    73ms   165ms   117ms   133ms   198ms |   0.0139   91/34  ms
+01-Q8_0            | iP17-CPU4t     |   160ms   302ms   561ms   688ms  1327ms |   0.0881  797/31  ms
+02-Q6_K            | iP17-Metal16   |    60ms    80ms    90ms   117ms   201ms |   0.0142   94/35  ms
+02-Q6_K            | iP17-CPU4t     |   240ms   380ms   870ms   885ms  2007ms |   0.1283 1175/32  ms
+03-Q5_K            | iP17-Metal16   |    62ms    78ms    91ms   117ms   212ms |   0.0142   95/34  ms
+03-Q5_K            | iP17-CPU4t     |   223ms   515ms   845ms  1211ms  1978ms |   0.1449 1326/38  ms
+04-Q4_K            | iP17-Metal16   |    59ms    76ms    89ms   115ms   194ms |   0.0191  138/37  ms
+04-Q4_K            | iP17-CPU4t     |   154ms   345ms   559ms   781ms  1333ms |   0.0954  864/33  ms
+05-Q4_0            | iP17-Metal16   |    72ms    73ms    87ms   114ms   207ms |   0.0245  177/47  ms
+05-Q4_0            | iP17-CPU4t     |   193ms   333ms   676ms   908ms  2121ms |   0.1149 1039/40  ms
+06-UD-Q4_0-Q8      | iP17-Metal16   |    56ms    75ms    87ms   113ms   204ms |   0.0235  168/47  ms
+06-UD-Q4_0-Q8      | iP17-CPU4t     |   204ms   337ms   652ms   760ms  1504ms |   0.0990  900/32  ms
+07-MXFP4-pw        | iP17-Metal16   |    54ms    73ms    92ms   115ms   188ms |   0.0137   90/33  ms
+07-MXFP4-pw        | iP17-CPU4t     |   207ms   441ms   709ms  1031ms  1661ms |   0.1183 1080/32  ms
+08-UD-MXFP4-Q6     | iP17-Metal16   |    57ms    79ms   106ms   115ms   194ms |   0.0134   91/31  ms
+08-UD-MXFP4-Q6     | iP17-CPU4t     |   226ms   425ms   751ms  1016ms  1742ms |   0.1218 1115/31  ms
+09-UD-MXFP4-Q8     | iP17-Metal16   |    57ms    78ms   104ms   114ms   196ms |   0.0136   90/33  ms
+09-UD-MXFP4-Q8     | iP17-CPU4t     |   270ms   491ms   797ms  1195ms  1813ms |   0.1297 1181/39  ms
+10-IQ4_XS-im       | iP17-Metal16   |    58ms    77ms    92ms   116ms   187ms |   0.0188  136/36  ms
+10-IQ4_XS-im       | iP17-CPU4t     |   185ms   412ms   667ms   960ms  1579ms |   0.1293 1176/40  ms
+11-IQ4_NL-im       | iP17-Metal16   |    55ms    77ms    90ms   117ms   213ms |   0.0253  190/42  ms
+11-IQ4_NL-im       | iP17-CPU4t     |   200ms   438ms   744ms  1172ms  2059ms |   0.1521 1384/46  ms
+12-UD-IQ4_XS-Q8    | iP17-Metal16   |    56ms    76ms   106ms   123ms   221ms |   0.0281  209/49  ms
+12-UD-IQ4_XS-Q8    | iP17-CPU4t     |   180ms   397ms   735ms  1249ms  2484ms |   0.1734 1566/62  ms
+13-UD-IQ3_S-Q6     | iP17-Metal16   |    57ms    77ms    94ms   137ms   230ms |   0.0285  218/43  ms
+13-UD-IQ3_S-Q6     | iP17-CPU4t     |   541ms  1316ms  2707ms  3733ms  5143ms |   0.3099 2881/38  ms
+
+=== THERMAL ANCHOR CHECK (01-Q8_0 START vs END) ===
+  Metal-W4A16   : start_rtf=0.0139 -> end_rtf=0.0240 (drift=+72.75%)
+  CPU-W4A8-4t   : start_rtf=0.0881 -> end_rtf=0.1266 (drift=+43.74%)
+
+=== IPHONE 17 PRO A19 PRO CPU THREAD SWEEP (fleurs20, 188.6s) ===
+  01-Q8_0.gguf           THREADS-CPU-1t  : rtf=0.2364 p50=2.387s p90=2.983s
+  01-Q8_0.gguf           THREADS-CPU-2t  : rtf=0.1964 p50=1.971s p90=2.469s
+  01-Q8_0.gguf           THREADS-CPU-4t  : rtf=0.1363 p50=1.284s p90=1.755s
+  01-Q8_0.gguf           THREADS-CPU-6t  : rtf=0.1107 p50=1.043s p90=1.461s
+  06-UD-Q4_0-Q8.gguf     THREADS-CPU-1t  : rtf=0.2746 p50=2.714s p90=3.420s
+  06-UD-Q4_0-Q8.gguf     THREADS-CPU-2t  : rtf=0.2327 p50=2.245s p90=2.953s
+  06-UD-Q4_0-Q8.gguf     THREADS-CPU-4t  : rtf=0.1540 p50=1.487s p90=1.973s
+  06-UD-Q4_0-Q8.gguf     THREADS-CPU-6t  : rtf=0.1217 p50=1.129s p90=1.592s
+  07-MXFP4-pw.gguf       THREADS-CPU-1t  : rtf=0.3479 p50=3.631s p90=4.979s
+  07-MXFP4-pw.gguf       THREADS-CPU-2t  : rtf=0.2925 p50=2.994s p90=4.147s
+  07-MXFP4-pw.gguf       THREADS-CPU-4t  : rtf=0.1876 p50=1.908s p90=2.640s
+  07-MXFP4-pw.gguf       THREADS-CPU-6t  : rtf=0.1503 p50=1.555s p90=2.113s

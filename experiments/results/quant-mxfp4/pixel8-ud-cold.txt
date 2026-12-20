@@ -1,0 +1,130 @@
+=== PIXEL 8 COLD-CONTROLLED MIXED-PRECISION (UD-*) BENCHMARK (v0.6.0 dotprod, t=4, 5 FLEURS clips) ===
+--- Q8_0_ANCHOR_START (pre_temp=350 cpu4=578000 cpu8=500000) ---
+mem-start: VmHWM=8.6MB VmRSS=8.6MB RssAnon=1.9MB RssFile=6.3MB | smaps: Pss=5.7MB PrivDirty=2.1MB PrivClean=3.6MB SharedClean=2.7MB
+core-check (1423ms): "i think Tacita 25 👍"
+mem-after-core: VmHWM=42.6MB VmRSS=42.6MB RssAnon=33.7MB RssFile=8.7MB | smaps: Pss=40.1MB PrivDirty=34.1MB PrivClean=5.9MB SharedClean=2.7MB
+backend=CPU threads=4 model=p-Q8_0.gguf
+load=0.403s
+mem-after-load: VmHWM=97.5MB VmRSS=93.1MB RssAnon=70.7MB RssFile=22.1MB | smaps: Pss=90.5MB PrivDirty=71.2MB PrivClean=19.2MB SharedClean=2.9MB
+first-decode=1.794s audio=10.56s mem: VmHWM=778.5MB VmRSS=731.4MB RssAnon=91.1MB RssFile=640.1MB | smaps: Pss=728.7MB PrivDirty=91.5MB PrivClean=637.2MB SharedClean=2.9MB
+  [1/5] audio=10.6s lat=1.794s hyp="However, due to the slow communication channels, styles in the West co"
+  [2/5] audio=8.8s lat=1.424s hyp="All nouns alongside the world say for you always begin with a capital "
+  [3/5] audio=11.5s lat=2.136s hyp="To the north and within easy reach is the romantic and fascinating tow"
+  [4/5] audio=5.8s lat=1.009s hyp="The cabbage juice changes color depending on how acidic, basic, alkali"
+  [5/5] audio=4.3s lat=0.929s hyp="Many people don't think about them as dinosaurs because they have feat"
+SUMMARY n=5 mode=oracle audio=40.9s p50=1.424s p90=2.136s max=2.136s rtf=0.1785 cpu_per_audio=0.637
+mem-end: VmHWM=786.2MB VmRSS=735.8MB RssAnon=95.4MB RssFile=640.1MB | smaps: Pss=733.3MB PrivDirty=93.5MB PrivClean=639.7MB SharedClean=2.9MB
+post_temp=354 hyp0={"wav":"fleurs-0000.wav","ref":"","hyp":"However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years","latency_s":1.7941182869999999,"audio_s":10.56}
+--- UD-Q4_0-fast (pre_temp=348 cpu4=402000 cpu8=500000) ---
+mem-start: VmHWM=8.6MB VmRSS=8.6MB RssAnon=1.9MB RssFile=6.4MB | smaps: Pss=5.9MB PrivDirty=2.2MB PrivClean=3.6MB SharedClean=2.8MB
+core-check (1743ms): "i think Tacita 25 👍"
+mem-after-core: VmHWM=41.8MB VmRSS=41.8MB RssAnon=33.4MB RssFile=8.1MB | smaps: Pss=39.8MB PrivDirty=33.9MB PrivClean=6.0MB SharedClean=2.8MB
+backend=CPU threads=4 model=parakeet-unified-en-0.6b-UD-Q4_0-fast.gguf
+load=0.959s
+mem-after-load: VmHWM=96.9MB VmRSS=92.5MB RssAnon=70.3MB RssFile=21.9MB | smaps: Pss=90.4MB PrivDirty=70.8MB PrivClean=19.5MB SharedClean=2.9MB
+first-decode=1.957s audio=10.56s mem: VmHWM=585.8MB VmRSS=538.7MB RssAnon=90.7MB RssFile=447.7MB | smaps: Pss=536.5MB PrivDirty=91.2MB PrivClean=445.3MB SharedClean=2.9MB
+  [1/5] audio=10.6s lat=1.957s hyp="However, due to the slow communication channels, styles in the West co"
+  [2/5] audio=8.8s lat=1.684s hyp="All nouns alongside the world say for you always begin with a capital "
+  [3/5] audio=11.5s lat=2.136s hyp="To the north and within easy reach is the romantic and fascinating tow"
+  [4/5] audio=5.8s lat=1.181s hyp="The cabbage juice changes color depending on how acidic, basic, alkali"
+  [5/5] audio=4.3s lat=1.689s hyp="Many people don't think about them as dinosaurs because they have feat"
+SUMMARY n=5 mode=oracle audio=40.9s p50=1.689s p90=2.136s max=2.136s rtf=0.2116 cpu_per_audio=0.729
+mem-end: VmHWM=592.9MB VmRSS=542.4MB RssAnon=94.3MB RssFile=447.7MB | smaps: Pss=540.2MB PrivDirty=91.3MB PrivClean=448.9MB SharedClean=2.9MB
+post_temp=350 hyp0={"wav":"fleurs-0000.wav","ref":"","hyp":"However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years","latency_s":1.9567663180000001,"audio_s":10.56}
+--- UD-Q4_0-Q8 (pre_temp=348 cpu4=402000 cpu8=500000) ---
+mem-start: VmHWM=8.6MB VmRSS=8.6MB RssAnon=1.9MB RssFile=6.4MB | smaps: Pss=5.8MB PrivDirty=2.1MB PrivClean=3.7MB SharedClean=2.7MB
+core-check (1707ms): "i think Tacita 25 👍"
+mem-after-core: VmHWM=41.9MB VmRSS=41.9MB RssAnon=33.1MB RssFile=8.5MB | smaps: Pss=40.2MB PrivDirty=34.2MB PrivClean=6.0MB SharedClean=2.7MB
+backend=CPU threads=4 model=parakeet-unified-en-0.6b-UD-Q4_0-Q8.gguf
+load=0.951s
+mem-after-load: VmHWM=97.1MB VmRSS=92.7MB RssAnon=70.2MB RssFile=22.2MB | smaps: Pss=90.7MB PrivDirty=71.2MB PrivClean=19.5MB SharedClean=2.8MB
+first-decode=2.003s audio=10.56s mem: VmHWM=545.4MB VmRSS=498.3MB RssAnon=89.9MB RssFile=408.1MB | smaps: Pss=496.4MB PrivDirty=90.9MB PrivClean=405.4MB SharedClean=2.8MB
+  [1/5] audio=10.6s lat=2.003s hyp="However, due to the slow communication channels, styles in the West co"
+  [2/5] audio=8.8s lat=1.671s hyp="All nouns alongside the world say for you always begin with a capital "
+  [3/5] audio=11.5s lat=2.103s hyp="To the north and within easy reach is the romantic and fascinating tow"
+  [4/5] audio=5.8s lat=1.183s hyp="The cabbage juice changes color depending on how acidic, basic, alkali"
+  [5/5] audio=4.3s lat=0.959s hyp="Many people don't think about them as dinosaurs because they have feat"
+SUMMARY n=5 mode=oracle audio=40.9s p50=1.671s p90=2.103s max=2.103s rtf=0.1938 cpu_per_audio=0.670
+mem-end: VmHWM=550.8MB VmRSS=500.5MB RssAnon=92.1MB RssFile=408.1MB | smaps: Pss=498.6MB PrivDirty=93.2MB PrivClean=405.4MB SharedClean=2.8MB
+post_temp=352 hyp0={"wav":"fleurs-0000.wav","ref":"","hyp":"However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years","latency_s":2.002860475,"audio_s":10.56}
+--- UD-Q4_K-Q8 (pre_temp=349 cpu4=578000 cpu8=500000) ---
+mem-start: VmHWM=8.7MB VmRSS=8.7MB RssAnon=1.9MB RssFile=6.4MB | smaps: Pss=5.7MB PrivDirty=2.0MB PrivClean=3.7MB SharedClean=2.8MB
+core-check (1728ms): "i think Tacita 25 👍"
+mem-after-core: VmHWM=42.2MB VmRSS=42.2MB RssAnon=33.5MB RssFile=8.4MB | smaps: Pss=40.1MB PrivDirty=34.0MB PrivClean=6.1MB SharedClean=2.8MB
+backend=CPU threads=4 model=parakeet-unified-en-0.6b-UD-Q4_K-Q8.gguf
+load=0.836s
+mem-after-load: VmHWM=105.5MB VmRSS=101.3MB RssAnon=70.5MB RssFile=30.5MB | smaps: Pss=98.6MB PrivDirty=71.0MB PrivClean=27.5MB SharedClean=2.9MB
+first-decode=1.902s audio=10.56s mem: VmHWM=558.4MB VmRSS=511.3MB RssAnon=90.9MB RssFile=420.1MB | smaps: Pss=508.6MB PrivDirty=91.4MB PrivClean=417.2MB SharedClean=2.9MB
+  [1/5] audio=10.6s lat=1.902s hyp="However, due to the slow communication channels, styles in the West co"
+  [2/5] audio=8.8s lat=1.648s hyp="All nouns alongside the world say for you always begin with a capital "
+  [3/5] audio=11.5s lat=2.845s hyp="To the north and within easy reach is the romantic and fascinating tow"
+  [4/5] audio=5.8s lat=1.763s hyp="The cabbage juice changes color depending on how acidic, basic, alkali"
+  [5/5] audio=4.3s lat=1.888s hyp="Many people don't think about them as dinosaurs because they have feat"
+SUMMARY n=5 mode=oracle audio=40.9s p50=1.888s p90=2.845s max=2.845s rtf=0.2459 cpu_per_audio=0.742
+mem-end: VmHWM=566.0MB VmRSS=515.5MB RssAnon=95.1MB RssFile=420.1MB | smaps: Pss=512.9MB PrivDirty=92.9MB PrivClean=420.0MB SharedClean=2.9MB
+post_temp=352 hyp0={"wav":"fleurs-0000.wav","ref":"","hyp":"However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years","latency_s":1.9019409999999999,"audio_s":10.56}
+--- UD-Q5_K-Q8 (pre_temp=350 cpu4=402000 cpu8=500000) ---
+mem-start: VmHWM=8.4MB VmRSS=8.4MB RssAnon=1.8MB RssFile=6.3MB | smaps: Pss=5.7MB PrivDirty=2.0MB PrivClean=3.6MB SharedClean=2.8MB
+core-check (1405ms): "i think Tacita 25 👍"
+mem-after-core: VmHWM=41.9MB VmRSS=41.9MB RssAnon=32.7MB RssFile=8.9MB | smaps: Pss=39.5MB PrivDirty=33.4MB PrivClean=6.0MB SharedClean=2.8MB
+backend=CPU threads=4 model=parakeet-unified-en-0.6b-UD-Q5_K-Q8.gguf
+load=0.965s
+mem-after-load: VmHWM=104.4MB VmRSS=100.2MB RssAnon=69.7MB RssFile=30.1MB | smaps: Pss=97.6MB PrivDirty=70.4MB PrivClean=27.2MB SharedClean=3.0MB
+first-decode=3.041s audio=10.56s mem: VmHWM=615.7MB VmRSS=568.9MB RssAnon=90.4MB RssFile=478.1MB | smaps: Pss=566.3MB PrivDirty=91.1MB PrivClean=475.2MB SharedClean=3.0MB
+  [1/5] audio=10.6s lat=3.041s hyp="However, due to the slow communication channels, styles in the West co"
+  [2/5] audio=8.8s lat=2.441s hyp="All nouns alongside the world say for you always begin with a capital "
+  [3/5] audio=11.5s lat=3.132s hyp="To the north and within easy reach is the romantic and fascinating tow"
+  [4/5] audio=5.8s lat=1.536s hyp="The cabbage juice changes color depending on how acidic, basic, alkali"
+  [5/5] audio=4.3s lat=1.286s hyp="Many people don't think about them as dinosaurs because they have feat"
+SUMMARY n=5 mode=oracle audio=40.9s p50=2.441s p90=3.132s max=3.132s rtf=0.2799 cpu_per_audio=0.973
+mem-end: VmHWM=623.9MB VmRSS=573.5MB RssAnon=95.0MB RssFile=478.2MB | smaps: Pss=570.9MB PrivDirty=93.3MB PrivClean=477.6MB SharedClean=3.0MB
+post_temp=354 hyp0={"wav":"fleurs-0000.wav","ref":"","hyp":"However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years","latency_s":3.041160443,"audio_s":10.56}
+--- UD-IQ4_XS-Q8 (pre_temp=351 cpu4=402000 cpu8=500000) ---
+mem-start: VmHWM=8.6MB VmRSS=8.6MB RssAnon=1.9MB RssFile=6.4MB | smaps: Pss=5.8MB PrivDirty=2.1MB PrivClean=3.7MB SharedClean=2.8MB
+core-check (1469ms): "i think Tacita 25 👍"
+mem-after-core: VmHWM=42.0MB VmRSS=42.0MB RssAnon=33.1MB RssFile=8.5MB | smaps: Pss=39.7MB PrivDirty=33.6MB PrivClean=6.0MB SharedClean=2.8MB
+backend=CPU threads=4 model=parakeet-unified-en-0.6b-UD-IQ4_XS-Q8.gguf
+load=0.977s
+mem-after-load: VmHWM=104.9MB VmRSS=100.8MB RssAnon=70.1MB RssFile=30.4MB | smaps: Pss=98.1MB PrivDirty=70.6MB PrivClean=27.4MB SharedClean=2.9MB
+first-decode=2.841s audio=10.56s mem: VmHWM=543.6MB VmRSS=496.6MB RssAnon=90.8MB RssFile=405.5MB | smaps: Pss=493.9MB PrivDirty=91.3MB PrivClean=402.6MB SharedClean=2.9MB
+  [1/5] audio=10.6s lat=2.841s hyp="However, due to the slow communication channels, styles in the West co"
+  [2/5] audio=8.8s lat=2.678s hyp="All nouns alongside the world say for you always begin with a capital "
+  [3/5] audio=11.5s lat=3.867s hyp="To the north and within easy reach is the romantic and fascinating tow"
+  [4/5] audio=5.8s lat=1.405s hyp="The cabbage juice changes color depending on how acidic, basic, alkali"
+  [5/5] audio=4.3s lat=1.589s hyp="Many people don't think about them as dinosaurs because they have feat"
+SUMMARY n=5 mode=oracle audio=40.9s p50=2.678s p90=3.867s max=3.867s rtf=0.3030 cpu_per_audio=0.935
+mem-end: VmHWM=550.7MB VmRSS=500.3MB RssAnon=94.5MB RssFile=405.5MB | smaps: Pss=497.4MB PrivDirty=91.4MB PrivClean=406.0MB SharedClean=2.9MB
+post_temp=355 hyp0={"wav":"fleurs-0000.wav","ref":"","hyp":"However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years","latency_s":2.8409455169999998,"audio_s":10.56}
+--- UD-IQ4_NL-Q8 (pre_temp=352 cpu4=578000 cpu8=500000) ---
+mem-start: VmHWM=8.3MB VmRSS=8.3MB RssAnon=1.8MB RssFile=6.3MB | smaps: Pss=5.8MB PrivDirty=2.1MB PrivClean=3.8MB SharedClean=2.7MB
+core-check (1788ms): "i think Tacita 25 👍"
+mem-after-core: VmHWM=41.8MB VmRSS=41.8MB RssAnon=33.1MB RssFile=8.4MB | smaps: Pss=40.0MB PrivDirty=34.0MB PrivClean=6.1MB SharedClean=2.7MB
+backend=CPU threads=4 model=parakeet-unified-en-0.6b-UD-IQ4_NL-Q8.gguf
+load=0.860s
+mem-after-load: VmHWM=103.4MB VmRSS=99.2MB RssAnon=70.2MB RssFile=28.7MB | smaps: Pss=97.3MB PrivDirty=71.0MB PrivClean=26.3MB SharedClean=2.9MB
+first-decode=4.333s audio=10.56s mem: VmHWM=556.1MB VmRSS=509.4MB RssAnon=90.5MB RssFile=418.6MB | smaps: Pss=507.5MB PrivDirty=91.3MB PrivClean=416.1MB SharedClean=2.9MB
+  [1/5] audio=10.6s lat=4.333s hyp="However, due to the slow communication channels, styles in the West co"
+  [2/5] audio=8.8s lat=2.712s hyp="All nouns alongside the world say for you always begin with a capital "
+  [3/5] audio=11.5s lat=4.782s hyp="To the north and within easy reach is the romantic and fascinating tow"
+  [4/5] audio=5.8s lat=2.908s hyp="The cabbage juice changes color depending on how acidic, basic, alkali"
+  [5/5] audio=4.3s lat=1.142s hyp="Many people don't think about them as dinosaurs because they have feat"
+SUMMARY n=5 mode=oracle audio=40.9s p50=2.908s p90=4.782s max=4.782s rtf=0.3886 cpu_per_audio=0.941
+mem-end: VmHWM=564.8MB VmRSS=514.3MB RssAnon=95.0MB RssFile=419.0MB | smaps: Pss=512.0MB PrivDirty=92.8MB PrivClean=419.2MB SharedClean=2.9MB
+post_temp=356 hyp0={"wav":"fleurs-0000.wav","ref":"","hyp":"However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years","latency_s":4.332712974,"audio_s":10.56}
+--- Q8_0_ANCHOR_END (pre_temp=353 cpu4=578000 cpu8=500000) ---
+mem-start: VmHWM=7.8MB VmRSS=7.8MB RssAnon=1.8MB RssFile=5.8MB | smaps: Pss=5.2MB PrivDirty=2.0MB PrivClean=3.1MB SharedClean=2.8MB
+core-check (1510ms): "i think Tacita 25 👍"
+mem-after-core: VmHWM=42.0MB VmRSS=42.0MB RssAnon=33.6MB RssFile=8.1MB | smaps: Pss=39.9MB PrivDirty=34.3MB PrivClean=5.5MB SharedClean=2.8MB
+backend=CPU threads=4 model=p-Q8_0.gguf
+load=1.101s
+mem-after-load: VmHWM=96.6MB VmRSS=92.3MB RssAnon=70.7MB RssFile=21.3MB | smaps: Pss=90.0MB PrivDirty=71.3MB PrivClean=18.6MB SharedClean=2.9MB
+first-decode=1.869s audio=10.56s mem: VmHWM=777.6MB VmRSS=730.5MB RssAnon=91.0MB RssFile=639.2MB | smaps: Pss=728.2MB PrivDirty=91.7MB PrivClean=636.5MB SharedClean=2.9MB
+  [1/5] audio=10.6s lat=1.869s hyp="However, due to the slow communication channels, styles in the West co"
+  [2/5] audio=8.8s lat=1.531s hyp="All nouns alongside the world say for you always begin with a capital "
+  [3/5] audio=11.5s lat=2.156s hyp="To the north and within easy reach is the romantic and fascinating tow"
+  [4/5] audio=5.8s lat=1.127s hyp="The cabbage juice changes color depending on how acidic, basic, alkali"
+  [5/5] audio=4.3s lat=0.892s hyp="Many people don't think about them as dinosaurs because they have feat"
+SUMMARY n=5 mode=oracle audio=40.9s p50=1.531s p90=2.156s max=2.156s rtf=0.1854 cpu_per_audio=0.664
+mem-end: VmHWM=785.4MB VmRSS=735.0MB RssAnon=95.5MB RssFile=639.2MB | smaps: Pss=732.6MB PrivDirty=93.5MB PrivClean=639.1MB SharedClean=2.9MB
+post_temp=358 hyp0={"wav":"fleurs-0000.wav","ref":"","hyp":"However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years","latency_s":1.868852825,"audio_s":10.56}
+=== PIXEL 8 UD BENCH COMPLETE ===

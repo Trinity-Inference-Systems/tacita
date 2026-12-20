@@ -1,0 +1,86 @@
+=== PIXEL 8 UTTERANCE LATENCY CURVE (2.0s / 4.3s / 7.0s / 9.9s / 15.6s, cold t=4) ===
+--- Q8_0 (pre_temp=358) ---
+mem-start: VmHWM=8.2MB VmRSS=8.2MB RssAnon=1.9MB RssFile=6.0MB | smaps: Pss=5.5MB PrivDirty=2.2MB PrivClean=3.2MB SharedClean=2.8MB
+backend=CPU threads=4 model=p-Q8_0.gguf
+load=0.164s
+mem-after-load: VmHWM=63.4MB VmRSS=59.0MB RssAnon=39.2MB RssFile=19.5MB | smaps: Pss=55.9MB PrivDirty=39.3MB PrivClean=16.6MB SharedClean=2.9MB
+first-decode=0.479s audio=2.00s mem: VmHWM=696.2MB VmRSS=685.1MB RssAnon=47.6MB RssFile=637.2MB | smaps: Pss=682.0MB PrivDirty=47.7MB PrivClean=634.3MB SharedClean=2.9MB
+  [1/5] audio=2.0s lat=0.479s hyp="Many people don't think about them as din"
+  [2/5] audio=4.3s lat=0.825s hyp="Many people don't think about them as dinosaurs because they have feat"
+  [3/5] audio=7.0s lat=1.247s hyp="20th century research has shown that there are two pools of genetic va"
+  [4/5] audio=9.9s lat=1.686s hyp="As light pollution in their heyday was not the kind of problem it is t"
+  [5/5] audio=15.6s lat=2.817s hyp="These theories look at what it is about certain people that make them "
+SUMMARY n=5 mode=oracle audio=38.7s p50=1.247s p90=2.817s max=2.817s rtf=0.1821 cpu_per_audio=0.648
+mem-end: VmHWM=771.6MB VmRSS=703.0MB RssAnon=65.5MB RssFile=637.2MB | smaps: Pss=700.5MB PrivDirty=66.1MB PrivClean=634.4MB SharedClean=2.9MB
+post_temp=362
+--- UD-Q4_0-Q8 (pre_temp=358) ---
+mem-start: VmHWM=8.3MB VmRSS=8.3MB RssAnon=1.9MB RssFile=6.0MB | smaps: Pss=5.4MB PrivDirty=2.1MB PrivClean=3.3MB SharedClean=2.8MB
+backend=CPU threads=4 model=parakeet-unified-en-0.6b-UD-Q4_0-Q8.gguf
+load=0.993s
+mem-after-load: VmHWM=63.1MB VmRSS=58.7MB RssAnon=39.0MB RssFile=19.3MB | smaps: Pss=55.6MB PrivDirty=39.1MB PrivClean=16.4MB SharedClean=2.9MB
+first-decode=0.625s audio=2.00s mem: VmHWM=464.1MB VmRSS=452.9MB RssAnon=47.4MB RssFile=405.3MB | smaps: Pss=449.8MB PrivDirty=47.5MB PrivClean=402.4MB SharedClean=2.9MB
+  [1/5] audio=2.0s lat=0.625s hyp="Many people don't think about them as din"
+  [2/5] audio=4.3s lat=0.856s hyp="Many people don't think about them as dinosaurs because they have feat"
+  [3/5] audio=7.0s lat=1.378s hyp="20th century research has shown that there are two pools of genetic va"
+  [4/5] audio=9.9s lat=1.883s hyp="As light pollution in their heyday was not the kind of problem it is t"
+  [5/5] audio=15.6s lat=3.041s hyp="These theories look at what it is about certain people that make them "
+SUMMARY n=5 mode=oracle audio=38.7s p50=1.378s p90=3.041s max=3.041s rtf=0.2009 cpu_per_audio=0.720
+mem-end: VmHWM=539.9MB VmRSS=471.3MB RssAnon=65.6MB RssFile=405.4MB | smaps: Pss=468.4MB PrivDirty=65.9MB PrivClean=402.4MB SharedClean=2.9MB
+post_temp=361
+--- Q4_K (pre_temp=358) ---
+mem-start: VmHWM=8.2MB VmRSS=8.2MB RssAnon=1.9MB RssFile=6.0MB | smaps: Pss=5.4MB PrivDirty=2.1MB PrivClean=3.2MB SharedClean=2.8MB
+backend=CPU threads=4 model=p-Q4_K.gguf
+load=0.883s
+mem-after-load: VmHWM=63.1MB VmRSS=58.7MB RssAnon=39.1MB RssFile=19.3MB | smaps: Pss=55.8MB PrivDirty=39.3MB PrivClean=16.5MB SharedClean=2.9MB
+first-decode=0.552s audio=2.00s mem: VmHWM=406.1MB VmRSS=395.0MB RssAnon=47.5MB RssFile=347.2MB | smaps: Pss=392.0MB PrivDirty=47.7MB PrivClean=344.3MB SharedClean=2.9MB
+  [1/5] audio=2.0s lat=0.552s hyp="Many people don't think about them as din"
+  [2/5] audio=4.3s lat=0.887s hyp="Many people don't think about them as dinosaurs because they have feat"
+  [3/5] audio=7.0s lat=1.354s hyp="20th century research has shown that there are two pools of genetic va"
+  [4/5] audio=9.9s lat=1.973s hyp="As light pollution in their heyday was not the kind of problem it is t"
+  [5/5] audio=15.6s lat=3.175s hyp="These theories look at what it is about certain people that make them "
+SUMMARY n=5 mode=oracle audio=38.7s p50=1.354s p90=3.175s max=3.175s rtf=0.2050 cpu_per_audio=0.734
+mem-end: VmHWM=481.9MB VmRSS=413.3MB RssAnon=65.7MB RssFile=347.3MB | smaps: Pss=410.5MB PrivDirty=66.1MB PrivClean=344.4MB SharedClean=2.9MB
+post_temp=363
+--- Q5_K (pre_temp=360) ---
+mem-start: VmHWM=7.8MB VmRSS=7.8MB RssAnon=1.8MB RssFile=5.8MB | smaps: Pss=5.2MB PrivDirty=2.0MB PrivClean=3.2MB SharedClean=2.8MB
+backend=CPU threads=4 model=p-Q5_K.gguf
+load=0.858s
+mem-after-load: VmHWM=62.7MB VmRSS=58.4MB RssAnon=39.0MB RssFile=19.1MB | smaps: Pss=55.4MB PrivDirty=39.2MB PrivClean=16.2MB SharedClean=2.9MB
+first-decode=0.638s audio=2.00s mem: VmHWM=478.5MB VmRSS=467.4MB RssAnon=47.4MB RssFile=419.7MB | smaps: Pss=464.3MB PrivDirty=47.5MB PrivClean=416.8MB SharedClean=2.9MB
+  [1/5] audio=2.0s lat=0.638s hyp="Many people don't think about them as din"
+  [2/5] audio=4.3s lat=1.195s hyp="Many people don't think about them as dinosaurs because they have feat"
+  [3/5] audio=7.0s lat=1.821s hyp="20th century research has shown that there are two pools of genetic va"
+  [4/5] audio=9.9s lat=2.706s hyp="As light pollution in their heyday was not the kind of problem it is t"
+  [5/5] audio=15.6s lat=4.451s hyp="These theories look at what it is about certain people that make them "
+SUMMARY n=5 mode=oracle audio=38.7s p50=1.821s p90=4.451s max=4.451s rtf=0.2791 cpu_per_audio=1.046
+mem-end: VmHWM=554.5MB VmRSS=485.9MB RssAnon=65.8MB RssFile=419.8MB | smaps: Pss=483.1MB PrivDirty=66.1MB PrivClean=416.9MB SharedClean=2.9MB
+post_temp=361
+--- IQ4_XS (pre_temp=361) ---
+mem-start: VmHWM=8.2MB VmRSS=8.2MB RssAnon=2.0MB RssFile=5.9MB | smaps: Pss=5.3MB PrivDirty=2.1MB PrivClean=3.2MB SharedClean=2.8MB
+backend=CPU threads=4 model=p-IQ4_XS.gguf
+load=0.997s
+mem-after-load: VmHWM=63.1MB VmRSS=58.7MB RssAnon=39.1MB RssFile=19.4MB | smaps: Pss=55.8MB PrivDirty=39.3MB PrivClean=16.5MB SharedClean=2.9MB
+first-decode=0.715s audio=2.00s mem: VmHWM=388.0MB VmRSS=376.9MB RssAnon=47.5MB RssFile=329.1MB | smaps: Pss=373.9MB PrivDirty=47.6MB PrivClean=326.2MB SharedClean=2.9MB
+  [1/5] audio=2.0s lat=0.715s hyp="Many people don't think about them as din"
+  [2/5] audio=4.3s lat=1.240s hyp="Many people don't think about them as dinosaurs because they have feat"
+  [3/5] audio=7.0s lat=1.741s hyp="20th century research has shown that there are two pools of genetic va"
+  [4/5] audio=9.9s lat=2.630s hyp="As light pollution in their heyday was not the kind of problem it is t"
+  [5/5] audio=15.6s lat=3.941s hyp="These theories look at what it is about certain people that make them "
+SUMMARY n=5 mode=oracle audio=38.7s p50=1.741s p90=3.941s max=3.941s rtf=0.2651 cpu_per_audio=0.973
+mem-end: VmHWM=464.0MB VmRSS=395.4MB RssAnon=65.9MB RssFile=329.2MB | smaps: Pss=392.7MB PrivDirty=65.7MB PrivClean=326.9MB SharedClean=2.9MB
+post_temp=364
+--- MXFP4 (pre_temp=362) ---
+mem-start: VmHWM=8.4MB VmRSS=8.4MB RssAnon=1.9MB RssFile=6.1MB | smaps: Pss=5.5MB PrivDirty=2.1MB PrivClean=3.4MB SharedClean=2.8MB
+backend=CPU threads=4 model=p-MXFP4.gguf
+load=0.873s
+mem-after-load: VmHWM=63.1MB VmRSS=58.7MB RssAnon=39.0MB RssFile=19.4MB | smaps: Pss=55.8MB PrivDirty=39.2MB PrivClean=16.6MB SharedClean=2.9MB
+first-decode=0.765s audio=2.00s mem: VmHWM=387.9MB VmRSS=376.8MB RssAnon=47.4MB RssFile=329.1MB | smaps: Pss=373.9MB PrivDirty=47.6MB PrivClean=326.3MB SharedClean=2.9MB
+  [1/5] audio=2.0s lat=0.765s hyp="Many people don't think about them as din"
+  [2/5] audio=4.3s lat=1.100s hyp="Many people don't think about them as dinosaurs because they have feat"
+  [3/5] audio=7.0s lat=1.805s hyp="20th century research has shown that there are two pools of genetic va"
+  [4/5] audio=9.9s lat=2.598s hyp="As light pollution in their heyday was not the kind of problem it is t"
+  [5/5] audio=15.6s lat=3.993s hyp="These theories look at what it is about certain people that make them "
+SUMMARY n=5 mode=oracle audio=38.7s p50=1.805s p90=3.993s max=3.993s rtf=0.2649 cpu_per_audio=0.969
+mem-end: VmHWM=464.2MB VmRSS=395.6MB RssAnon=66.1MB RssFile=329.2MB | smaps: Pss=392.7MB PrivDirty=66.2MB PrivClean=326.5MB SharedClean=2.9MB
+post_temp=365
+=== PIXEL 8 CURVE COMPLETE ===

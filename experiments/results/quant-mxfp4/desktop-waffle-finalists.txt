@@ -1,0 +1,26 @@
+--- Desktop waffle Backend: vulkan ---
+  Q8_0               | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.208s latency p50=0.157s p90=0.169s max=0.169s rtf=0.0157
+  Q6_K               | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.208s latency p50=0.165s p90=0.184s max=0.184s rtf=0.0169
+  Q5_K               | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.213s latency p50=0.177s p90=0.202s max=0.202s rtf=0.0176
+  Q4_K               | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.208s latency p50=0.160s p90=0.179s max=0.179s rtf=0.0161
+  UD-Q4_0-Q8         | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.204s latency p50=0.153s p90=0.182s max=0.182s rtf=0.0156
+  MXFP4-pw           | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.195s latency p50=0.152s p90=0.185s max=0.185s rtf=0.0154
+  MXFP4-GPTQ-pw      | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.195s latency p50=0.152s p90=0.177s max=0.177s rtf=0.0152
+  UD-MXFP4-Q6        | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.203s latency p50=0.147s p90=0.182s max=0.182s rtf=0.0153
+  UD-MXFP4-Q6-GPTQ   | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.194s latency p50=0.156s p90=0.207s max=0.207s rtf=0.0169
+  UD-MXFP4-Q8        | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.196s latency p50=0.148s p90=0.177s max=0.177s rtf=0.0154
+  IQ4_XS             | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.207s latency p50=0.149s p90=0.184s max=0.184s rtf=0.0158
+  UD-IQ4_XS-Q8       | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.211s latency p50=0.149s p90=0.175s max=0.175s rtf=0.0152
+--- Desktop waffle Backend: cpu ---
+  Q8_0               | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.791s latency p50=0.546s p90=0.641s max=0.641s rtf=0.0530
+  Q6_K               | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.580s latency p50=0.393s p90=0.434s max=0.434s rtf=0.0382
+  Q5_K               | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.486s latency p50=0.360s p90=0.379s max=0.379s rtf=0.0341
+  Q4_K               | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.518s latency p50=0.339s p90=0.375s max=0.375s rtf=0.0335
+  UD-Q4_0-Q8         | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.797s latency p50=0.608s p90=0.666s max=0.666s rtf=0.0571
+  MXFP4-pw           | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=1.275s latency p50=1.099s p90=1.224s max=1.224s rtf=0.1056
+  MXFP4-GPTQ-pw      | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=1.171s latency p50=1.128s p90=1.247s max=1.247s rtf=0.1057
+  UD-MXFP4-Q6        | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=1.120s latency p50=0.978s p90=1.041s max=1.041s rtf=0.0902
+  UD-MXFP4-Q6-GPTQ   | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=1.012s latency p50=0.929s p90=1.054s max=1.054s rtf=0.0906
+  UD-MXFP4-Q8        | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=1.128s latency p50=0.999s p90=1.071s max=1.071s rtf=0.0944
+  IQ4_XS             | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.510s latency p50=0.346s p90=0.374s max=0.374s rtf=0.0331
+  UD-IQ4_XS-Q8       | oracle n=10 plainWER=4.27% (9/211) audio=91.0s first=0.532s latency p50=0.393s p90=0.413s max=0.413s rtf=0.0374
