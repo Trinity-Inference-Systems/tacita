@@ -152,11 +152,19 @@ if [[ "$(git -c safe.directory="$src" -C "$src" rev-parse HEAD)" != "$TCPP_COMMI
     printf '%s is not transcribe.cpp %s (%s); remove it and retry\n' "$src" "$TCPP_TAG" "$TCPP_COMMIT" >&2
     exit 1
 fi
+patches_applied=1
 for patch in "${PATCHES[@]}"; do
     if ! git -c safe.directory="$src" -C "$src" apply --reverse --check "$patch" 2>/dev/null; then
-        git -c safe.directory="$src" -C "$src" apply "$patch"
+        patches_applied=0
+        break
     fi
 done
+if [[ $patches_applied == 0 ]]; then
+    git -c safe.directory="$src" -C "$src" checkout -- .
+    for patch in "${PATCHES[@]}"; do
+        git -c safe.directory="$src" -C "$src" apply "$patch"
+    done
+fi
 
 cmake_args=(
     -S "$src"
