@@ -1,8 +1,685 @@
+diff --git a/ggml/src/ggml-cpu/arch/arm/repack.cpp b/ggml/src/ggml-cpu/arch/arm/repack.cpp
+index f109248..2ae0a1d 100644
+--- a/ggml/src/ggml-cpu/arch/arm/repack.cpp
++++ b/ggml/src/ggml-cpu/arch/arm/repack.cpp
+@@ -620,6 +620,23 @@ void ggml_gemv_iq4_nl_4x4_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const
+     ggml_gemv_iq4_nl_4x4_q8_0_generic(n, s, bs, vx, vy, nr, nc);
+ }
+ 
++#if ! ((defined(_MSC_VER)) && ! defined(__clang__)) && defined(__aarch64__) && defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD)
++// Branchless 4-lane NEON conversion matching ggml_e8m0_to_fp32_half(uint8_t x) bit-for-bit:
++//   x < 2  -> 0x00200000u + (x << 21)  (0 -> 0x00200000 = 2^-128, 1 -> 0x00400000 = 2^-127)
++//   x >= 2 -> (x - 1) << 23
++static inline float32x4_t ggml_neon_e8m0_to_fp32_half_x4(const uint8_t e[4]) {
++    uint32_t e4;
++    memcpy(&e4, e, sizeof(e4));
++    const uint8x8_t  v8          = vreinterpret_u8_u32(vdup_n_u32(e4));
++    const uint16x4_t v16         = vget_low_u16(vmovl_u8(v8));
++    const uint32x4_t eu32        = vmovl_u16(v16);
++    const uint32x4_t is_denorm   = vcltq_u32(eu32, vdupq_n_u32(2));
++    const uint32x4_t denorm_bits = vaddq_u32(vdupq_n_u32(0x00200000u), vshlq_n_u32(eu32, 21));
++    const uint32x4_t norm_bits   = vshlq_n_u32(vsubq_u32(eu32, vdupq_n_u32(1)), 23);
++    return vreinterpretq_f32_u32(vbslq_u32(is_denorm, denorm_bits, norm_bits));
++}
++#endif
++
+ void ggml_gemv_mxfp4_4x4_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc) {
+     const int qk = QK8_0;
+     const int nb = n / qk;
+@@ -695,6 +712,7 @@ void ggml_gemv_mxfp4_4x4_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const v
+ 
+ #if ! ((defined(_MSC_VER)) && ! defined(__clang__)) && defined(__aarch64__) && defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD)
+     const int8x16_t kvalues = vld1q_s8(kvalues_mxfp4);
++    const uint8x16_t mask_lo = vdupq_n_u8(0x0F);
+     const block_q8_0 * a_ptr = (const block_q8_0 *) vy;
+     float * res_ptr = s;
+ 
+@@ -708,14 +726,14 @@ void ggml_gemv_mxfp4_4x4_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const v
+             uint8x16_t b_2 = vld1q_u8(b_ptr[l].qs + 32);
+             uint8x16_t b_3 = vld1q_u8(b_ptr[l].qs + 48);
+ 
+-            int8x16_t b_0_hi = vqtbl1q_s8(kvalues, b_0 >> 4);
+-            int8x16_t b_0_lo = vqtbl1q_s8(kvalues, b_0 & 0x0F);
+-            int8x16_t b_1_hi = vqtbl1q_s8(kvalues, b_1 >> 4);
+-            int8x16_t b_1_lo = vqtbl1q_s8(kvalues, b_1 & 0x0F);
+-            int8x16_t b_2_hi = vqtbl1q_s8(kvalues, b_2 >> 4);
+-            int8x16_t b_2_lo = vqtbl1q_s8(kvalues, b_2 & 0x0F);
+-            int8x16_t b_3_hi = vqtbl1q_s8(kvalues, b_3 >> 4);
+-            int8x16_t b_3_lo = vqtbl1q_s8(kvalues, b_3 & 0x0F);
++            int8x16_t b_0_hi = vqtbl1q_s8(kvalues, vshrq_n_u8(b_0, 4));
++            int8x16_t b_0_lo = vqtbl1q_s8(kvalues, vandq_u8(b_0, mask_lo));
++            int8x16_t b_1_hi = vqtbl1q_s8(kvalues, vshrq_n_u8(b_1, 4));
++            int8x16_t b_1_lo = vqtbl1q_s8(kvalues, vandq_u8(b_1, mask_lo));
++            int8x16_t b_2_hi = vqtbl1q_s8(kvalues, vshrq_n_u8(b_2, 4));
++            int8x16_t b_2_lo = vqtbl1q_s8(kvalues, vandq_u8(b_2, mask_lo));
++            int8x16_t b_3_hi = vqtbl1q_s8(kvalues, vshrq_n_u8(b_3, 4));
++            int8x16_t b_3_lo = vqtbl1q_s8(kvalues, vandq_u8(b_3, mask_lo));
+ 
+             int8x16_t a_0 = vld1q_s8(a_ptr[l].qs + 0);
+             int8x16_t a_1 = vld1q_s8(a_ptr[l].qs + 16);
+@@ -731,13 +749,8 @@ void ggml_gemv_mxfp4_4x4_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const v
+             sumi = vdotq_laneq_s32(sumi, b_3_hi, a_1, 3);
+ 
+             float32x4_t a_d = vcvt_f32_f16(vld1_dup_f16((const float16_t *)&a_ptr[l].d));
+-            float32x4_t b_d = {
+-                GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[l].e[0]),
+-                GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[l].e[1]),
+-                GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[l].e[2]),
+-                GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[l].e[3]),
+-            };
+-            float32x4_t d = a_d * b_d;
++            float32x4_t b_d = ggml_neon_e8m0_to_fp32_half_x4(b_ptr[l].e);
++            float32x4_t d   = vmulq_f32(a_d, b_d);
+ 
+             sumf = vmlaq_f32(sumf, d, vcvtq_f32_s32(sumi));
+         }
+@@ -3722,58 +3735,148 @@ void ggml_gemm_mxfp4_4x4_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const v
+     UNUSED(blocklen);
+ 
+ #if ! ((defined(_MSC_VER)) && ! defined(__clang__)) && defined(__aarch64__) && defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD)
+-    const int8x16_t kvalues = vld1q_s8(kvalues_mxfp4);
++    const int8x16_t  kvalues = vld1q_s8(kvalues_mxfp4);
++    const uint8x16_t mask_lo = vdupq_n_u8(0x0F);
++    const int        n_xb    = nc / ncols_interleaved;
++    const int        n_yb    = nr / 4;
++
++    // L2-resident column blocking (16x4 = 64 cols -> 34-139 KiB weights) paired with an
++    // 8-row x 4-col (2x block_q8_0x4) tile cuts weight loads, vqtbl1q_s8 LUT unpacks,
++    // and E8M0 scale decodes in half while fitting cleanly in 26/32 NEON registers.
++    constexpr int X_TILE = 16;
++    for (int x0 = 0; x0 < n_xb; x0 += X_TILE) {
++        const int x1 = (x0 + X_TILE < n_xb) ? (x0 + X_TILE) : n_xb;
++
++        int y = 0;
++        for (; y + 1 < n_yb; y += 2) {
++            const block_q8_0x4 * GGML_RESTRICT a0_ptr = (const block_q8_0x4 *) vy + (y * nb);
++            const block_q8_0x4 * GGML_RESTRICT a1_ptr = (const block_q8_0x4 *) vy + ((y + 1) * nb);
++
++            for (int x = x0; x < x1; x++) {
++                const block_mxfp4x4 * GGML_RESTRICT b_ptr = (const block_mxfp4x4 *) vx + (x * nb);
++
++                float32x4_t sumf0 = vdupq_n_f32(0);
++                float32x4_t sumf1 = vdupq_n_f32(0);
++                float32x4_t sumf2 = vdupq_n_f32(0);
++                float32x4_t sumf3 = vdupq_n_f32(0);
++                float32x4_t sumf4 = vdupq_n_f32(0);
++                float32x4_t sumf5 = vdupq_n_f32(0);
++                float32x4_t sumf6 = vdupq_n_f32(0);
++                float32x4_t sumf7 = vdupq_n_f32(0);
++
++                for (int l = 0; l < nb; l++) {
++                    const float32x4_t b_d  = ggml_neon_e8m0_to_fp32_half_x4(b_ptr[l].e);
++                    const float32x4_t a0_d = vcvt_f32_f16(vld1_f16((const float16_t *)a0_ptr[l].d));
++                    const float32x4_t a1_d = vcvt_f32_f16(vld1_f16((const float16_t *)a1_ptr[l].d));
++
++                    int32x4_t sumi0 = vdupq_n_s32(0);
++                    int32x4_t sumi1 = vdupq_n_s32(0);
++                    int32x4_t sumi2 = vdupq_n_s32(0);
++                    int32x4_t sumi3 = vdupq_n_s32(0);
++                    int32x4_t sumi4 = vdupq_n_s32(0);
++                    int32x4_t sumi5 = vdupq_n_s32(0);
++                    int32x4_t sumi6 = vdupq_n_s32(0);
++                    int32x4_t sumi7 = vdupq_n_s32(0);
+ 
+-    for (int y = 0; y < nr / 4; y++) {
+-        const block_q8_0x4 * a_ptr = (const block_q8_0x4 *) vy + (y * nb);
+-        for (int x = 0; x < nc / ncols_interleaved; x++) {
+-            const block_mxfp4x4 * b_ptr = (const block_mxfp4x4 *) vx + (x * nb);
++                    for (int k = 0; k < 4; k++) {
++                        const uint8x16_t b    = vld1q_u8(b_ptr[l].qs + 16 * k);
++                        const int8x16_t  b_lo = vqtbl1q_s8(kvalues, vandq_u8(b, mask_lo));
++                        const int8x16_t  b_hi = vqtbl1q_s8(kvalues, vshrq_n_u8(b, 4));
++
++                        const int8x16_t a0_0 = vld1q_s8(a0_ptr[l].qs + 16 * k + 0);
++                        const int8x16_t a1_0 = vld1q_s8(a1_ptr[l].qs + 16 * k + 0);
++                        sumi0 = vdotq_laneq_s32(sumi0, b_lo, a0_0, 0);
++                        sumi1 = vdotq_laneq_s32(sumi1, b_lo, a0_0, 1);
++                        sumi2 = vdotq_laneq_s32(sumi2, b_lo, a0_0, 2);
++                        sumi3 = vdotq_laneq_s32(sumi3, b_lo, a0_0, 3);
++                        sumi4 = vdotq_laneq_s32(sumi4, b_lo, a1_0, 0);
++                        sumi5 = vdotq_laneq_s32(sumi5, b_lo, a1_0, 1);
++                        sumi6 = vdotq_laneq_s32(sumi6, b_lo, a1_0, 2);
++                        sumi7 = vdotq_laneq_s32(sumi7, b_lo, a1_0, 3);
++
++                        const int8x16_t a0_1 = vld1q_s8(a0_ptr[l].qs + 16 * k + 64);
++                        const int8x16_t a1_1 = vld1q_s8(a1_ptr[l].qs + 16 * k + 64);
++                        sumi0 = vdotq_laneq_s32(sumi0, b_hi, a0_1, 0);
++                        sumi1 = vdotq_laneq_s32(sumi1, b_hi, a0_1, 1);
++                        sumi2 = vdotq_laneq_s32(sumi2, b_hi, a0_1, 2);
++                        sumi3 = vdotq_laneq_s32(sumi3, b_hi, a0_1, 3);
++                        sumi4 = vdotq_laneq_s32(sumi4, b_hi, a1_1, 0);
++                        sumi5 = vdotq_laneq_s32(sumi5, b_hi, a1_1, 1);
++                        sumi6 = vdotq_laneq_s32(sumi6, b_hi, a1_1, 2);
++                        sumi7 = vdotq_laneq_s32(sumi7, b_hi, a1_1, 3);
++                    }
+ 
+-            float32x4_t sumf[4];
+-            for (int m = 0; m < 4; m++) {
+-                sumf[m] = vdupq_n_f32(0);
++                    sumf0 = vmlaq_f32(sumf0, vmulq_laneq_f32(b_d, a0_d, 0), vcvtq_f32_s32(sumi0));
++                    sumf1 = vmlaq_f32(sumf1, vmulq_laneq_f32(b_d, a0_d, 1), vcvtq_f32_s32(sumi1));
++                    sumf2 = vmlaq_f32(sumf2, vmulq_laneq_f32(b_d, a0_d, 2), vcvtq_f32_s32(sumi2));
++                    sumf3 = vmlaq_f32(sumf3, vmulq_laneq_f32(b_d, a0_d, 3), vcvtq_f32_s32(sumi3));
++                    sumf4 = vmlaq_f32(sumf4, vmulq_laneq_f32(b_d, a1_d, 0), vcvtq_f32_s32(sumi4));
++                    sumf5 = vmlaq_f32(sumf5, vmulq_laneq_f32(b_d, a1_d, 1), vcvtq_f32_s32(sumi5));
++                    sumf6 = vmlaq_f32(sumf6, vmulq_laneq_f32(b_d, a1_d, 2), vcvtq_f32_s32(sumi6));
++                    sumf7 = vmlaq_f32(sumf7, vmulq_laneq_f32(b_d, a1_d, 3), vcvtq_f32_s32(sumi7));
++                }
++
++                float * out = s + (y * 4) * bs + x * 4;
++                vst1q_f32(out + 0 * bs, sumf0);
++                vst1q_f32(out + 1 * bs, sumf1);
++                vst1q_f32(out + 2 * bs, sumf2);
++                vst1q_f32(out + 3 * bs, sumf3);
++                vst1q_f32(out + 4 * bs, sumf4);
++                vst1q_f32(out + 5 * bs, sumf5);
++                vst1q_f32(out + 6 * bs, sumf6);
++                vst1q_f32(out + 7 * bs, sumf7);
+             }
++        }
+ 
+-            for (int l = 0; l < nb; l++) {
+-                float32x4_t a_d = vcvt_f32_f16(vld1_f16((const float16_t *)a_ptr[l].d));
+-                float32x4_t b_d = {
+-                    GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[l].e[0]),
+-                    GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[l].e[1]),
+-                    GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[l].e[2]),
+-                    GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[l].e[3]),
+-                };
++        // Tail 4 rows when n_yb is odd
++        if (y < n_yb) {
++            const block_q8_0x4 * GGML_RESTRICT a_ptr = (const block_q8_0x4 *) vy + (y * nb);
++            for (int x = x0; x < x1; x++) {
++                const block_mxfp4x4 * GGML_RESTRICT b_ptr = (const block_mxfp4x4 *) vx + (x * nb);
+ 
+-                int32x4_t sumi_0 = vdupq_n_s32(0);
+-                int32x4_t sumi_1 = vdupq_n_s32(0);
+-                int32x4_t sumi_2 = vdupq_n_s32(0);
+-                int32x4_t sumi_3 = vdupq_n_s32(0);
++                float32x4_t sumf0 = vdupq_n_f32(0);
++                float32x4_t sumf1 = vdupq_n_f32(0);
++                float32x4_t sumf2 = vdupq_n_f32(0);
++                float32x4_t sumf3 = vdupq_n_f32(0);
+ 
+-                for (int k = 0; k < 4; k++) {
+-                    int8x16_t a_0 = vld1q_s8(a_ptr[l].qs + 16 * k + 0);
+-                    int8x16_t a_1 = vld1q_s8(a_ptr[l].qs + 16 * k + 64);
++                for (int l = 0; l < nb; l++) {
++                    const float32x4_t b_d = ggml_neon_e8m0_to_fp32_half_x4(b_ptr[l].e);
++                    const float32x4_t a_d = vcvt_f32_f16(vld1_f16((const float16_t *)a_ptr[l].d));
+ 
+-                    uint8x16_t b = vld1q_u8(b_ptr[l].qs + 16 * k);
+-                    int8x16_t b_hi = vqtbl1q_s8(kvalues, b >> 4);
+-                    int8x16_t b_lo = vqtbl1q_s8(kvalues, b & 0xF);
++                    int32x4_t sumi0 = vdupq_n_s32(0);
++                    int32x4_t sumi1 = vdupq_n_s32(0);
++                    int32x4_t sumi2 = vdupq_n_s32(0);
++                    int32x4_t sumi3 = vdupq_n_s32(0);
+ 
+-                    sumi_0 = vdotq_laneq_s32(sumi_0, b_lo, a_0, 0);
+-                    sumi_1 = vdotq_laneq_s32(sumi_1, b_lo, a_0, 1);
+-                    sumi_2 = vdotq_laneq_s32(sumi_2, b_lo, a_0, 2);
+-                    sumi_3 = vdotq_laneq_s32(sumi_3, b_lo, a_0, 3);
+-                    sumi_0 = vdotq_laneq_s32(sumi_0, b_hi, a_1, 0);
+-                    sumi_1 = vdotq_laneq_s32(sumi_1, b_hi, a_1, 1);
+-                    sumi_2 = vdotq_laneq_s32(sumi_2, b_hi, a_1, 2);
+-                    sumi_3 = vdotq_laneq_s32(sumi_3, b_hi, a_1, 3);
+-                }
++                    for (int k = 0; k < 4; k++) {
++                        const uint8x16_t b    = vld1q_u8(b_ptr[l].qs + 16 * k);
++                        const int8x16_t  b_lo = vqtbl1q_s8(kvalues, vandq_u8(b, mask_lo));
++                        const int8x16_t  b_hi = vqtbl1q_s8(kvalues, vshrq_n_u8(b, 4));
++
++                        const int8x16_t a_0 = vld1q_s8(a_ptr[l].qs + 16 * k + 0);
++                        const int8x16_t a_1 = vld1q_s8(a_ptr[l].qs + 16 * k + 64);
++
++                        sumi0 = vdotq_laneq_s32(sumi0, b_lo, a_0, 0);
++                        sumi1 = vdotq_laneq_s32(sumi1, b_lo, a_0, 1);
++                        sumi2 = vdotq_laneq_s32(sumi2, b_lo, a_0, 2);
++                        sumi3 = vdotq_laneq_s32(sumi3, b_lo, a_0, 3);
++                        sumi0 = vdotq_laneq_s32(sumi0, b_hi, a_1, 0);
++                        sumi1 = vdotq_laneq_s32(sumi1, b_hi, a_1, 1);
++                        sumi2 = vdotq_laneq_s32(sumi2, b_hi, a_1, 2);
++                        sumi3 = vdotq_laneq_s32(sumi3, b_hi, a_1, 3);
++                    }
+ 
+-                sumf[0] = vmlaq_f32(sumf[0], vmulq_laneq_f32(b_d, a_d, 0), vcvtq_f32_s32(sumi_0));
+-                sumf[1] = vmlaq_f32(sumf[1], vmulq_laneq_f32(b_d, a_d, 1), vcvtq_f32_s32(sumi_1));
+-                sumf[2] = vmlaq_f32(sumf[2], vmulq_laneq_f32(b_d, a_d, 2), vcvtq_f32_s32(sumi_2));
+-                sumf[3] = vmlaq_f32(sumf[3], vmulq_laneq_f32(b_d, a_d, 3), vcvtq_f32_s32(sumi_3));
+-            }
++                    sumf0 = vmlaq_f32(sumf0, vmulq_laneq_f32(b_d, a_d, 0), vcvtq_f32_s32(sumi0));
++                    sumf1 = vmlaq_f32(sumf1, vmulq_laneq_f32(b_d, a_d, 1), vcvtq_f32_s32(sumi1));
++                    sumf2 = vmlaq_f32(sumf2, vmulq_laneq_f32(b_d, a_d, 2), vcvtq_f32_s32(sumi2));
++                    sumf3 = vmlaq_f32(sumf3, vmulq_laneq_f32(b_d, a_d, 3), vcvtq_f32_s32(sumi3));
++                }
+ 
+-            for (int m = 0; m < 4; m++) {
+-                vst1q_f32(s + (y * 4 + m) * bs + x * 4, sumf[m]);
++                float * out = s + (y * 4) * bs + x * 4;
++                vst1q_f32(out + 0 * bs, sumf0);
++                vst1q_f32(out + 1 * bs, sumf1);
++                vst1q_f32(out + 2 * bs, sumf2);
++                vst1q_f32(out + 3 * bs, sumf3);
+             }
+         }
+     }
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index edb900f..3333fd9 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -38,6 +38,11 @@
+ #if defined(__gnu_linux__)
+ #include <syscall.h>
+ #endif
++#if defined(__ANDROID__)
++#include <dlfcn.h>
++#include <sys/resource.h>
++#include <sys/syscall.h>
++#endif
+ 
+ #ifdef GGML_USE_OPENMP
+ #include <omp.h>
+@@ -511,6 +516,12 @@ struct ggml_threadpool {
+     uint32_t     poll;        // Polling level (0 - no polling)
+ 
+     enum ggml_status ec;
++#if defined(__ANDROID__) && !defined(GGML_USE_OPENMP)
++    void *       adpf_session;
++    int32_t      adpf_tids[GGML_MAX_N_THREADS];
++    int          adpf_n_tids;
++    int64_t      adpf_last_report_ns;
++#endif
+ };
+ 
+ // Per-thread state
+@@ -519,6 +530,9 @@ struct ggml_compute_state {
+     ggml_thread_t thrd;
+     int  last_graph;
+     bool pending;
++#if defined(__ANDROID__)
++    atomic_int tid;
++#endif
+ #endif
+     bool cpumask[GGML_MAX_N_THREADS];
+     struct ggml_threadpool * threadpool;
+@@ -2750,6 +2764,23 @@ static bool ggml_thread_apply_affinity(const bool * mask) {
+ }
+ 
+ static bool ggml_thread_apply_priority(int32_t prio) {
++#if defined(__ANDROID__)
++    // Unprivileged Android apps cannot use SCHED_FIFO (EPERM), so map ggml
++    // scheduling priority cleanly onto standard Android nice levels:
++    //   HIGH/REALTIME -> -8 (THREAD_PRIORITY_URGENT_DISPLAY)
++    //   MEDIUM        -> -4 (THREAD_PRIORITY_DISPLAY)
++    //   LOW           -> +10 (THREAD_PRIORITY_BACKGROUND)
++    int nice_val = 0;
++    switch (prio) {
++        case GGML_SCHED_PRIO_LOW:      nice_val = 10; break;
++        case GGML_SCHED_PRIO_NORMAL:   return true;
++        case GGML_SCHED_PRIO_MEDIUM:   nice_val = -4; break;
++        case GGML_SCHED_PRIO_HIGH:     nice_val = -8; break;
++        case GGML_SCHED_PRIO_REALTIME: nice_val = -8; break;
++        default:                       return true;
++    }
++    return setpriority(PRIO_PROCESS, 0, nice_val) == 0;
++#else
+     struct sched_param p;
+     int32_t policy = SCHED_OTHER;
+     switch (prio) {
+@@ -2772,7 +2803,131 @@ static bool ggml_thread_apply_priority(int32_t prio) {
+     }
+ 
+     return true;
++#endif
++}
++
++#if defined(__ANDROID__) && !defined(GGML_USE_OPENMP)
++// Official Android ADPF (APerformanceHintManager / APerformanceHintSession, API 33+ NDK)
++// loaded dynamically from libandroid.so so API 29-32 devices degrade gracefully.
++// Gives background IME compute threads real big/mid core EAS uclamp boost during bursts.
++typedef void * (*ggml_adpf_get_mgr_fn)(void);
++typedef void * (*ggml_adpf_create_fn)(void *, const int32_t *, size_t, int64_t);
++typedef int    (*ggml_adpf_report_fn)(void *, int64_t);
++typedef int    (*ggml_adpf_set_threads_fn)(void *, const pid_t *, size_t);
++typedef void   (*ggml_adpf_close_fn)(void *);
++
++static struct {
++    pthread_once_t           once;
++    void *                   mgr;
++    ggml_adpf_create_fn      create_session;
++    ggml_adpf_report_fn      report_actual;
++    ggml_adpf_set_threads_fn set_threads;
++    ggml_adpf_close_fn       close_session;
++} g_ggml_adpf = { PTHREAD_ONCE_INIT, NULL, NULL, NULL, NULL, NULL };
++
++static void ggml_adpf_init_once(void) {
++    void * lib = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL);
++    if (!lib) {
++        return;
++    }
++    ggml_adpf_get_mgr_fn get_mgr = NULL;
++    void * sym_mgr    = dlsym(lib, "APerformanceHint_getManager");
++    void * sym_create = dlsym(lib, "APerformanceHint_createSession");
++    void * sym_report = dlsym(lib, "APerformanceHint_reportActualWorkDuration");
++    void * sym_close  = dlsym(lib, "APerformanceHint_closeSession");
++    void * sym_set    = dlsym(lib, "APerformanceHint_setThreads");
++    if (!sym_mgr || !sym_create || !sym_report || !sym_close) {
++        return;
++    }
++    memcpy(&get_mgr, &sym_mgr, sizeof(get_mgr));
++    memcpy(&g_ggml_adpf.create_session, &sym_create, sizeof(g_ggml_adpf.create_session));
++    memcpy(&g_ggml_adpf.report_actual,  &sym_report, sizeof(g_ggml_adpf.report_actual));
++    memcpy(&g_ggml_adpf.close_session,  &sym_close,  sizeof(g_ggml_adpf.close_session));
++    if (sym_set) {
++        memcpy(&g_ggml_adpf.set_threads, &sym_set, sizeof(g_ggml_adpf.set_threads));
++    }
++    g_ggml_adpf.mgr = get_mgr();
++}
++
++static int64_t ggml_adpf_now_ns(void) {
++    struct timespec ts;
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    return (int64_t) ts.tv_sec * 1000000000LL + (int64_t) ts.tv_nsec;
++}
++
++static void ggml_adpf_close(struct ggml_threadpool * tp) {
++    if (tp && tp->adpf_session && g_ggml_adpf.close_session) {
++        g_ggml_adpf.close_session(tp->adpf_session);
++        tp->adpf_session = NULL;
++        tp->adpf_n_tids  = 0;
++    }
++}
++
++static void ggml_adpf_begin(struct ggml_threadpool * tp, int n_threads, int64_t now_ns) {
++    if (!tp || n_threads < 2) {
++        return;
++    }
++    pthread_once(&g_ggml_adpf.once, ggml_adpf_init_once);
++    if (!g_ggml_adpf.mgr) {
++        return;
++    }
++    int32_t tids[GGML_MAX_N_THREADS];
++    const int count = n_threads < GGML_MAX_N_THREADS ? n_threads : GGML_MAX_N_THREADS;
++    tids[0] = (int32_t) syscall(SYS_gettid);
++    atomic_store_explicit(&tp->workers[0].tid, tids[0], memory_order_relaxed);
++    for (int j = 1; j < count; j++) {
++        int t = atomic_load_explicit(&tp->workers[j].tid, memory_order_acquire);
++        if (t <= 0) {
++            return; // secondary worker still starting up; will attach on next call
++        }
++        tids[j] = (int32_t) t;
++    }
++    bool same = (tp->adpf_session != NULL && tp->adpf_n_tids == count &&
++                 memcmp(tp->adpf_tids, tids, (size_t) count * sizeof(int32_t)) == 0);
++    if (!same) {
++        if (tp->adpf_session && g_ggml_adpf.set_threads) {
++            pid_t ptids[GGML_MAX_N_THREADS];
++            for (int j = 0; j < count; j++) {
++                ptids[j] = (pid_t) tids[j];
++            }
++            if (g_ggml_adpf.set_threads(tp->adpf_session, ptids, (size_t) count) == 0) {
++                memcpy(tp->adpf_tids, tids, (size_t) count * sizeof(int32_t));
++                tp->adpf_n_tids = count;
++                same = true;
++            }
++        }
++        if (!same) {
++            ggml_adpf_close(tp);
++            // 12 ms target tells Tensor G3 PowerHAL/EAS to boost uclamp onto performance cores.
++            tp->adpf_session = g_ggml_adpf.create_session(g_ggml_adpf.mgr, tids, (size_t) count, 12000000LL);
++            if (tp->adpf_session) {
++                memcpy(tp->adpf_tids, tids, (size_t) count * sizeof(int32_t));
++                tp->adpf_n_tids = count;
++            }
++        }
++    }
++    // Kick EAS uclamp up immediately after idle gaps (>200 ms) so the first Conformer block
++    // already executes on big/mid performance cores instead of ramping from LITTLE cores.
++    if (tp->adpf_session && (now_ns - tp->adpf_last_report_ns) > 200000000LL) {
++        g_ggml_adpf.report_actual(tp->adpf_session, 24000000LL);
++        tp->adpf_last_report_ns = now_ns;
++    }
++}
++
++static void ggml_adpf_end(struct ggml_threadpool * tp, int64_t start_ns) {
++    if (!tp || !tp->adpf_session || !g_ggml_adpf.report_actual) {
++        return;
++    }
++    int64_t now_ns  = ggml_adpf_now_ns();
++    int64_t dur_ns  = now_ns - start_ns;
++    if (dur_ns > 0) {
++        // Clamp reported burst duration to [1ms, 500ms] so ADPF stays responsive without over-clamping.
++        int64_t clamped = dur_ns < 1000000LL ? 1000000LL : (dur_ns > 500000000LL ? 500000000LL : dur_ns);
++        g_ggml_adpf.report_actual(tp->adpf_session, clamped);
++        tp->adpf_last_report_ns = now_ns;
++    }
+ }
++#endif
+ 
+ #else // unsupported platforms
+ 
+@@ -2839,6 +2994,10 @@ void ggml_threadpool_free(struct ggml_threadpool* threadpool) {
+         UNUSED(rc);
+     }
+ 
++#if defined(__ANDROID__)
++    ggml_adpf_close(threadpool);
++#endif
++
+     ggml_mutex_destroy(&threadpool->mutex);
+     ggml_cond_destroy(&threadpool->cond);
+ #endif // GGML_USE_OPENMP
+@@ -3323,6 +3482,10 @@ static thread_ret_t ggml_graph_compute_secondary_thread(void* data) {
+     struct ggml_compute_state * state = (struct ggml_compute_state *) data;
+     struct ggml_threadpool * threadpool = state->threadpool;
+ 
++#if defined(__ANDROID__)
++    atomic_store_explicit(&state->tid, (int) syscall(SYS_gettid), memory_order_release);
++#endif
++
+     ggml_thread_apply_priority(threadpool->prio);
+     if (ggml_thread_cpumask_is_valid(state->cpumask)) {
+         ggml_thread_apply_affinity(state->cpumask);
+@@ -3413,6 +3576,12 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
+         threadpool->poll             = tpp->poll;
+         threadpool->prio             = tpp->prio;
+         threadpool->ec               = GGML_STATUS_SUCCESS;
++#if defined(__ANDROID__) && !defined(GGML_USE_OPENMP)
++        threadpool->adpf_session        = NULL;
++        threadpool->adpf_n_tids         = 0;
++        threadpool->adpf_last_report_ns = 0;
++        memset(threadpool->adpf_tids, 0, sizeof(threadpool->adpf_tids));
++#endif
+     }
+ 
+     // Allocate and init workers state
+@@ -3526,11 +3695,25 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+         n_threads = threadpool->n_threads;
+     }
+ 
++#if defined(__ANDROID__)
++    int64_t adpf_t0_ns = 0;
++    if (!disposable_threadpool && n_threads >= 2) {
++        adpf_t0_ns = ggml_adpf_now_ns();
++        ggml_adpf_begin(threadpool, n_threads, adpf_t0_ns);
++    }
++#endif
++
+     // Kick all threads to start the new graph
+     ggml_graph_compute_kickoff(threadpool, n_threads);
+ 
+     // This is a work thread too
+     ggml_graph_compute_thread(&threadpool->workers[0]);
++
++#if defined(__ANDROID__)
++    if (!disposable_threadpool && adpf_t0_ns > 0) {
++        ggml_adpf_end(threadpool, adpf_t0_ns);
++    }
++#endif
+ #endif
+ 
+     // don't leave affinity set on the main thread
+diff --git a/src/arch/parakeet/decoder.cpp b/src/arch/parakeet/decoder.cpp
+index d711bf3..171f956 100644
+--- a/src/arch/parakeet/decoder.cpp
++++ b/src/arch/parakeet/decoder.cpp
+@@ -514,6 +514,9 @@ bool build_pred_graph(PredGraph & g, const HostPredictor & p, int n_threads) {
+         auto tp_set = (pfn_set_threadpool) cpu_backend_proc(g.backend, "ggml_backend_cpu_set_threadpool");
+         if (tp_new != nullptr && tp_set != nullptr) {
+             ggml_threadpool_params tpp = ggml_threadpool_params_default(std::max(1, n_threads));
++#if defined(__ANDROID__)
++            tpp.prio = GGML_SCHED_PRIO_HIGH;
++#endif
+             g.tp                       = tp_new(&tpp);
+             if (g.tp != nullptr) {
+                 tp_set(g.backend, g.tp);
+diff --git a/src/arch/parakeet/model.cpp b/src/arch/parakeet/model.cpp
+index 6465575..0f4fff9 100644
+--- a/src/arch/parakeet/model.cpp
++++ b/src/arch/parakeet/model.cpp
+@@ -14,6 +14,7 @@
+ #include "encoder.h"
+ #include "ggml-alloc.h"
+ #include "ggml-backend.h"
++#include "ggml-cpu.h"
+ #include "ggml.h"
+ #include "gguf.h"
+ #include "longform.h"
+@@ -62,7 +63,84 @@ extern const Arch arch;
+ static_assert(std::is_base_of_v<transcribe_model, ParakeetModel>);
+ static_assert(std::is_base_of_v<transcribe_session, ParakeetSession>);
+ 
++namespace {
++
++typedef struct ggml_threadpool * (*pfn_enc_tp_new)(struct ggml_threadpool_params *);
++typedef void (*pfn_enc_tp_free)(struct ggml_threadpool *);
++typedef void (*pfn_enc_tp_pause)(struct ggml_threadpool *);
++typedef void (*pfn_enc_set_tp)(ggml_backend_t, struct ggml_threadpool *);
++
++static void * enc_cpu_proc(ggml_backend_t be, const char * name) {
++    if (be == nullptr) {
++        return nullptr;
++    }
++    ggml_backend_dev_t dev = ggml_backend_get_device(be);
++    ggml_backend_reg_t reg = dev ? ggml_backend_dev_backend_reg(dev) : nullptr;
++    return reg ? ggml_backend_reg_get_proc_address(reg, name) : nullptr;
++}
++
++static void release_enc_threadpool(ParakeetSession * pc) noexcept {
++    if (pc == nullptr || pc->enc_tp == nullptr) {
++        return;
++    }
++    if (pc->enc_tp_backend != nullptr) {
++        if (auto fn = reinterpret_cast<pfn_enc_tp_free>(enc_cpu_proc(pc->enc_tp_backend, "ggml_threadpool_free"))) {
++            fn(pc->enc_tp);
++        }
++    }
++    pc->enc_tp         = nullptr;
++    pc->enc_tp_backend = nullptr;
++    pc->enc_tp_threads = 0;
++}
++
++static ggml_status compute_sched_graph(ParakeetSession * pc, const ParakeetModel * pm, ggml_cgraph * graph) {
++    ggml_backend_t cpu_be = nullptr;
++    if (pm != nullptr && pm->plan.primary_kind == BackendKind::Cpu && pm->plan.primary != nullptr) {
++        cpu_be = pm->plan.primary;
++    }
++    const int n_threads = pc->n_threads > 0 ? pc->n_threads : transcribe::default_n_threads();
++    if (cpu_be == nullptr || n_threads <= 1) {
++        return ggml_backend_sched_graph_compute(pc->sched, graph);
++    }
++
++    auto tp_new   = reinterpret_cast<pfn_enc_tp_new>(enc_cpu_proc(cpu_be, "ggml_threadpool_new"));
++    auto tp_set   = reinterpret_cast<pfn_enc_set_tp>(enc_cpu_proc(cpu_be, "ggml_backend_cpu_set_threadpool"));
++    auto tp_pause = reinterpret_cast<pfn_enc_tp_pause>(enc_cpu_proc(cpu_be, "ggml_threadpool_pause"));
++    if (tp_new == nullptr || tp_set == nullptr) {
++        return ggml_backend_sched_graph_compute(pc->sched, graph);
++    }
++
++    if (pc->enc_tp != nullptr && (pc->enc_tp_threads != n_threads || pc->enc_tp_backend != cpu_be)) {
++        release_enc_threadpool(pc);
++    }
++    if (pc->enc_tp == nullptr) {
++        ggml_threadpool_params tpp = ggml_threadpool_params_default(n_threads);
++#if defined(__ANDROID__)
++        tpp.prio = GGML_SCHED_PRIO_HIGH;
++#endif
++        pc->enc_tp = tp_new(&tpp);
++        if (pc->enc_tp != nullptr) {
++            pc->enc_tp_backend = cpu_be;
++            pc->enc_tp_threads = n_threads;
++        }
++    }
++    if (pc->enc_tp == nullptr) {
++        return ggml_backend_sched_graph_compute(pc->sched, graph);
++    }
++
++    tp_set(cpu_be, pc->enc_tp);
++    const ggml_status gs = ggml_backend_sched_graph_compute(pc->sched, graph);
++    tp_set(cpu_be, nullptr);
++    if (tp_pause != nullptr) {
++        tp_pause(pc->enc_tp);
++    }
++    return gs;
++}
++
++}  // namespace
++
+ ParakeetSession::~ParakeetSession() {
++    release_enc_threadpool(this);
+     // Streaming cache tensors live in their own ggml_context + backend
+     // buffer. Free buffer first (may hold a backend ref), then the ctx.
+     if (stream_caches.buffer != nullptr) {
+@@ -1567,7 +1645,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
+ 
+     // ----- Compute -----
+     const int64_t t_enc_start = ggml_time_us();
+-    if (const ggml_status gs = ggml_backend_sched_graph_compute(pc->sched, eb.graph); gs != GGML_STATUS_SUCCESS) {
++    if (const ggml_status gs = compute_sched_graph(pc, pm, eb.graph); gs != GGML_STATUS_SUCCESS) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet run: ggml_backend_sched_graph_compute failed (%d)",
+                 static_cast<int>(gs));
+         return TRANSCRIBE_ERR_BACKEND;
+@@ -2219,7 +2297,7 @@ static transcribe_status run_batch_encode(ParakeetSession *
+     transcribe::configure_sched_n_threads(pc->sched, pc->n_threads);
+ 
+     const int64_t t_enc_start = ggml_time_us();
+-    if (const ggml_status gs = ggml_backend_sched_graph_compute(pc->sched, eb.graph); gs != GGML_STATUS_SUCCESS) {
++    if (const ggml_status gs = compute_sched_graph(pc, pm, eb.graph); gs != GGML_STATUS_SUCCESS) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet run_batch: graph_compute failed (%d)", static_cast<int>(gs));
+         return TRANSCRIBE_ERR_BACKEND;
+     }
+diff --git a/src/arch/parakeet/parakeet.h b/src/arch/parakeet/parakeet.h
+index fda5a19..33a05ee 100644
+--- a/src/arch/parakeet/parakeet.h
++++ b/src/arch/parakeet/parakeet.h
+@@ -401,6 +401,13 @@ struct ParakeetSession final : public transcribe_session {
+     int32_t buf_chunk_step      = 0;
+     bool    buf_active          = false;
+ 
++    // Persistent CPU threadpool reused across encoder computes (paused between calls
++    // so idle CPU/battery is 0%, while avoiding pthread churn and preserving TIDs for
++    // Android ADPF performance hints).
++    struct ggml_threadpool * enc_tp         = nullptr;
++    ggml_backend_t           enc_tp_backend = nullptr;
++    int                      enc_tp_threads = 0;
++
+     ParakeetSession() = default;
+     ~ParakeetSession() override;
+     void on_scratch_released() noexcept override;
 diff --git a/src/transcribe-load-common.cpp b/src/transcribe-load-common.cpp
-index d6330d4..751cfe9 100644
+index d6330d4..bd720df 100644
 --- a/src/transcribe-load-common.cpp
 +++ b/src/transcribe-load-common.cpp
-@@ -496,9 +496,60 @@ void WeightStorage::reset() noexcept {
+@@ -29,6 +29,7 @@
+ #include <cstring>
+ #include <fstream>
+ #include <ios>
++#include <mutex>
+ #include <stdexcept>
+ #include <vector>
+ 
+@@ -496,9 +497,111 @@ void WeightStorage::reset() noexcept {
      mapped_buffer_ = nullptr;
      safe_buffer_free(copy_buffer_);
      copy_buffer_ = nullptr;
@@ -31,55 +708,142 @@ index d6330d4..751cfe9 100644
 +    for (int i = 0; extra[i] != nullptr; ++i) {
 +        const char * bname = ggml_backend_buft_name(extra[i]);
 +        if (bname != nullptr && std::strcmp(bname, "CPU_REPACK") == 0) {
-+            // Probe whether this CPU's active SIMD backend actually has a repack kernel
-+            // for MXFP4 (AVX2 on x86_64, NEON+dotprod on ARM64). Without a kernel,
-+            // init_tensor leaves tensor->extra == nullptr and set_tensor would dereference it.
-+            ggml_init_params p = { ggml_tensor_overhead() + 128, nullptr, true };
-+            ggml_context *   probe_ctx = ggml_init(p);
-+            bool             ok        = false;
-+            if (probe_ctx != nullptr) {
-+                ggml_tensor *         probe = ggml_new_tensor_2d(probe_ctx, GGML_TYPE_MXFP4, 32, 8);
-+                ggml_backend_buffer_t pbuf  = ggml_backend_alloc_ctx_tensors_from_buft(probe_ctx, extra[i]);
-+                if (pbuf != nullptr) {
-+                    ok = (probe != nullptr && probe->extra != nullptr);
-+                    ggml_backend_buffer_free(pbuf);
-+                }
-+                ggml_free(probe_ctx);
-+            }
-+            return ok ? extra[i] : nullptr;
++            return extra[i];
 +        }
 +    }
 +    return nullptr;
 +}
 +
-+static bool wants_cpu_repack(const ggml_tensor * t) {
-+    // MXFP4 has no llamafile tinyBLAS sgemm kernel, so without CPU_REPACK it falls back
-+    // to single-row vec_dot. Enabling CPU_REPACK unlocks ggml_gemm_mxfp4_8x8_q8_0 (AVX2)
-+    // and ggml_gemm_mxfp4_4x4_q8_0 (ARM64 NEON dotprod)!
-+    return t != nullptr && t->view_src == nullptr && ggml_n_dims(t) == 2 &&
-+           t->type == GGML_TYPE_MXFP4 && (t->ne[0] % 32 == 0) && (t->ne[1] % 8 == 0);
++static bool cpu_repack_supports_type(ggml_backend_buffer_type_t rbuft, ggml_type type) {
++    if (rbuft == nullptr) {
++        return false;
++    }
++    const int ti = static_cast<int>(type);
++    if (ti < 0 || ti >= GGML_TYPE_COUNT) {
++        return false;
++    }
++    static std::mutex                          cache_mu;
++    static ggml_backend_buffer_type_t          cached_buft = nullptr;
++    static int8_t                              cached_ok[GGML_TYPE_COUNT];
++    {
++        std::lock_guard<std::mutex> lock(cache_mu);
++        if (cached_buft == rbuft && cached_ok[ti] != 0) {
++            return cached_ok[ti] > 0;
++        }
++    }
++    const int64_t blck = ggml_blck_size(type);
++    if (blck <= 0) {
++        return false;
++    }
++    // Probe whether this CPU's active SIMD backend actually has a repack kernel
++    // for `type` (e.g. MXFP4 8x8 AVX2 on x86_64, MXFP4 4x4 + Q6_K 8x4 + Q4_K/Q5_K
++    // NEON dotprod on ARM64). Without a kernel, init_tensor leaves tensor->extra == nullptr.
++    ggml_init_params p         = { ggml_tensor_overhead() + 128, nullptr, true };
++    ggml_context *   probe_ctx = ggml_init(p);
++    bool             ok        = false;
++    if (probe_ctx != nullptr) {
++        ggml_tensor *         probe = ggml_new_tensor_2d(probe_ctx, type, blck, 8);
++        ggml_backend_buffer_t pbuf  = ggml_backend_alloc_ctx_tensors_from_buft(probe_ctx, rbuft);
++        if (pbuf != nullptr) {
++            ok = (probe != nullptr && probe->extra != nullptr);
++            ggml_backend_buffer_free(pbuf);
++        }
++        ggml_free(probe_ctx);
++    }
++    {
++        std::lock_guard<std::mutex> lock(cache_mu);
++        if (cached_buft != rbuft) {
++            std::memset(cached_ok, 0, sizeof(cached_ok));
++            cached_buft = rbuft;
++        }
++        cached_ok[ti] = ok ? 1 : -1;
++    }
++    return ok;
++}
++
++static bool wants_cpu_repack(const ggml_tensor * t, ggml_backend_buffer_type_t rbuft) {
++    if (rbuft == nullptr || t == nullptr || t->view_src != nullptr || ggml_n_dims(t) != 2) {
++        return false;
++    }
++    // Never repack embedding tables (ggml_get_rows does not support CPU_REPACK buffers).
++    if (t->name[0] != '\0' && (std::strstr(t->name, "embed") != nullptr || std::strstr(t->name, "embd") != nullptr)) {
++        return false;
++    }
++    // Linear quant types that lack llamafile tinyBLAS ARM64/x86 sgemm kernels and gain
++    // 2x-3x from ggml's tiled CPU_REPACK GEMM kernels (MXFP4, Q6_K, Q5_K, Q4_K, IQ4_NL).
++    switch (t->type) {
++        case GGML_TYPE_MXFP4:
++        case GGML_TYPE_Q6_K:
++        case GGML_TYPE_Q5_K:
++        case GGML_TYPE_Q4_K:
++        case GGML_TYPE_IQ4_NL:
++            break;
++        default:
++            return false;
++    }
++    const int64_t blck = ggml_blck_size(t->type);
++    if (blck <= 0 || (t->ne[0] % blck != 0) || (t->ne[1] % 8 != 0)) {
++        return false;
++    }
++    return cpu_repack_supports_type(rbuft, t->type);
 +}
 +
  bool WeightStorage::is_mapped(const ggml_tensor * t) const noexcept {
      return t != nullptr && mapped_buffer_ != nullptr && t->buffer == mapped_buffer_;
  }
-@@ -586,6 +637,10 @@ transcribe_status map_weights(const std::string &     path,
+@@ -569,8 +672,11 @@ transcribe_status map_weights(const std::string &     path,
+         char *        addr;
+     };
+ 
++    ggml_backend_buffer_type_t rbuft = find_cpu_repack_buft(dev);
+     std::vector<Candidate> candidates;
+-    size_t                 max_tensor_size = 0;
++    size_t                 max_tensor_size    = 0;
++    size_t                 candidate_bytes    = 0;
++    size_t                 repack_bytes       = 0;
+     if (data_offset <= file_size) {
+         for (ggml_tensor * t = ggml_get_first_tensor(ctx_meta); t != nullptr; t = ggml_get_next_tensor(ctx_meta, t)) {
+             if (t->data != nullptr || t->buffer != nullptr || t->view_src != nullptr) {
+@@ -586,11 +692,17 @@ transcribe_status map_weights(const std::string &     path,
                  ++counts.n_layout;
                  continue;
              }
-+            if (wants_cpu_repack(t) && find_cpu_repack_buft(dev) != nullptr) {
++            if (wants_cpu_repack(t, rbuft)) {
 +                ++counts.n_layout;
++                repack_bytes += nbytes;
 +                continue;
 +            }
              const size_t toffset = gguf_get_tensor_offset(gguf_data, idx);
              if (toffset > file_size - data_offset || nbytes > file_size - data_offset - toffset) {
                  continue;  // runs past EOF: the stream reports the truncation
-@@ -665,6 +720,57 @@ transcribe_status allocate_copied_weights(ggml_context *      ctx_meta,
+             }
+             candidates.push_back({ t, base + data_offset + toffset });
++            candidate_bytes += nbytes;
+             max_tensor_size = std::max(max_tensor_size, nbytes);
+         }
+     }
+@@ -599,6 +711,15 @@ transcribe_status map_weights(const std::string &     path,
+         why = "no tensor is stored as-is in the file";
+         return TRANSCRIBE_OK;
+     }
++    // When CPU_REPACK covers the bulk of the model (>75% of file bytes), avoid holding
++    // a full-file mmap VMA open just for a few remaining small tensors (~18 MiB).
++    // Copying those remaining tensors into copy_buffer_ avoids RSS inflation and
++    // eliminates cold mmap page faults on the first inference.
++    if (repack_bytes > 0 && candidate_bytes < file_size / 4) {
++        file.reset();
++        why = "weights mostly repacked into CPU_REPACK";
++        return TRANSCRIBE_OK;
++    }
+ 
+     // Wrap the whole page-aligned mapping, not just the data section: ggml's
+     // CPU host-pointer buffer asserts 32-byte alignment of its base, which a
+@@ -665,6 +786,57 @@ transcribe_status allocate_copied_weights(ggml_context *      ctx_meta,
          return TRANSCRIBE_ERR_BACKEND;
      }
  
-+    // Allocate repackable MXFP4 CPU weights in CPU_REPACK so ggml-cpu uses its
-+    // tiled AVX2 (8x8) / ARM64 NEON dotprod (4x4) GEMM kernels instead of vec_dot.
++    // Allocate repackable quantized CPU linear weights in CPU_REPACK so ggml-cpu uses its
++    // tiled AVX2 / ARM64 NEON dotprod GEMM kernels instead of single-row vec_dot.
 +    if (plan.primary_kind == BackendKind::Cpu) {
 +        ggml_backend_buffer_type_t rbuft = find_cpu_repack_buft(ggml_backend_get_device(plan.primary));
 +        if (rbuft != nullptr) {
@@ -87,7 +851,7 @@ index d6330d4..751cfe9 100644
 +            size_t                     rsize = 0;
 +            const size_t               ralign = ggml_backend_buft_get_alignment(rbuft);
 +            for (ggml_tensor * t = ggml_get_first_tensor(ctx_meta); t != nullptr; t = ggml_get_next_tensor(ctx_meta, t)) {
-+                if (t->data == nullptr && wants_cpu_repack(t)) {
++                if (t->data == nullptr && wants_cpu_repack(t, rbuft)) {
 +                    rlist.push_back(t);
 +                    size_t sz = ggml_backend_buft_get_alloc_size(rbuft, t);
 +                    rsize += (sz + ralign - 1) & ~(ralign - 1);
@@ -107,7 +871,7 @@ index d6330d4..751cfe9 100644
 +                    if (ok) {
 +                        ggml_backend_buffer_set_usage(rbuf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
 +                        out.repack_buffer_ = rbuf;
-+                        log_msg(TRANSCRIBE_LOG_LEVEL_INFO, "%s: CPU_REPACK active for %zu MXFP4 tensors (%.1f MiB)",
++                        log_msg(TRANSCRIBE_LOG_LEVEL_INFO, "%s: CPU_REPACK active for %zu tensors (%.1f MiB)",
 +                                error_tag, rlist.size(), rsize / k_mib);
 +                    } else {
 +                        safe_buffer_free(rbuf);
@@ -132,7 +896,7 @@ index d6330d4..751cfe9 100644
      // Allocates only the tensors that have no storage yet.
      ggml_backend_buffer_t buffer = ggml_backend_alloc_ctx_tensors(ctx_meta, plan.primary);
      if (buffer == nullptr) {
-@@ -801,6 +907,20 @@ transcribe_status stream_tensor_data(const std::string &   path,
+@@ -801,6 +973,20 @@ transcribe_status stream_tensor_data(const std::string &   path,
          // chunks through ggml_backend_tensor_set, which needs a buffer type
          // that accepts partial writes: every default one does (ggml's CPU
          // repack buffers would not, and assert).
