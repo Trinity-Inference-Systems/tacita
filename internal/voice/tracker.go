@@ -93,14 +93,14 @@ func NewTracker(emb Embedder, profile *Profile) *Tracker {
 	if emb != nil && profile != nil {
 		t.jobs = make(chan job, 8)
 		t.done = make(chan struct{})
-		go t.check()
+		go t.check(t.jobs)
 	}
 	return t
 }
 
-func (t *Tracker) check() {
+func (t *Tracker) check(jobs <-chan job) {
 	defer close(t.done)
-	for j := range t.jobs {
+	for j := range jobs {
 		t.run(j)
 	}
 }

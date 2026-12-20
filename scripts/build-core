@@ -19,6 +19,7 @@ case "$target" in
         cc="${CC:-$ndk_root/toolchains/llvm/prebuilt/$host_tag/bin/aarch64-linux-android28-clang}"
         [[ -x "$cc" ]] || { printf 'Android NDK clang not found at %s\n' "$cc" >&2; exit 1; }
         GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$cc" \
+            CGO_LDFLAGS="-Wl,-soname,libtacita_core.so -Wl,-z,max-page-size=16384" \
             go build -trimpath -buildmode=c-shared -ldflags="-s -w" \
             -o "$out/libtacita_core.so" ./cmd/tacita-core
         printf '%s\n' "$out/libtacita_core.so" "$out/libtacita_core.h"

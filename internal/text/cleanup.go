@@ -311,10 +311,17 @@ func RespaceJoins(text string, vocab map[string]string) string {
 	for w := range vocab {
 		extra[strings.ToLower(w)] = true
 	}
-	if len(words) == 0 && len(extra) == 0 {
-		return text
+	known := func(w string) bool {
+		if extra[w] {
+			return true
+		}
+		if len(words) > 0 {
+			return words[w]
+		}
+		// Mobile (iOS/Android) and Windows lack /usr/share/dict/words;
+		// fall back to the embedded 135k-word CMUdict lexicon.
+		return len(w) >= 3 && phonetic.Lookup(w) != nil
 	}
-	known := func(w string) bool { return words[w] || extra[w] }
 	var b strings.Builder
 	start := -1
 	flush := func(end int) {

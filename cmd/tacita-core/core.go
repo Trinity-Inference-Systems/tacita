@@ -37,8 +37,13 @@ func normalizeAudioInPlace(samples []float32) {
 		return
 	}
 	var hist [levelBins]int
-	for _, s := range samples {
-		a := math.Abs(float64(s))
+	for i, s := range samples {
+		v := float64(s)
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			samples[i] = 0
+			continue
+		}
+		a := math.Abs(v)
 		if a <= 0 {
 			continue
 		}
@@ -61,7 +66,12 @@ func normalizeAudioInPlace(samples []float32) {
 		return
 	}
 	for i, s := range samples {
-		samples[i] = float32(max(-1, min(1, float64(s)*gain)))
+		v := float64(s)
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			samples[i] = 0
+			continue
+		}
+		samples[i] = float32(max(-1, min(1, v*gain)))
 	}
 }
 
@@ -72,11 +82,23 @@ func speechGatedLevel(samples []float32, floor *float32) float32 {
 		return 0
 	}
 	var sum float64
+	valid := 0
 	for _, s := range samples {
-		sum += float64(s) * float64(s)
+		v := float64(s)
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			continue
+		}
+		sum += v * v
+		valid++
 	}
-	r := math.Sqrt(sum / float64(len(samples)))
+	if valid == 0 {
+		return 0
+	}
+	r := math.Sqrt(sum / float64(valid))
 	f := float64(*floor)
+	if math.IsNaN(f) || math.IsInf(f, 0) || f < 0 {
+		f = 0
+	}
 	q := max(r, 1e-5)
 	if f <= 0 || q < f {
 		f = q
@@ -92,7 +114,7 @@ func speechGatedLevel(samples []float32, floor *float32) float32 {
 	// Map dB above noise floor into 0..1 with perceptual compression.
 	db := 20 * math.Log10(r/gate)
 	v := db / 36.0
-	if v < 0 {
+	if v < 0 || math.IsNaN(v) {
 		return 0
 	}
 	if v > 1 {
@@ -137,6 +159,64 @@ func newFormatter(vocabJSON, wordsJSON, snippetsJSON string) *formatter {
 	return &formatter{known: known, snippets: snippets, terms: terms}
 }
 
+func (f *formatter) warm() {
+	if f != nil && f.known != nil {
+		_ = f.known.Matcher()
+	}
+}
+
+func checkVocabularyJSON(vocabJSON string) string {
+	problems := text.CheckVocabulary(parseJSONMap(vocabJSON))
+	if problems == nil {
+		problems = []string{}
+	}
+	b, err := json.Marshal(problems)
+	if err != nil {
+		return "[]"
+	}
+	return string(b)
+}
+
+func (f *formatter) promptVocabulary() map[string]string {
+	out := map[string]string{}
+	if f == nil || f.known == nil {
+		return out
+	}
+	values := map[string]bool{}
+	for k, v := range f.known.Vocabulary {
+		out[k] = v
+		values[v] = true
+	}
+	for _, t := range f.known.Terms() {
+		if !values[t] {
+			out[t] = t
+		}
+	}
+	return out
+}
+
+func (f *formatter) polishPromptJSON(primary string) string {
+	sys, usr := text.PolishPrompt(primary, "", f.promptVocabulary())
+	b, err := json.Marshal(struct {
+		System string `json:"system"`
+		User   string `json:"user"`
+	}{System: sys, User: usr})
+	if err != nil {
+		return "{}"
+	}
+	return string(b)
+}
+
+func (f *formatter) polishGuard(cleaned, rawPolished string) string {
+	guarded := text.PolishGuard(cleaned, rawPolished)
+	var terms []string
+	if f != nil && f.known != nil {
+		terms = f.known.Terms()
+	}
+	out, _ := text.PolishKeeps(strings.TrimSpace(cleaned), guarded, terms)
+	return out
+}
+
 func (f *formatter) format(raw string, flags int32) string {
 	s := strings.TrimSpace(raw)
 	if s == "" || flags&fmtRaw != 0 {
@@ -172,9 +252,12 @@ func (f *formatter) smartInsert(beforeCursor, dictated string, isRaw bool) strin
 	if dictated == "" {
 		return ""
 	}
+	first, _ := utf8.DecodeRuneInString(dictated)
+	leadingClosingOrPunct := strings.ContainsRune(",.!?;:)]}”’", first)
+
 	beforeTrim := strings.TrimRight(beforeCursor, " \t")
 	needsSpace := false
-	if beforeCursor != "" {
+	if beforeCursor != "" && !leadingClosingOrPunct {
 		last, _ := utf8.DecodeLastRuneInString(beforeCursor)
 		if !unicode.IsSpace(last) && !strings.ContainsRune("([{\"“‘\n\r", last) {
 			needsSpace = true
