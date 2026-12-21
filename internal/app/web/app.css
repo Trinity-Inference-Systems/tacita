@@ -105,9 +105,8 @@ a:hover { text-decoration: underline; }
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
 .brand-mark { width: 32px; height: 32px; flex: none; }
-.brand-pill { fill: #0b0b0d; }
-.brand-bar { fill: #fff; }
-@media (prefers-color-scheme: dark) { .brand-pill { fill: #000; stroke: rgba(255,255,255,.25); stroke-width: .8; } }
+.brand-pill { fill: #0c0e14; stroke: rgba(255,255,255,.14); stroke-width: .9; }
+@media (prefers-color-scheme: dark) { .brand-pill { fill: #0c0e14; stroke: rgba(255,255,255,.22); stroke-width: .9; } }
 .brand-name { font-weight: 650; font-size: 15px; letter-spacing: -0.01em; }
 .brand-status { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 11.5px; margin-top: 1px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex: none; }
