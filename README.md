@@ -558,6 +558,6 @@ On macOS you can make a test recording with `say -v Samantha --data-format=LEI16
 
 ## License
 
-Tacita is released under the [MIT License](LICENSE), copyright 2026 Integral Inference Incorporated and Trinity Inference Systems Incorporated.
+Tacita is released under the [Apache License 2.0](LICENSE), copyright 2026 Integral Inference Incorporated and Trinity Inference Systems Incorporated.
 
 The license covers Tacita's own code. The speech models are downloaded from their publishers under their own terms: NVIDIA Open Model License, CC-BY-4.0, Apache-2.0 or MIT, depending on the model. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before you redistribute model files.

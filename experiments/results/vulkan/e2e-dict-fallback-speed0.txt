@@ -1,6 +1,0 @@
-parakeet: short read for tensor "enc.pre_encode.out.weight" (4456448 bytes)2026/11/02 23:46:35 Vulkan final ASR failed, using sherpa-onnx: transcribe.cpp loading /home/waffle/foundry/dictatr/data/vulkan/broken.gguf: gguf load error
-dict-00.wav wer=  5.1% del=0 first=1/2 last=2/2 pasted=true latency=1.75s
-dict-01.wav wer= 13.8% del=0 first=1/2 last=0/2 pasted=true latency=1.07s
-dict-02.wav wer= 11.4% del=3 first=2/2 last=1/2 pasted=true latency=1.31s
-TOTAL threshold=0.50 pre_roll=0.40 release_tail=0.00 load=10.09 10.07 9.82..11.20 10.34 9.91 wall=20s
-SPEECH n=3 WER=10.28% (29/282) deleted=3 nothing-pasted=0 first2=66.7% (4/6) last2=50.0% (3/6) latency p50=1.31s p90=1.75s max=1.75s

@@ -1,4 +1,0 @@
-^(pred|joint)\. Q8_0
-^enc\.pre_encode\. Q8_0
-(attn\.linear_(out|pos)\.weight$|conv\.pointwise2\.weight$|enc\.blocks\.(16|19|21|22|23)\.ff[12]\.linear2\.weight$) Q6_K
-.* IQ3_S

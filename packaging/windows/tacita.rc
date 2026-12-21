@@ -20,7 +20,7 @@ BEGIN
       VALUE "FileDescription", "Tacita"
       VALUE "FileVersion", "__VERSION__"
       VALUE "InternalName", "tacita"
-      VALUE "LegalCopyright", "Copyright (c) 2026 Integral Inference Incorporated and Trinity Inference Systems Incorporated. MIT License."
+      VALUE "LegalCopyright", "Copyright (c) 2026 Integral Inference Incorporated and Trinity Inference Systems Incorporated. Apache-2.0 License."
       VALUE "ProductName", "Tacita"
       VALUE "ProductVersion", "__VERSION__"
     END

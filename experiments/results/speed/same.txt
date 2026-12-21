@@ -1,5 +1,0 @@
-blank0-dict-stream: 0 of 24 dictations differ from redecode-dict-0_0_0_0_0
-same-dict-spin0: 0 of 24 dictations differ from redecode-dict-0_0_0_0_0
-same-dict-mem0: 0 of 24 dictations differ from redecode-dict-0_0_0_0_0
-same-dict-t8: 0 of 24 dictations differ from redecode-dict-0_0_0_0_0
-same-dict-spin0-mem0: 0 of 24 dictations differ from redecode-dict-0_0_0_0_0

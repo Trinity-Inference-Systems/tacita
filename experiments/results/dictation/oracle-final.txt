@@ -1,8 +1,0 @@
-== whole dictation, greedy
-oracle n=24 WER=16.40% (351/2140) rtf=0.046
-== whole dictation, modified beam search
-oracle n=24 WER=17.80% (381/2140) rtf=0.051
-== each source utterance alone
-oracle n=96 WER=6.82% (146/2140) rtf=0.040
-== each utterance alone, one inserted pause
-oracle n=96 WER=7.43% (159/2140) rtf=0.040

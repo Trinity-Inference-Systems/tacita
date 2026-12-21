@@ -11,7 +11,7 @@ priority: optional
 maintainer: Integral Inference Incorporated
 vendor: Integral Inference Incorporated
 homepage: https://gitlab.com/integral-inference/tacita
-license: MIT
+license: Apache-2.0
 # Dictatr was the former name; the two would fight over the same shortcuts.
 conflicts:
   - dictatr

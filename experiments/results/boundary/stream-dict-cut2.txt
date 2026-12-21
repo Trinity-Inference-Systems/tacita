@@ -1,4 +1,0 @@
-# 2026-11-03T04:16:15-06:00 load 13.47 13.29 10.44
-# NORM=prod SPEED=0 asrlab -mode stream -count 0 -hyp experiments/results/boundary/stream-dict-cut2.jsonl -cut 2 data/dictation-bench/dict/manifest.json 0,0,0,0,0
-stream {Context:0 MaxWindow:0 MinGap:0 PauseCut:0 StableTail:0 IdleKeep:0 OnUpdate:<nil> Pad:0 PadTo:0 PadNoise:false Cut:2 SnapContext:false Dedupe:0 OnCut:0x52ef20} threshold=0.50 n=24 WER=6.03% (129/2140) no-turn=0 decoded/audio=2.90 finish p50=0.36s p90=0.77s max=1.22s
-# done, load 13.87 13.49 11.29

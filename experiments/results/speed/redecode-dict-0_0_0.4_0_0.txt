@@ -1,4 +1,0 @@
-# 2026-11-03T03:50:45-06:00 load 6.90 5.10 4.42
-# NORM=prod SPEED=0 asrlab -mode stream  data/dictation-bench/dict/manifest.json 0,0,0.4,0,0
-stream {Context:0 MaxWindow:0 MinGap:0.4 PauseCut:0 StableTail:0 IdleKeep:0 OnUpdate:<nil>} threshold=0.50 n=24 WER=6.07% (130/2140) no-turn=0 decoded/audio=2.88 finish p50=0.30s p90=0.45s max=0.89s
-# done, load 5.43 5.68 4.82

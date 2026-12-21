@@ -1,8 +1,0 @@
-  IS1009a.Array1-01.wav th=0.95 DER=27.0% speakers=21 word-speaker-acc=85.2% (1181 words, 1530 recognized) diarize=1m40.094s (8x rt)
-th=0.95 emb=nemo_en_titanet_small.onnx mean DER=27.0% mean word-speaker-acc=85.2%
-  IS1009a.Array1-01.wav th=1.00 DER=21.9% speakers=18 word-speaker-acc=89.5% (1180 words, 1530 recognized) diarize=1m58.328s (7x rt)
-th=1.00 emb=nemo_en_titanet_small.onnx mean DER=21.9% mean word-speaker-acc=89.5%
-  IS1009a.Array1-01.wav th=1.10 DER=20.5% speakers=8 word-speaker-acc=90.7% (1171 words, 1530 recognized) diarize=2m0.816s (7x rt)
-th=1.10 emb=nemo_en_titanet_small.onnx mean DER=20.5% mean word-speaker-acc=90.7%
-  IS1009a.Array1-01.wav th=1.20 DER=23.9% speakers=4 word-speaker-acc=84.1% (1160 words, 1530 recognized) diarize=1m49.692s (8x rt)
-th=1.20 emb=nemo_en_titanet_small.onnx mean DER=23.9% mean word-speaker-acc=84.1%

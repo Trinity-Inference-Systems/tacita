@@ -6,7 +6,7 @@ pkgrel=1
 pkgdesc='Local dictation, meeting notes and collaborative drafts'
 arch=('x86_64' 'aarch64')
 url='https://gitlab.com/integral-inference/tacita'
-license=('MIT')
+license=('Apache-2.0')
 depends=('alsa-lib' 'cairo' 'glib2' 'glibc' 'gtk3' 'hicolor-icon-theme' 'libgcc' 'libstdc++'
          'pango' 'wl-clipboard')
 optdepends=('libpulse: microphone capture through PulseAudio or PipeWire'

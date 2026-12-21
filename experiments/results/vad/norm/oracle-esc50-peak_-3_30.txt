@@ -1,1 +1,0 @@
-oracle n=48 WER=NaN% (0/0) rtf=0.045

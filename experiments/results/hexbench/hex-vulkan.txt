@@ -1,8 +1,0 @@
-# 2026-11-28T15:14:10 hex -n 8 hex-vulkan
-engine: {"engine": "Hex 3.5.2 vulkan (AMD Radeon 780M Graphics (RADV PHOENIX))", "sources": {"stream": 3, "fallback": 5}}
-dictations: 8 (366.0 s of audio), text for 8
-stop to text: p50 1.162 s, p90 1.650 s, max 1.650 s, mean 1.021 s
-cpu: 33.6 s over 402 s from the first press to the last text, 0.092 CPU-s per audio-s
-peak memory: RSS 0.28 GiB, GTT 0.69 GiB, VRAM 0.28 GiB
-load before 1.57 1.84 1.63, after 2.08 1.64 1.60
-max lateness of a press or stop: 0 ms

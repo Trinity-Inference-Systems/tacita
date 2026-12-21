@@ -1,7 +1,0 @@
-# 2026-11-28T15:27:27 tacita -n 8 --gguf data/gpu/models/unified-en/parakeet-unified-en-0.6b-Q8_0.gguf tacita-vulkan
-engine: {"engine": "Tacita Vulkan (transcribe.cpp)", "version": "989b767"}
-dictations: 8 (366.0 s of audio), text for 8
-stop to text: p50 0.001 s, p90 0.307 s, max 0.307 s, mean 0.089 s
-cpu: 81.6 s over 371 s from the first press to the last text, 0.223 CPU-s per audio-s
-peak memory: RSS 0.66 GiB, GTT 0.69 GiB, VRAM 0.08 GiB
-load before 1.98 1.87 1.71, after 0.81 1.23 1.47

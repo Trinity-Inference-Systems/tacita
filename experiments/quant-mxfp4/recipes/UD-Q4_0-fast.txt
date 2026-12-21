@@ -1,2 +1,0 @@
-^enc\.blocks\.[0-9]+\.ff[12]\.linear[12]\.weight$ Q4_0
-.* Q8_0

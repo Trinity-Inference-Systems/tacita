@@ -1,4 +1,0 @@
-# 2026-11-03T01:35:29-06:00 load 22.87 21.71 18.51
-# NORM=prod SPEED=0 asrlab -mode oracle -count 0 -hyp experiments/results/boundary/oracle-ami-padto15.jsonl -padto 1.5 data/english-bench/compare/ami-sub.json
-oracle n=1000 WER=12.10% (873/7213) rtf=0.130
-# done, load 19.16 20.39 18.93
