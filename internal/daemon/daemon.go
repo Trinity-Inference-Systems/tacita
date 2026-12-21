@@ -116,7 +116,7 @@ type Daemon struct {
 	noiseFloor    float64
 	sessionT0     time.Time
 	sessionWarned bool
-	smode         string // this session's mode: dictation | meeting | collaborative
+	smode         string              // this session's mode: dictation | meeting | collaborative
 	raw           bool                // started by "raw": no snippets, cleanup or polish
 	ptt           bool                // started by "ptt"; "ptt_stop" finishes it
 	tailing       bool                // a release was heard; capturing the release tail

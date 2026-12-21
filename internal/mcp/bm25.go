@@ -12,12 +12,12 @@ import (
 
 // Document is one searchable transcript (a history dictation or a meeting note).
 type Document struct {
-	ID      string  // "history:<key>" or "meeting:<filename>"
-	Source  string  // "history" | "meeting"
-	Title   string  // meeting title or mode/timestamp label
-	Date    string  // RFC3339 timestamp when available
-	Text    string  // full plain/markdown text
-	TS      float64 // unix seconds for recency tie-breaking
+	ID     string  // "history:<key>" or "meeting:<filename>"
+	Source string  // "history" | "meeting"
+	Title  string  // meeting title or mode/timestamp label
+	Date   string  // RFC3339 timestamp when available
+	Text   string  // full plain/markdown text
+	TS     float64 // unix seconds for recency tie-breaking
 }
 
 // SearchHit is one BM25-ranked result with a contextual excerpt.
