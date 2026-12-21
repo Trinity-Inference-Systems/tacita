@@ -30,6 +30,8 @@ Commands:
                         the command finishes to stdout instead of pasting it
   shortcuts apply|remove
                         register GNOME shortcuts (Linux)
+  mcp [--history PATH] [--meetings PATH]
+                        run read-only local MCP server over stdio (BM25 search)
   render-overlay        render overlay states to PNG files (diagnostics)
   version               print version information
 `
@@ -68,6 +70,8 @@ func main() {
 		err = cmdCtl(args)
 	case "shortcuts", "hotkey":
 		err = cmdShortcuts(args)
+	case "mcp":
+		err = cmdMCP(args)
 	case "render-overlay":
 		err = cmdRenderOverlay(args)
 	case "version", "--version", "-v":

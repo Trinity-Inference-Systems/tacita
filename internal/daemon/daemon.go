@@ -23,7 +23,10 @@ import (
 	"gitlab.com/integral-inference/tacita/internal/history"
 	"gitlab.com/integral-inference/tacita/internal/llm"
 	"gitlab.com/integral-inference/tacita/internal/meeting"
+	"gitlab.com/integral-inference/tacita/internal/phonetic"
 	"gitlab.com/integral-inference/tacita/internal/recovery"
+	"gitlab.com/integral-inference/tacita/internal/screenctx"
+	"gitlab.com/integral-inference/tacita/internal/text"
 	"gitlab.com/integral-inference/tacita/internal/transcript"
 	"gitlab.com/integral-inference/tacita/internal/voice"
 )
@@ -114,10 +117,10 @@ type Daemon struct {
 	sessionT0     time.Time
 	sessionWarned bool
 	smode         string // this session's mode: dictation | meeting | collaborative
-	raw           bool   // started by "raw": no snippets, cleanup or polish
-	ptt           bool   // started by "ptt"; "ptt_stop" finishes it
-	tailing       bool   // a release was heard; capturing the release tail
-	tailLeft      int    // tail samples still to capture
+	raw           bool                // started by "raw": no snippets, cleanup or polish
+	ptt           bool                // started by "ptt"; "ptt_stop" finishes it
+	tailing       bool                // a release was heard; capturing the release tail
+	tail          *audio.AdaptiveTail // adaptive release tail state
 	recBuf        [][]float32
 	recordDone    bool
 	saveBuf       [][]float32 // whole dictation for the opt-in test set
@@ -149,7 +152,12 @@ type Daemon struct {
 	startedAt      time.Time
 	printReq       *PrintRequest // the caller waiting for this session's result
 	printToken     int64
-	lastText       string // the last text delivered this run (paste_last)
+	lastText       string           // the last text delivered this run (paste_last)
+	screenTerms    []screenctx.Term // Words-on-Screen terms snapped at session wake
+	screenCacheKey string
+	screenCacheK   *text.Known
+	screenCacheM   *phonetic.Matcher
+	yoloCancel     chan struct{} // closes on cancel/Escape during a pending YOLO delay
 
 	jobs   *queue[func()]
 	pastes *queue[*pasteItem]
@@ -593,6 +601,11 @@ func (d *Daemon) handle(c command) {
 			finish()
 		}
 	case "cancel":
+		if d.cancelPendingYolo() {
+			d.opts.Overlay.Show("Auto-send cancelled", "info")
+			d.log.Printf("tacita auto-send cancelled")
+			return
+		}
 		if state == Listening || state == Parsing {
 			d.cancelCapture()
 			d.opts.Cues.Play("idle")

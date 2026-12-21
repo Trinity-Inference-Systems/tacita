@@ -35,7 +35,10 @@ func TestReleaseTailKeepsTheReleaseBlockAndTheTail(t *testing.T) {
 		// 0.25 s from the release block's start: 13, 14 and 15.
 		{0.25, 15},
 	} {
-		h := newHarness(t, func(c *config.Config) { c.Audio.ReleaseTail = tc.tail })
+		h := newHarness(t, func(c *config.Config) {
+			c.Audio.ReleaseTail = tc.tail
+			c.Audio.AdaptiveReleaseTail = false
+		})
 		h.ref.texts = []string{"words"}
 		h.run(silence(5), []step{h.send("push")}, talk(8), []step{h.send("push")}, talk(4), silence(6))
 
@@ -46,6 +49,32 @@ func TestReleaseTailKeepsTheReleaseBlockAndTheTail(t *testing.T) {
 		if got := h.ins.all(); len(got) != 1 || got[0].text != "words" {
 			t.Errorf("tail %.2f: pastes %+v", tc.tail, got)
 		}
+	}
+}
+
+func TestAdaptiveReleaseTailStopsFastWhenQuietAndExtendsForSpeech(t *testing.T) {
+	// Quiet release: stops right after the release block (13), zero extra latency.
+	hq := newHarness(t, func(c *config.Config) {
+		c.Audio.ReleaseTail = 0.1
+		c.Audio.AdaptiveReleaseTail = true
+		c.Audio.MaxReleaseTail = 0.35
+	})
+	hq.ref.texts = []string{"quiet release"}
+	hq.run(silence(5), []step{hq.send("push")}, talk(8), []step{hq.send("push")}, silence(6))
+	if ids := hq.decodedIDs(); len(ids) == 0 || ids[len(ids)-1] != 13 {
+		t.Fatalf("quiet adaptive release decoded %v; want through 13", ids)
+	}
+
+	// Trailing speech: extends dynamically through max_release_tail (blocks 13..16) so syllables are not clipped.
+	hs := newHarness(t, func(c *config.Config) {
+		c.Audio.ReleaseTail = 0.1
+		c.Audio.AdaptiveReleaseTail = true
+		c.Audio.MaxReleaseTail = 0.35
+	})
+	hs.ref.texts = []string{"trailing speech"}
+	hs.run(silence(5), []step{hs.send("push")}, talk(8), []step{hs.send("push")}, talk(4), silence(6))
+	if ids := hs.decodedIDs(); len(ids) == 0 || ids[len(ids)-1] != 16 {
+		t.Fatalf("active-speech adaptive release decoded %v; want through 16", ids)
 	}
 }
 

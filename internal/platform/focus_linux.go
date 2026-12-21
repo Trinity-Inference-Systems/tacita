@@ -70,6 +70,121 @@ func probeFocus() string {
 	return gnomeFocus()
 }
 
+// probeContextTitle returns the active window's human-readable title (best
+// effort) for Words-on-Screen vocabulary boosting.
+func probeContextTitle() string {
+	switch Desktop() {
+	case "x11":
+		return x11Title()
+	case "hyprland":
+		return compositorFocus(parseHyprlandTitle, "hyprctl", "activewindow", "-j")
+	case "sway":
+		return compositorFocus(parseSwayTitle, "swaymsg", "-t", "get_tree", "-r")
+	case "niri":
+		return compositorFocus(parseNiriTitle, "niri", "msg", "--json", "focused-window")
+	}
+	return gnomeTitle()
+}
+
+func parseHyprlandTitle(out []byte) string {
+	var w struct {
+		Title string `json:"title"`
+		Class string `json:"class"`
+	}
+	if json.Unmarshal(out, &w) != nil {
+		return ""
+	}
+	return strings.TrimSpace(w.Title + " " + w.Class)
+}
+
+func parseSwayTitle(out []byte) string {
+	var root struct {
+		Name          string     `json:"name"`
+		Type          string     `json:"type"`
+		Focused       bool       `json:"focused"`
+		Nodes         []swayNode `json:"nodes"`
+		FloatingNodes []swayNode `json:"floating_nodes"`
+	}
+	if json.Unmarshal(out, &root) != nil {
+		return ""
+	}
+	type namedNode struct {
+		Name          string      `json:"name"`
+		Type          string      `json:"type"`
+		Focused       bool        `json:"focused"`
+		Nodes         []namedNode `json:"nodes"`
+		FloatingNodes []namedNode `json:"floating_nodes"`
+	}
+	var tree namedNode
+	if json.Unmarshal(out, &tree) != nil {
+		return ""
+	}
+	var find func(n *namedNode) string
+	find = func(n *namedNode) string {
+		if n.Focused {
+			if n.Type == "con" || n.Type == "floating_con" {
+				return strings.TrimSpace(n.Name)
+			}
+			return ""
+		}
+		for _, kids := range [][]namedNode{n.Nodes, n.FloatingNodes} {
+			for i := range kids {
+				if t := find(&kids[i]); t != "" {
+					return t
+				}
+			}
+		}
+		return ""
+	}
+	return find(&tree)
+}
+
+func parseNiriTitle(out []byte) string {
+	var w *struct {
+		Title string `json:"title"`
+		AppID string `json:"app_id"`
+	}
+	if json.Unmarshal(out, &w) != nil || w == nil {
+		return ""
+	}
+	return strings.TrimSpace(w.Title + " " + w.AppID)
+}
+
+func gnomeTitle() string {
+	conn, err := dbus.ConnectSessionBus()
+	if err != nil {
+		return ""
+	}
+	defer conn.Close()
+	bus := conn.BusObject()
+	var owner string
+	if bus.Call("org.freedesktop.DBus.GetNameOwner", 0, focusBus).Store(&owner) != nil {
+		return ""
+	}
+	var pid uint32
+	if bus.Call("org.freedesktop.DBus.GetConnectionUnixProcessID", 0, owner).Store(&pid) != nil {
+		return ""
+	}
+	exe, err := os.Readlink(fmt.Sprintf("/proc/%d/exe", pid))
+	if err != nil || filepath.Base(exe) != "gnome-shell" {
+		return ""
+	}
+	var app, title, identity string
+	call := conn.Object(owner, focusPath).Call(focusBus+".GetFocusedWindow", 0)
+	if call.Err != nil || call.Store(&app, &title, &identity) != nil {
+		return ""
+	}
+	return strings.TrimSpace(title + " " + app)
+}
+
+func x11Title() string {
+	out, err := run(time.Second, "xdotool", "getactivewindow", "getwindowname")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
 func compositorFocus(parse func([]byte) string, name string, args ...string) string {
 	out, err := run(time.Second, name, args...)
 	if err != nil {

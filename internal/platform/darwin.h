@@ -7,6 +7,10 @@
 // Focus identity "bundle|pid|element-hash", malloc'd; NULL when unknown.
 // *reason: 0 ok, 1 not trusted for Accessibility, 2 no focused app/window.
 char *tacita_focus_identity(int *reason);
+// Focused window title (for per-session vocabulary boosting), malloc'd or NULL.
+char *tacita_focus_title(void);
+// Current general pasteboard plain text, malloc'd or NULL.
+char *tacita_read_clipboard(void);
 
 // Clipboard paste with focus re-verification. expected may be NULL.
 // Returns 0 ok, 1 focus changed (text left on clipboard), 2 clipboard

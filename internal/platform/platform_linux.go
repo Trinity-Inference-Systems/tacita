@@ -196,6 +196,21 @@ func (linuxBackend) Copy(text string) error { return setClipboard([]byte(text), 
 
 func (linuxBackend) Key(chord string) error { return sendKey(chord) }
 
+func readClipboardText() (string, error) {
+	if Desktop() == "x11" {
+		if out, err := run(time.Second, "xclip", "-o", "-selection", "clipboard"); err == nil {
+			return string(out), nil
+		}
+		out, err := run(time.Second, "xsel", "--clipboard", "--output")
+		return string(out), err
+	}
+	out, err := run(time.Second, "wl-paste", "--no-newline")
+	if err != nil {
+		return "", err
+	}
+	return string(out), nil
+}
+
 // keySender presses a chord in the focused window.
 type keySender struct {
 	name string

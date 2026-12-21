@@ -67,6 +67,53 @@ char *tacita_focus_identity(int *reason) {
   return strdup(identity.UTF8String);
 }
 
+char *tacita_focus_title(void) {
+  if (!AXIsProcessTrusted()) {
+    return NULL;
+  }
+  AXUIElementRef sys = AXUIElementCreateSystemWide();
+  AXUIElementSetMessagingTimeout(sys, 0.3f);
+  AXUIElementRef app = NULL;
+  AXError err = AXUIElementCopyAttributeValue(sys, kAXFocusedApplicationAttribute, (CFTypeRef *)&app);
+  CFRelease(sys);
+  if (err != kAXErrorSuccess || app == NULL) {
+    return NULL;
+  }
+  AXUIElementSetMessagingTimeout(app, 0.3f);
+  AXUIElementRef win = NULL;
+  err = AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute, (CFTypeRef *)&win);
+  CFRelease(app);
+  if (err != kAXErrorSuccess || win == NULL) {
+    return NULL;
+  }
+  CFTypeRef titleRef = NULL;
+  err = AXUIElementCopyAttributeValue(win, kAXTitleAttribute, &titleRef);
+  CFRelease(win);
+  if (err != kAXErrorSuccess || titleRef == NULL) {
+    return NULL;
+  }
+  char *out = NULL;
+  if (CFGetTypeID(titleRef) == CFStringGetTypeID()) {
+    NSString *title = (__bridge NSString *)titleRef;
+    if (title.length > 0) {
+      out = strdup(title.UTF8String);
+    }
+  }
+  CFRelease(titleRef);
+  return out;
+}
+
+char *tacita_read_clipboard(void) {
+  __block char *out = NULL;
+  onMain(^{
+    NSString *str = [[NSPasteboard generalPasteboard] stringForType:NSPasteboardTypeString];
+    if (str != nil && str.length > 0) {
+      out = strdup(str.UTF8String);
+    }
+  });
+  return out;
+}
+
 static BOOL sameFocus(const char *expected) {
   if (expected == NULL) {
     return YES;

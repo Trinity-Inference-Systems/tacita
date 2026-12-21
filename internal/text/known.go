@@ -121,6 +121,14 @@ func (k *Known) Terms() []string {
 	return k.terms
 }
 
+// Entries returns the phonetic entries merged from the Words list and custom words.
+func (k *Known) Entries() []phonetic.Entry {
+	if k == nil {
+		return nil
+	}
+	return k.entries
+}
+
 // Matcher returns the phonetic matcher for these words, building it on the
 // first call; it is nil when there are no known words.
 func (k *Known) Matcher() *phonetic.Matcher {

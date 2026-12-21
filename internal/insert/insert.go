@@ -141,10 +141,12 @@ type Executor struct {
 
 // Request describes one insertion.
 type Request struct {
-	Chord    string
-	Submit   Submit
-	Expected string        // focus identity when the paste was prepared ("" = unknown)
-	Probe    func() string // re-reads focus; nil when focus cannot be verified
+	Chord     string
+	Submit    Submit
+	Expected  string          // focus identity when the paste was prepared ("" = unknown)
+	Probe     func() string   // re-reads focus; nil when focus cannot be verified
+	YoloDelay time.Duration   // optional cancellable pause before auto-pressing Enter
+	Cancel    <-chan struct{} // closing cancels a pending YoloDelay submit
 }
 
 // Dictate pastes text at the current cursor, refusing a target that changed
@@ -175,6 +177,20 @@ func (e *Executor) Dictate(text string, r Request) Result {
 	if r.Submit != SubmitNever {
 		if r.Expected != "" && r.Probe != nil && r.Probe() != r.Expected {
 			return Result{OK: true, Executed: true, Message: "pasted; submit suppressed after focus change"}
+		}
+		if r.Submit == SubmitAuto && e.AutoSubmit == "" && r.YoloDelay > 0 {
+			timer := time.NewTimer(r.YoloDelay)
+			select {
+			case <-r.Cancel:
+				timer.Stop()
+				return Result{OK: true, Executed: true, Message: "pasted; auto-send cancelled"}
+			case <-timer.C:
+			}
+			if r.Expected != "" && r.Probe != nil && r.Probe() != r.Expected {
+				return Result{OK: true, Executed: true, Message: "pasted; submit suppressed after focus change"}
+			}
+			_ = e.Backend.Key("enter")
+			return Result{OK: true, Executed: true, Message: "inserted and sent"}
 		}
 		e.afterPaste(r.Submit)
 	}

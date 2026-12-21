@@ -142,6 +142,13 @@ func (i inserter) Dictate(text string, r insert.Request) insert.Result {
 
 func (i inserter) CopyOnly(text string) insert.Result { return i.executor().CopyOnly(text) }
 
+func (i inserter) ReadText() (string, error) {
+	if i.app.opts.DryRun {
+		return "", nil
+	}
+	return platform.ReadClipboardText()
+}
+
 // Run starts the app and blocks until it quits. With a native UI it must be
 // called on the main thread.
 func Run(opts Options) error {

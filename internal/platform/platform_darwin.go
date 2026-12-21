@@ -33,6 +33,24 @@ func probeFocus() string {
 	return C.GoString(s)
 }
 
+func probeContextTitle() string {
+	s := C.tacita_focus_title()
+	if s == nil {
+		return ""
+	}
+	defer C.free(unsafe.Pointer(s))
+	return C.GoString(s)
+}
+
+func readClipboardText() (string, error) {
+	s := C.tacita_read_clipboard()
+	if s == nil {
+		return "", nil
+	}
+	defer C.free(unsafe.Pointer(s))
+	return C.GoString(s), nil
+}
+
 func pasteChord(string) string { return "cmd+v" }
 
 func pasteBlocked() (string, string) {

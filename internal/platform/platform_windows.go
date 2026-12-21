@@ -27,6 +27,7 @@ var (
 	winmm    = windows.NewLazySystemDLL("winmm.dll")
 
 	procGetForegroundWindow        = user32.NewProc("GetForegroundWindow")
+	procGetWindowTextW             = user32.NewProc("GetWindowTextW")
 	procOpenClipboard              = user32.NewProc("OpenClipboard")
 	procCloseClipboard             = user32.NewProc("CloseClipboard")
 	procEmptyClipboard             = user32.NewProc("EmptyClipboard")
@@ -196,6 +197,45 @@ func probeFocus() string {
 		return ""
 	}
 	return fmt.Sprintf("%s|%d|%x", app, pid, hwnd)
+}
+
+func probeContextTitle() string {
+	hwnd, _, _ := procGetForegroundWindow.Call()
+	if hwnd == 0 {
+		return ""
+	}
+	var buf [512]uint16
+	n, _, _ := procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	if n == 0 {
+		return ""
+	}
+	return strings.TrimSpace(windows.UTF16ToString(buf[:n]))
+}
+
+func readClipboardText() (string, error) {
+	var text string
+	var readErr error
+	err := onThread(func() {
+		if err := openClipboard(); err != nil {
+			readErr = err
+			return
+		}
+		defer procCloseClipboard.Call()
+		h, _, _ := procGetClipboardData.Call(cfUnicodeText)
+		if h == 0 {
+			return
+		}
+		raw, ok := globalBytes(h)
+		if !ok || len(raw) < 2 {
+			return
+		}
+		u16 := unsafe.Slice((*uint16)(unsafe.Pointer(&raw[0])), len(raw)/2)
+		text = windows.UTF16ToString(u16)
+	})
+	if err != nil {
+		return "", err
+	}
+	return text, readErr
 }
 
 func processName(pid uint32) string {

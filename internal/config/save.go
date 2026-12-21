@@ -202,6 +202,33 @@ func tomlLiteral(field Field, value any) (string, error) {
 			s += ".0"
 		}
 		return s, nil
+	case reflect.Slice:
+		var items []string
+		switch v := value.(type) {
+		case []string:
+			items = v
+		case []any:
+			items = make([]string, len(v))
+			for i, el := range v {
+				s, ok := el.(string)
+				if !ok {
+					return "", fmt.Errorf("%s must be a list of strings", name)
+				}
+				items[i] = s
+			}
+		default:
+			return "", fmt.Errorf("%s must be a list of strings", name)
+		}
+		var b strings.Builder
+		b.WriteByte('[')
+		for i, s := range items {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(tomlString(s))
+		}
+		b.WriteByte(']')
+		return b.String(), nil
 	}
 	return "", fmt.Errorf("%s cannot be edited", name)
 }

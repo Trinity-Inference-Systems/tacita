@@ -14,6 +14,7 @@ import (
 	"gitlab.com/integral-inference/tacita/internal/llm"
 	"gitlab.com/integral-inference/tacita/internal/meeting"
 	"gitlab.com/integral-inference/tacita/internal/phonetic"
+	"gitlab.com/integral-inference/tacita/internal/screenctx"
 	"gitlab.com/integral-inference/tacita/internal/text"
 	"gitlab.com/integral-inference/tacita/internal/transcript"
 	"gitlab.com/integral-inference/tacita/internal/voice"
@@ -128,13 +129,15 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, tracker
 	d.printOutcome(ev)
 }
 
-// refine applies snippets, or custom words, phonetic known words,
-// filler/number/emoji/command cleanup and the optional polish.
+// refine applies snippets, or custom words, phonetic known words (+ Words on
+// Screen boost), filler/number/emoji/command cleanup, optional polish, and
+// verbatim spoken clipboard splicing.
 func (d *Daemon) refine(token int64, joined, alternate string) string {
 	cfg := d.cfg()
 	plain := cfg.Polish.SchizoPost // lowercase, no punctuation, no formatting
 	known := d.knownWords(cfg)
 	words := known.Vocabulary
+	screenTerms := d.sessionScreenTerms(token)
 	if !plain {
 		snippets, err := text.LoadMap(cfg.SnippetsPath())
 		if err != nil {
@@ -151,7 +154,7 @@ func (d *Daemon) refine(token int64, joined, alternate string) string {
 			opts.Emoji, opts.Numbers, opts.Commands = cfg.Polish.Emoji, cfg.Polish.Numbers, cfg.Polish.Commands
 		}
 		if cfg.Polish.Phonetic {
-			opts.Phonetic = known.Matcher()
+			opts.Phonetic = d.sessionPhoneticMatcher(known, screenTerms)
 		}
 		alternate = text.Cleanup(alternate, opts)
 		opts.OnFix = func(f phonetic.Fix) {
@@ -160,15 +163,129 @@ func (d *Daemon) refine(token int64, joined, alternate string) string {
 		result = text.Cleanup(result, opts)
 	}
 	if plain {
-		return text.Plain(result)
+		result = text.Plain(result)
+	} else {
+		if strings.EqualFold(result, alternate) {
+			alternate = ""
+		}
+		if result != "" {
+			terms := known.Terms()
+			if len(screenTerms) > 0 {
+				terms = append(append([]string(nil), terms...), screenTermNames(screenTerms)...)
+			}
+			result = d.polishText(token, result, alternate, preferredSpellings(words, terms))
+		}
 	}
-	if strings.EqualFold(result, alternate) {
-		alternate = ""
-	}
-	if result != "" {
-		result = d.polishText(token, result, alternate, preferredSpellings(words, known.Terms()))
+	if result != "" && cfg.Polish.ClipboardPhrase {
+		if spliced, ok := text.SpliceClipboard(result, d.readClipboard); ok {
+			d.log.Printf("    clipboard phrase spliced verbatim")
+			result = spliced
+		}
 	}
 	return result
+}
+
+type screenReader interface {
+	ContextTitle() string
+}
+
+type clipboardReader interface {
+	ReadText() (string, error)
+}
+
+func (d *Daemon) captureScreenContext(token int64) {
+	sr, ok := d.opts.Focus.(screenReader)
+	if !ok {
+		return
+	}
+	go func() {
+		title := sr.ContextTitle()
+		terms := screenctx.ExtractTerms(title, screenctx.DefaultMaxTerms)
+		if len(terms) == 0 {
+			return
+		}
+		d.mu.Lock()
+		if d.token == token {
+			d.screenTerms = terms
+		}
+		d.mu.Unlock()
+	}()
+}
+
+func (d *Daemon) sessionScreenTerms(token int64) []screenctx.Term {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.token != token || len(d.screenTerms) == 0 {
+		return nil
+	}
+	return append([]screenctx.Term(nil), d.screenTerms...)
+}
+
+func (d *Daemon) sessionPhoneticMatcher(known *text.Known, screenTerms []screenctx.Term) *phonetic.Matcher {
+	if len(screenTerms) == 0 {
+		return known.Matcher()
+	}
+	key := screenctx.Key(screenTerms)
+	d.mu.Lock()
+	if d.screenCacheK == known && d.screenCacheKey == key && d.screenCacheM != nil {
+		m := d.screenCacheM
+		d.mu.Unlock()
+		return m
+	}
+	d.mu.Unlock()
+
+	base := known.Entries()
+	extra := screenctx.ToPhoneticEntries(screenTerms)
+	seen := make(map[string]bool, len(base))
+	merged := make([]phonetic.Entry, 0, len(base)+len(extra))
+	for _, e := range base {
+		seen[strings.ToLower(e.Written)] = true
+		merged = append(merged, e)
+	}
+	for _, e := range extra {
+		if !seen[strings.ToLower(e.Written)] {
+			seen[strings.ToLower(e.Written)] = true
+			merged = append(merged, e)
+		}
+	}
+	m := phonetic.New(merged, phonetic.DefaultOptions())
+	d.mu.Lock()
+	d.screenCacheK, d.screenCacheKey, d.screenCacheM = known, key, m
+	d.mu.Unlock()
+	return m
+}
+
+func screenTermNames(terms []screenctx.Term) []string {
+	out := make([]string, len(terms))
+	for i, t := range terms {
+		out[i] = t.Written
+	}
+	return out
+}
+
+func (d *Daemon) readClipboard() string {
+	cr, ok := d.opts.Inserter.(clipboardReader)
+	if !ok {
+		return ""
+	}
+	s, err := cr.ReadText()
+	if err != nil {
+		d.log.Printf("    clipboard read unavailable (%v)", err)
+		return ""
+	}
+	return s
+}
+
+func (d *Daemon) cancelPendingYolo() bool {
+	d.mu.Lock()
+	ch := d.yoloCancel
+	d.yoloCancel = nil
+	d.mu.Unlock()
+	if ch == nil {
+		return false
+	}
+	close(ch)
+	return true
 }
 
 // knownWordsCache holds the Words list and custom words between dictations;
@@ -606,7 +723,29 @@ func (d *Daemon) pasteAtFocus(t string, ev *outcome, submit insert.Submit) inser
 	} else {
 		req.Submit = insert.SubmitNever // cannot verify the receiving window
 	}
+	cfg := d.cfg()
+	var yoloCh chan struct{}
+	if req.Submit == insert.SubmitAuto && cfg.Exec.AutoSubmit == "" && focus != "" &&
+		insert.MatchesApp(focus, cfg.Exec.YoloApps) {
+		delay := max(time.Millisecond, time.Duration(cfg.Exec.YoloDelayMS)*time.Millisecond)
+		yoloCh = make(chan struct{})
+		d.mu.Lock()
+		d.yoloCancel = yoloCh
+		d.mu.Unlock()
+		req.YoloDelay = delay
+		req.Cancel = yoloCh
+		if delay >= 100*time.Millisecond {
+			d.opts.Overlay.Show("Sending… (Esc to cancel)", "info")
+		}
+	}
 	res := d.opts.Inserter.Dictate(t, req)
+	if yoloCh != nil {
+		d.mu.Lock()
+		if d.yoloCancel == yoloCh {
+			d.yoloCancel = nil
+		}
+		d.mu.Unlock()
+	}
 	switch {
 	case !res.OK:
 		d.opts.Overlay.Result(Result{Text: "Paste failed — transcript saved for recovery", Style: "error", AutoClose: 3})

@@ -39,6 +39,14 @@ type Focus struct{}
 // Probe returns the focused window identity, or "" when it cannot be verified.
 func (Focus) Probe() string { return probeFocus() }
 
+// ContextTitle returns the focused window's title/app context for per-session
+// vocabulary boosting, or "" when unavailable.
+func (Focus) ContextTitle() string { return probeContextTitle() }
+
+// ReadClipboardText returns the current system clipboard's plain text, or ""
+// when empty or non-text.
+func ReadClipboardText() (string, error) { return readClipboardText() }
+
 // Chord returns the paste shortcut for the focused target.
 func (Focus) Chord(focus string) string { return pasteChord(focus) }
 

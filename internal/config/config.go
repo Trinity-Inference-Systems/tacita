@@ -67,6 +67,11 @@ type Audio struct {
 	// or a stop, so a word still being spoken is not cut off. Up to 0.1 s
 	// it only keeps the audio block the release arrived in.
 	ReleaseTail float64 `toml:"release_tail"`
+	// AdaptiveReleaseTail ends the release tail immediately once quiet and
+	// extends up to MaxReleaseTail while trailing speech energy continues.
+	AdaptiveReleaseTail bool `toml:"adaptive_release_tail"`
+	// MaxReleaseTail caps adaptive post-release extension (seconds).
+	MaxReleaseTail float64 `toml:"max_release_tail"`
 }
 
 type LLM struct {
@@ -78,6 +83,11 @@ type LLM struct {
 type Exec struct {
 	AutoPaste  bool   `toml:"auto_paste"`  // paste at the cursor when finished; false copies only
 	AutoSubmit string `toml:"auto_submit"` // "" | "enter" | "ctrl+enter"
+	// YoloApps names focused-app substrings (e.g. "ghostty", "cursor") that
+	// automatically press Enter after pasting following a cancellable pause.
+	YoloApps []string `toml:"yolo_apps"`
+	// YoloDelayMS is the cancellable pause before YOLO auto-Enter (milliseconds).
+	YoloDelayMS int `toml:"yolo_delay_ms"`
 }
 
 type Polish struct {
@@ -93,6 +103,9 @@ type Polish struct {
 	Words    string `toml:"words"`    // JSON {"written form": "sounds like (optional)"}; "" = words.json
 	Commands bool   `toml:"commands"` // spoken punctuation and layout ("new line", "comma")
 	Numbers  bool   `toml:"numbers"`  // spelled-out multi-word numbers and years as digits
+	// ClipboardPhrase splices system clipboard text verbatim when the user says
+	// "my clipboard" (or "paste my clipboard").
+	ClipboardPhrase bool `toml:"clipboard_phrase"`
 	// SchizoPost pastes everything lowercase with no punctuation or
 	// formatting: custom words and filler removal still apply; numbers,
 	// emoji, spoken commands, snippets and AI polish do not.
@@ -119,6 +132,9 @@ type Dictation struct {
 	// you dictated: quiet words the recognizer was unsure of and, with
 	// your voice set up, words in another voice.
 	FilterBackground bool `toml:"filter_background"`
+	// ScreenContext boosts uncommon technical terms and proper nouns visible
+	// in the focused window's title during each dictation.
+	ScreenContext bool `toml:"screen_context"`
 }
 
 type Meeting struct {
@@ -236,12 +252,12 @@ func Default() *Config {
 			Threads:   4,
 			Engine:    EngineAuto,
 			FinalGGUF: defaultFinalGGUF},
-		Audio: Audio{PreRoll: 0.4, ReleaseTail: 0.1},
+		Audio: Audio{PreRoll: 0.4, ReleaseTail: 0.1, AdaptiveReleaseTail: true, MaxReleaseTail: 0.35},
 		Polish: Polish{Deterministic: true, Filler: true, Emoji: true, Enabled: true, Phonetic: true,
-			Numbers: true},
-		Exec:      Exec{AutoPaste: true},
+			Numbers: true, ClipboardPhrase: true},
+		Exec:      Exec{AutoPaste: true, YoloDelayMS: 600},
 		Turn:      Turn{MaxSec: 20, FrontDrop: 0.1, TailS: 1.0},
-		Dictation: Dictation{KeepHistory: true, RecoveryTTL: 86400, SessionMaxS: 3600, FilterBackground: true},
+		Dictation: Dictation{KeepHistory: true, RecoveryTTL: 86400, SessionMaxS: 3600, FilterBackground: true, ScreenContext: true},
 		Meeting: Meeting{Mode: ModeDictation,
 			SegmentationModel: "models/sherpa-onnx-pyannote-segmentation-3-0/model.int8.onnx",
 			EmbeddingModel:    "models/nemo_en_titanet_small.onnx",
@@ -387,6 +403,7 @@ func (c *Config) Validate() error {
 	add(inRange("asr.blank_penalty", c.ASR.BlankPenalty, 0, 5))
 	add(inRange("audio.pre_roll", c.Audio.PreRoll, 0, MaxPreRoll))
 	add(inRange("audio.release_tail", c.Audio.ReleaseTail, 0, 0.5))
+	add(inRange("audio.max_release_tail", c.Audio.MaxReleaseTail, 0, 1.0))
 	add(ValidateEndpoint("llm.endpoint", c.LLM.Endpoint))
 	if c.LLM.APIKeyEnv != "" && !envName.MatchString(c.LLM.APIKeyEnv) {
 		add(errors.New("llm.api_key_env must name an environment variable"))
@@ -395,6 +412,9 @@ func (c *Config) Validate() error {
 	case "", "enter", "ctrl+enter":
 	default:
 		add(errors.New(`exec.auto_submit must be "", "enter" or "ctrl+enter"`))
+	}
+	if c.Exec.YoloDelayMS < 0 || c.Exec.YoloDelayMS > 5000 {
+		add(errors.New("exec.yolo_delay_ms must be between 0 and 5000"))
 	}
 	add(positiveSeconds("turn.max_sec", c.Turn.MaxSec))
 	if c.Turn.FrontDrop < 0 || c.Turn.FrontDrop > 1 {
@@ -556,9 +576,12 @@ func (c *Config) TestsetPath() string {
 	return c.MustResolve(c.Dictation.TestsetDir)
 }
 
-// Clone returns a deep copy (all fields are values).
+// Clone returns a deep copy.
 func (c *Config) Clone() *Config {
 	cp := *c
 	cp.Warnings = append([]string(nil), c.Warnings...)
+	if c.Exec.YoloApps != nil {
+		cp.Exec.YoloApps = append([]string(nil), c.Exec.YoloApps...)
+	}
 	return &cp
 }

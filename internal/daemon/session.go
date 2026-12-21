@@ -53,12 +53,16 @@ func (d *Daemon) wake(keyword, mode string) {
 	d.token++
 	token := d.token
 	d.alternates = nil
+	d.screenTerms = nil
 	d.draftID = 0
 	d.draftWarned = false
 	d.dictationCount = 0
 	d.sessionMode = mode
 	d.startedAt = time.Now()
 	d.mu.Unlock()
+	if mode == config.ModeDictation && d.cfg().Dictation.ScreenContext {
+		d.captureScreenContext(token)
+	}
 	d.wakeKW = keyword
 	// The trigger's own audio is a VAD segment; discard it so it cannot
 	// close the session immediately.
@@ -403,6 +407,7 @@ func (d *Daemon) afterTurn(closeSession bool, turnAudio []float32, submit bool) 
 // finishCapture stops the active session (Stop / spoken end phrase).
 func (d *Daemon) finishCapture(submit bool) {
 	d.tailing = false
+	d.tail = nil
 	if d.smode != config.ModeDictation {
 		d.finishSession(nil, false)
 		return
@@ -417,24 +422,25 @@ func prerollRing(cfg *config.Config) float64 {
 }
 
 // release finishes the session for a key or click (Stop, push-to-talk
-// release). A dictation first keeps capturing audio.release_tail seconds,
-// counted from the start of the block in which the release arrived: that
-// block, already captured, holds the audio up to the release, so tails up
-// to one block (0.1 s) add no latency. A second release ends the tail.
+// release). A dictation first keeps capturing at least audio.release_tail
+// seconds; with audio.adaptive_release_tail enabled, quiet releases end right
+// away while active trailing speech extends up to audio.max_release_tail so
+// final syllables are not clipped. A second release ends the tail immediately.
 func (d *Daemon) release() {
-	tail := int(d.cfg().Audio.ReleaseTail * audio.SampleRate)
-	if d.smode != config.ModeDictation || tail <= 0 || d.tailing {
+	cfg := d.cfg()
+	if d.smode != config.ModeDictation || cfg.Audio.ReleaseTail <= 0 || d.tailing {
 		d.finishCapture(false)
 		return
 	}
-	d.tailing, d.tailLeft = true, tail
+	d.tail = audio.NewAdaptiveTail(cfg.Audio.ReleaseTail, cfg.Audio.MaxReleaseTail, cfg.Audio.AdaptiveReleaseTail, d.noiseFloor)
+	d.tailing = true
 }
 
-// listenTail consumes one block of the release tail, then finishes.
+// listenTail consumes one block of the release tail, then finishes once the
+// adaptive tail controller sees quiet (or reaches max_release_tail).
 func (d *Daemon) listenTail(samples []float32) {
 	d.listen(samples)
-	d.tailLeft -= len(samples)
-	if d.tailing && d.tailLeft <= 0 && d.getState() == Listening {
+	if d.tailing && d.getState() == Listening && d.tail.Consume(samples) {
 		d.finishCapture(false)
 	}
 }
@@ -529,6 +535,7 @@ func (d *Daemon) finishMeetingSession() {
 func (d *Daemon) cancelCapture() {
 	d.saveBuf, d.saveN, d.saveOver = nil, 0, false
 	d.tailing = false
+	d.tail = nil
 	if rec := d.recorder; rec != nil {
 		d.recorder = nil
 		if err := rec.Discard(); err != nil {
