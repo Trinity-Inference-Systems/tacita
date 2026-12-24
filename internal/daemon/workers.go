@@ -221,6 +221,27 @@ func (d *Daemon) sessionScreenTerms(token int64) []screenctx.Term {
 	return append([]screenctx.Term(nil), d.screenTerms...)
 }
 
+// sessionBoostTerms collects native decoder boost terms (Words-on-Screen first,
+// followed by custom Words and Vocabulary spellings).
+func (d *Daemon) sessionBoostTerms(token int64, mode string) []string {
+	var screen []screenctx.Term
+	if token != 0 && mode == config.ModeDictation {
+		screen = d.sessionScreenTerms(token)
+	}
+	cfg := d.cfg()
+	if cfg == nil {
+		return nil
+	}
+	var out []string
+	if len(screen) > 0 {
+		out = append(out, screenTermNames(screen)...)
+	}
+	if known := d.knownWords(cfg); known != nil {
+		out = append(out, known.Terms()...)
+	}
+	return out
+}
+
 func (d *Daemon) sessionPhoneticMatcher(known *text.Known, screenTerms []screenctx.Term) *phonetic.Matcher {
 	if len(screenTerms) == 0 {
 		return known.Matcher()

@@ -52,8 +52,8 @@ func TestVulkanLoadsProbesAndTrimsWhenIdle(t *testing.T) {
 		t.Errorf("silence decoded as %v", toks)
 	}
 	time.Sleep(50 * time.Millisecond) // the idle trim runs meanwhile
-	if _, err := v.Recognize(make([]float32, sampleRate)); err != nil {
-		t.Fatalf("decode after an idle trim: %v", err)
+	if _, err := v.RecognizeWithVocab(make([]float32, sampleRate), []string{"Tacita", "Vulkan"}); err != nil {
+		t.Fatalf("decode with vocab after an idle trim: %v", err)
 	}
 }
 
@@ -75,5 +75,25 @@ func TestTranscribeCPULoadsAndDecodesSilence(t *testing.T) {
 	}
 	if len(toks) != 0 {
 		t.Errorf("silence decoded as %v", toks)
+	}
+	// Verify native vocabulary boosting path (C string alloc/free + PhraseBoost) on CPU,
+	// including control-token literals (<blank> is token id 1024 in Parakeet GGUF).
+	toks, err = v.RecognizeWithVocab(make([]float32, sampleRate), []string{"Tacita", "Kubernetes", "  Tacita  ", "", "<blank>"})
+	if err != nil {
+		t.Fatalf("RecognizeWithVocab on CPU: %v", err)
+	}
+	if len(toks) != 0 {
+		t.Errorf("silence with vocab decoded as %v", toks)
+	}
+	// Exercise Layer 2 retry in run() directly (bypassing SanitizeVocab) to prove
+	// a rejected control token never fails the decode or trips permanent fallback.
+	v.mu.Lock()
+	toks, err = v.run(make([]float32, sampleRate), []string{"<blank>"})
+	v.mu.Unlock()
+	if err != nil {
+		t.Fatalf("run() control-token retry failed: %v", err)
+	}
+	if len(toks) != 0 {
+		t.Errorf("silence after control-token retry decoded as %v", toks)
 	}
 }

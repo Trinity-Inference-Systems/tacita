@@ -31,6 +31,11 @@ static void trim(void) {
 	malloc_trim(0);
 #endif
 }
+
+static inline void run_set_vocab(struct transcribe_run_params *rp, char **terms, int n) {
+	rp->vocabulary = (const char * const *)terms;
+	rp->n_vocabulary = n;
+}
 */
 import "C"
 
@@ -132,7 +137,7 @@ func (v *Vulkan) load() error {
 		v.free()
 		return err
 	}
-	if _, err := v.run(make([]float32, sampleRate)); err != nil {
+	if _, err := v.run(make([]float32, sampleRate), nil); err != nil {
 		v.free()
 		return fmt.Errorf("probe decode: %w", err)
 	}
@@ -181,24 +186,66 @@ func (v *Vulkan) Warm() error {
 
 // Recognize decodes one window into timed tokens.
 func (v *Vulkan) Recognize(samples []float32) ([]Token, error) {
+	return v.RecognizeWithVocab(samples, nil)
+}
+
+// RecognizeWithVocab decodes one window into timed tokens, optionally biasing
+// Parakeet's native PhraseBoost decoder toward the given vocabulary terms.
+func (v *Vulkan) RecognizeWithVocab(samples []float32, vocab []string) ([]Token, error) {
 	if len(samples) == 0 {
 		return nil, nil
 	}
+	terms := SanitizeVocab(vocab, DefaultMaxVocabTerms)
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if err := v.load(); err != nil {
 		return nil, err
 	}
-	return v.run(samples)
+	return v.run(samples, terms)
 }
 
 // run decodes samples on the open session, then applies the memory policy.
 // Callers hold v.mu.
-func (v *Vulkan) run(samples []float32) ([]Token, error) {
+func (v *Vulkan) run(samples []float32, vocab []string) ([]Token, error) {
+	if len(samples) == 0 {
+		return nil, nil
+	}
 	var rp C.struct_transcribe_run_params
 	C.transcribe_run_params_init(&rp)
 	rp.timestamps = C.TRANSCRIBE_TIMESTAMPS_TOKEN
-	if err := check(C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp), "decode"); err != nil {
+	if len(vocab) > 0 {
+		n := len(vocab)
+		arr := C.malloc(C.size_t(n) * C.size_t(unsafe.Sizeof((*C.char)(nil))))
+		if arr != nil {
+			ptrs := unsafe.Slice((**C.char)(arr), n)
+			count := 0
+			defer func() {
+				for i := range count {
+					C.free(unsafe.Pointer(ptrs[i]))
+				}
+				C.free(arr)
+			}()
+			for _, term := range vocab {
+				cs := C.CString(term)
+				if cs == nil {
+					break
+				}
+				ptrs[count] = cs
+				count++
+			}
+			if count > 0 {
+				C.run_set_vocab(&rp, (**C.char)(arr), C.int(count))
+			}
+		}
+	}
+	st := C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp)
+	if st == C.TRANSCRIBE_ERR_INVALID_ARG && rp.n_vocabulary > 0 {
+		// Never let a rejected vocabulary term (e.g. a control-token literal)
+		// fail the decode or trip permanent fallback away from transcribe.cpp.
+		C.run_set_vocab(&rp, nil, 0)
+		st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp)
+	}
+	if err := check(st, "decode"); err != nil {
 		return nil, err
 	}
 	n := int(C.transcribe_n_tokens(v.sess))

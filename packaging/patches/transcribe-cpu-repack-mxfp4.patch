@@ -1,3 +1,37 @@
+diff --git a/ggml/include/ggml-cpu.h b/ggml/include/ggml-cpu.h
+index dc6453c..dcdbb4b 100644
+--- a/ggml/include/ggml-cpu.h
++++ b/ggml/include/ggml-cpu.h
+@@ -137,6 +137,9 @@ extern "C" {
+     GGML_BACKEND_API void ggml_backend_cpu_set_abort_callback(ggml_backend_t backend_cpu, ggml_abort_callback abort_callback, void * abort_callback_data);
+ 
+     GGML_BACKEND_API void ggml_backend_cpu_set_use_ref(ggml_backend_t backend_cpu, bool use_ref);
++    // Releases cached CPU graph scratch (`work_data`). Unsynchronized: caller must ensure no
++    // concurrent `ggml_backend_graph_compute` or `ggml_backend_cpu_release_work_data` on `backend_cpu`.
++    GGML_BACKEND_API void ggml_backend_cpu_release_work_data(ggml_backend_t backend_cpu);
+ 
+     GGML_BACKEND_API ggml_backend_reg_t ggml_backend_cpu_reg(void);
+ 
+diff --git a/ggml/src/ggml-cpu/arch-fallback.h b/ggml/src/ggml-cpu/arch-fallback.h
+index 4e59d0a..4ec28bd 100644
+--- a/ggml/src/ggml-cpu/arch-fallback.h
++++ b/ggml/src/ggml-cpu/arch-fallback.h
+@@ -97,7 +97,6 @@
+ #define ggml_gemv_q5_K_8x4_q8_K_generic ggml_gemv_q5_K_8x4_q8_K
+ #define ggml_gemv_q5_K_8x8_q8_K_generic ggml_gemv_q5_K_8x8_q8_K
+ #define ggml_gemv_q6_K_8x4_q8_K_generic ggml_gemv_q6_K_8x4_q8_K
+-#define ggml_gemv_q6_K_8x8_q8_K_generic ggml_gemv_q6_K_8x8_q8_K
+ #define ggml_gemv_iq4_nl_4x4_q8_0_generic ggml_gemv_iq4_nl_4x4_q8_0
+ #define ggml_gemv_mxfp4_4x4_q8_0_generic ggml_gemv_mxfp4_4x4_q8_0
+ #define ggml_gemv_q8_0_4x4_q8_0_generic ggml_gemv_q8_0_4x4_q8_0
+@@ -110,7 +109,6 @@
+ #define ggml_gemm_q5_K_8x4_q8_K_generic ggml_gemm_q5_K_8x4_q8_K
+ #define ggml_gemm_q5_K_8x8_q8_K_generic ggml_gemm_q5_K_8x8_q8_K
+ #define ggml_gemm_q6_K_8x4_q8_K_generic ggml_gemm_q6_K_8x4_q8_K
+-#define ggml_gemm_q6_K_8x8_q8_K_generic ggml_gemm_q6_K_8x8_q8_K
+ #define ggml_gemm_iq4_nl_4x4_q8_0_generic ggml_gemm_iq4_nl_4x4_q8_0
+ #define ggml_gemm_mxfp4_4x4_q8_0_generic ggml_gemm_mxfp4_4x4_q8_0
+ #define ggml_gemm_q8_0_4x4_q8_0_generic ggml_gemm_q8_0_4x4_q8_0
 diff --git a/ggml/src/ggml-cpu/arch/arm/repack.cpp b/ggml/src/ggml-cpu/arch/arm/repack.cpp
 index f109248..86d272e 100644
 --- a/ggml/src/ggml-cpu/arch/arm/repack.cpp
@@ -298,8 +332,1186 @@ index f109248..86d272e 100644
      return;
  #endif  // defined(__aarch64__) && defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD)
      ggml_gemm_q6_K_8x4_q8_K_generic(n, s, bs, vx, vy, nr, nc);
+diff --git a/ggml/src/ggml-cpu/arch/x86/repack.cpp b/ggml/src/ggml-cpu/arch/x86/repack.cpp
+index af1ceba..7a01abd 100644
+--- a/ggml/src/ggml-cpu/arch/x86/repack.cpp
++++ b/ggml/src/ggml-cpu/arch/x86/repack.cpp
+@@ -173,6 +173,205 @@ static inline __m256i mul_sum_i8_pairs_acc_int32x8(const __m256i acc, const __m2
+     return mul_sum_us8_pairs_acc_int32x8(acc, ax, sy);
+ #endif
+ }
++
++// Bit-exact SIMD E8M0 -> 0.5 * 2^(e - 127) FP32 conversion (matches ggml_e8m0_to_fp32_half for all 0..255).
++static inline __m256 ggml_e8m0_to_fp32_half_x8_avx2(const __m128i e8) {
++    const __m256i e32    = _mm256_cvtepu8_epi32(e8);
++    const __m256i norm   = _mm256_slli_epi32(_mm256_sub_epi32(e32, _mm256_set1_epi32(1)), 23);
++    const __m256i denorm = _mm256_sllv_epi32(_mm256_set1_epi32(0x00200000), e32);
++    const __m256i is_den = _mm256_cmpgt_epi32(_mm256_set1_epi32(2), e32);
++    return _mm256_castsi256_ps(_mm256_blendv_epi8(norm, denorm, is_den));
++}
++
++static inline __m256 ggml_fmadd_ps_avx2(const __m256 a, const __m256 b, const __m256 c) {
++#if defined(__FMA__)
++    return _mm256_fmadd_ps(a, b, c);
++#else
++    return _mm256_add_ps(_mm256_mul_ps(a, b), c);
++#endif
++}
++
++static inline int32_t ggml_load_i32_unaligned(const void * p) {
++    int32_t v;
++    memcpy(&v, p, sizeof(v));
++    return v;
++}
++
++static inline __m128 ggml_load_f16x4_const_sse(const ggml_half * p) {
++#if defined(__F16C__)
++    return _mm_cvtph_ps(_mm_loadl_epi64((const __m128i *) p));
++#else
++    float tmp[4];
++    for (int i = 0; i < 4; ++i) {
++        tmp[i] = GGML_CPU_FP16_TO_FP32(p[i]);
++    }
++    return _mm_loadu_ps(tmp);
++#endif
++}
++
++static inline __m256 ggml_load_f16x8_const_avx2(const ggml_half * p) {
++#if defined(__F16C__)
++    return _mm256_cvtph_ps(_mm_loadu_si128((const __m128i *) p));
++#else
++    float tmp[8];
++    for (int i = 0; i < 8; ++i) {
++        tmp[i] = GGML_CPU_FP16_TO_FP32(p[i]);
++    }
++    return _mm256_loadu_ps(tmp);
++#endif
++}
++
++#if defined(__AVX2__)
++// Computes [12*sum(A0[0..31]), 12*sum(A1[0..31]), 12*sum(A2[0..31]), 12*sum(A3[0..31])] for one block_q8_0x4.
++static inline __m128i mxfp4_row_bias_4_avx2(const int8_t * q, const __m256i twelves, const __m256i ones16) {
++#if (defined(__AVX512VNNI__) && defined(__AVX512VL__)) || defined(__AVXVNNI__)
++    UNUSED(ones16);
++    __m256i s32 = mul_sum_us8_pairs_acc_int32x8(_mm256_setzero_si256(), twelves, _mm256_loadu_si256((const __m256i *) (q + 0)));
++    s32         = mul_sum_us8_pairs_acc_int32x8(s32, twelves, _mm256_loadu_si256((const __m256i *) (q + 32)));
++    s32         = mul_sum_us8_pairs_acc_int32x8(s32, twelves, _mm256_loadu_si256((const __m256i *) (q + 64)));
++    s32         = mul_sum_us8_pairs_acc_int32x8(s32, twelves, _mm256_loadu_si256((const __m256i *) (q + 96)));
++#else
++    // Max |4 * 2 * 12 * 128| = 12288 <= 32767: exact in int16 with zero saturation.
++    __m256i s16 = _mm256_maddubs_epi16(twelves, _mm256_loadu_si256((const __m256i *) (q + 0)));
++    s16         = _mm256_add_epi16(s16, _mm256_maddubs_epi16(twelves, _mm256_loadu_si256((const __m256i *) (q + 32))));
++    s16         = _mm256_add_epi16(s16, _mm256_maddubs_epi16(twelves, _mm256_loadu_si256((const __m256i *) (q + 64))));
++    s16         = _mm256_add_epi16(s16, _mm256_maddubs_epi16(twelves, _mm256_loadu_si256((const __m256i *) (q + 96))));
++    __m256i s32 = _mm256_madd_epi16(ones16, s16);
++#endif
++    const __m256i sh = _mm256_hadd_epi32(s32, s32);
++    return _mm_unpacklo_epi64(_mm256_castsi256_si128(sh), _mm256_extracti128_si256(sh, 1));
++}
++
++// Dot product of 8 K-slices of u = w + 12 (in [0, 24]) against one row r of block_q8_0x4 (8 columns in parallel).
++static inline __m256i mxfp4_u8_dot_8slices_avx2(
++        const __m256i w0, const __m256i w1, const __m256i w2, const __m256i w3,
++        const __m256i w4, const __m256i w5, const __m256i w6, const __m256i w7,
++        const int8_t * qa, int r, const __m256i ones16) {
++    const __m256i a0 = _mm256_set1_epi32(ggml_load_i32_unaligned(qa + r * 8 + 0));
++    const __m256i a1 = _mm256_set1_epi32(ggml_load_i32_unaligned(qa + r * 8 + 4));
++    const __m256i a2 = _mm256_set1_epi32(ggml_load_i32_unaligned(qa + 32 + r * 8 + 0));
++    const __m256i a3 = _mm256_set1_epi32(ggml_load_i32_unaligned(qa + 32 + r * 8 + 4));
++    const __m256i a4 = _mm256_set1_epi32(ggml_load_i32_unaligned(qa + 64 + r * 8 + 0));
++    const __m256i a5 = _mm256_set1_epi32(ggml_load_i32_unaligned(qa + 64 + r * 8 + 4));
++    const __m256i a6 = _mm256_set1_epi32(ggml_load_i32_unaligned(qa + 96 + r * 8 + 0));
++    const __m256i a7 = _mm256_set1_epi32(ggml_load_i32_unaligned(qa + 96 + r * 8 + 4));
++#if (defined(__AVX512VNNI__) && defined(__AVX512VL__)) || defined(__AVXVNNI__)
++    UNUSED(ones16);
++    __m256i acc = mul_sum_us8_pairs_acc_int32x8(_mm256_setzero_si256(), w0, a0);
++    acc         = mul_sum_us8_pairs_acc_int32x8(acc, w1, a1);
++    acc         = mul_sum_us8_pairs_acc_int32x8(acc, w2, a2);
++    acc         = mul_sum_us8_pairs_acc_int32x8(acc, w3, a3);
++    acc         = mul_sum_us8_pairs_acc_int32x8(acc, w4, a4);
++    acc         = mul_sum_us8_pairs_acc_int32x8(acc, w5, a5);
++    acc         = mul_sum_us8_pairs_acc_int32x8(acc, w6, a6);
++    acc         = mul_sum_us8_pairs_acc_int32x8(acc, w7, a7);
++    return acc;
++#else
++    // Max |4 * 2 * 24 * 128| = 24576 <= 32767: exact in int16 with zero saturation.
++    __m256i t0 = _mm256_maddubs_epi16(w0, a0);
++    t0         = _mm256_add_epi16(t0, _mm256_maddubs_epi16(w1, a1));
++    t0         = _mm256_add_epi16(t0, _mm256_maddubs_epi16(w2, a2));
++    t0         = _mm256_add_epi16(t0, _mm256_maddubs_epi16(w3, a3));
++    __m256i t1 = _mm256_maddubs_epi16(w4, a4);
++    t1         = _mm256_add_epi16(t1, _mm256_maddubs_epi16(w5, a5));
++    t1         = _mm256_add_epi16(t1, _mm256_maddubs_epi16(w6, a6));
++    t1         = _mm256_add_epi16(t1, _mm256_maddubs_epi16(w7, a7));
++    return _mm256_add_epi32(_mm256_madd_epi16(ones16, t0), _mm256_madd_epi16(ones16, t1));
++#endif
++}
++#endif
++
++#if defined(__AVX512F__)
++static inline __m512 ggml_e8m0_to_fp32_half_x16_avx512(const uint8_t * e0, const uint8_t * e1) {
++    const __m128i e16    = _mm_unpacklo_epi64(_mm_loadl_epi64((const __m128i *) e0),
++                                              _mm_loadl_epi64((const __m128i *) e1));
++    const __m512i e32    = _mm512_cvtepu8_epi32(e16);
++    const __m512i norm   = _mm512_slli_epi32(_mm512_sub_epi32(e32, _mm512_set1_epi32(1)), 23);
++    const __m512i denorm = _mm512_sllv_epi32(_mm512_set1_epi32(0x00200000), e32);
++    const __mmask16 mask = _mm512_cmplt_epu32_mask(e32, _mm512_set1_epi32(2));
++    return _mm512_castsi512_ps(_mm512_mask_blend_epi32(mask, norm, denorm));
++}
++
++static inline __m512 ggml_load_f16x16_const_avx512(const ggml_half * p0, const ggml_half * p1) {
++#if defined(__F16C__)
++    return _mm512_cvtph_ps(_mm256_set_m128i(_mm_loadu_si128((const __m128i *) p1),
++                                            _mm_loadu_si128((const __m128i *) p0)));
++#else
++    float tmp[16];
++    for (int i = 0; i < 8; ++i) {
++        tmp[i]     = GGML_CPU_FP16_TO_FP32(p0[i]);
++        tmp[i + 8] = GGML_CPU_FP16_TO_FP32(p1[i]);
++    }
++    return _mm512_loadu_ps(tmp);
++#endif
++}
++
++#if defined(__AVX512BW__) && defined(__AVX512DQ__)
++static inline void mxfp4_u8_dot4_rows_avx512(
++        const __m512i w0, const __m512i w1, const __m512i w2, const __m512i w3,
++        const __m512i w4, const __m512i w5, const __m512i w6, const __m512i w7,
++        const int8_t * qa, __m512i & i0, __m512i & i1, __m512i & i2, __m512i & i3) {
++#if defined(__AVX512VNNI__)
++    i0 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 0)));
++    i1 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 8)));
++    i2 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 16)));
++    i3 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 24)));
++
++    i0 = _mm512_dpbusd_epi32(i0, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 4)));
++    i1 = _mm512_dpbusd_epi32(i1, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 12)));
++    i2 = _mm512_dpbusd_epi32(i2, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 20)));
++    i3 = _mm512_dpbusd_epi32(i3, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 28)));
++
++    i0 = _mm512_dpbusd_epi32(i0, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 32)));
++    i1 = _mm512_dpbusd_epi32(i1, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 40)));
++    i2 = _mm512_dpbusd_epi32(i2, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 48)));
++    i3 = _mm512_dpbusd_epi32(i3, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 56)));
++
++    i0 = _mm512_dpbusd_epi32(i0, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 36)));
++    i1 = _mm512_dpbusd_epi32(i1, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 44)));
++    i2 = _mm512_dpbusd_epi32(i2, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 52)));
++    i3 = _mm512_dpbusd_epi32(i3, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 60)));
++
++    i0 = _mm512_dpbusd_epi32(i0, w4, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 64)));
++    i1 = _mm512_dpbusd_epi32(i1, w4, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 72)));
++    i2 = _mm512_dpbusd_epi32(i2, w4, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 80)));
++    i3 = _mm512_dpbusd_epi32(i3, w4, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 88)));
++
++    i0 = _mm512_dpbusd_epi32(i0, w5, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 68)));
++    i1 = _mm512_dpbusd_epi32(i1, w5, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 76)));
++    i2 = _mm512_dpbusd_epi32(i2, w5, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 84)));
++    i3 = _mm512_dpbusd_epi32(i3, w5, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 92)));
++
++    i0 = _mm512_dpbusd_epi32(i0, w6, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 96)));
++    i1 = _mm512_dpbusd_epi32(i1, w6, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 104)));
++    i2 = _mm512_dpbusd_epi32(i2, w6, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 112)));
++    i3 = _mm512_dpbusd_epi32(i3, w6, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 120)));
++
++    i0 = _mm512_dpbusd_epi32(i0, w7, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 100)));
++    i1 = _mm512_dpbusd_epi32(i1, w7, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 108)));
++    i2 = _mm512_dpbusd_epi32(i2, w7, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 116)));
++    i3 = _mm512_dpbusd_epi32(i3, w7, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 124)));
++#else
++    const __m512i ones16 = _mm512_set1_epi16(1);
++    auto dot1 = [&](int r) -> __m512i {
++        __m512i t0 = _mm512_maddubs_epi16(w0, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + r * 8 + 0)));
++        t0 = _mm512_add_epi16(t0, _mm512_maddubs_epi16(w1, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + r * 8 + 4))));
++        t0 = _mm512_add_epi16(t0, _mm512_maddubs_epi16(w2, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 32 + r * 8 + 0))));
++        t0 = _mm512_add_epi16(t0, _mm512_maddubs_epi16(w3, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 32 + r * 8 + 4))));
++        __m512i t1 = _mm512_maddubs_epi16(w4, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 64 + r * 8 + 0)));
++        t1 = _mm512_add_epi16(t1, _mm512_maddubs_epi16(w5, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 64 + r * 8 + 4))));
++        t1 = _mm512_add_epi16(t1, _mm512_maddubs_epi16(w6, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 96 + r * 8 + 0))));
++        t1 = _mm512_add_epi16(t1, _mm512_maddubs_epi16(w7, _mm512_set1_epi32(ggml_load_i32_unaligned(qa + 96 + r * 8 + 4))));
++        return _mm512_add_epi32(_mm512_madd_epi16(ones16, t0), _mm512_madd_epi16(ones16, t1));
++    };
++    i0 = dot1(0);
++    i1 = dot1(1);
++    i2 = dot1(2);
++    i3 = dot1(3);
++#endif
++}
++#endif
++#endif
+ #endif
+ 
+ void ggml_quantize_mat_q8_0_4x8(const float * GGML_RESTRICT x, void * GGML_RESTRICT vy, int64_t k) {
+@@ -582,17 +781,10 @@ static void gemv_q4_b32_8x8_q8_0_lut_avx(int n, float * GGML_RESTRICT s, size_t
+                     const __m128i changemask = _mm_set_epi8(15, 14, 7, 6, 13, 12, 5, 4, 11, 10, 3, 2, 9, 8, 1, 0);
+                     col_scale_f32 = GGML_F32Cx8_REARRANGE_LOAD(b_ptr[b].d, changemask);
+                 } else if constexpr (std::is_same_v<block_tx8, block_mxfp4x8>) {
+-                    // Load 8 E8M0 exponents and convert to float via LUT
+-                    // Rearranged to match changemask order: 0,4,1,5,2,6,3,7
+-                    col_scale_f32 = _mm256_set_ps(
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[7]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[3]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[6]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[2]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[5]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[1]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[4]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[0]));
++                    // Load 8 E8M0 exponents rearranged to match changemask order: 0,4,1,5,2,6,3,7
++                    const __m128i e_shuf = _mm_setr_epi8(0, 4, 1, 5, 2, 6, 3, 7, -1, -1, -1, -1, -1, -1, -1, -1);
++                    const __m128i e_raw  = _mm_loadl_epi64((const __m128i *) b_ptr[b].e);
++                    col_scale_f32 = ggml_e8m0_to_fp32_half_x8_avx2(_mm_shuffle_epi8(e_raw, e_shuf));
+                 }
+ 
+                 // Load and convert to FP32 scale from block_q8_0
+@@ -764,24 +956,7 @@ static void gemm_q4_b32_8x8_q8_0_lut_avx(int n, float * GGML_RESTRICT s, size_t
+                         std::is_same_v<block_tx8, block_iq4_nlx8>) {
+                     col_scale_f32 = GGML_F32Cx8x2_LOAD(b_ptr_0[b].d, b_ptr_1[b].d);
+                 } else if constexpr (std::is_same_v<block_tx8, block_mxfp4x8>) {
+-                    //TODO: simd-ify
+-                    col_scale_f32 = _mm512_set_ps(
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[7]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[6]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[5]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[4]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[3]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[2]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[1]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[0]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[7]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[6]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[5]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[4]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[3]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[2]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[1]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[0]));
++                    col_scale_f32 = ggml_e8m0_to_fp32_half_x16_avx512(b_ptr_0[b].e, b_ptr_1[b].e);
+                 }
+ 
+                 // Process LHS in pairs of rows
+@@ -975,24 +1150,7 @@ static void gemm_q4_b32_8x8_q8_0_lut_avx(int n, float * GGML_RESTRICT s, size_t
+                         std::is_same_v<block_tx8, block_iq4_nlx8>) {
+                     col_scale_f32 = GGML_F32Cx8x2_LOAD(b_ptr_0[b].d, b_ptr_1[b].d);
+                 } else if constexpr (std::is_same_v<block_tx8, block_mxfp4x8>) {
+-                    //TODO: simd-ify
+-                    col_scale_f32 = _mm512_set_ps(
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[7]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[6]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[5]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[4]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[3]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[2]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[1]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_1[b].e[0]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[7]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[6]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[5]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[4]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[3]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[2]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[1]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr_0[b].e[0]));
++                    col_scale_f32 = ggml_e8m0_to_fp32_half_x16_avx512(b_ptr_0[b].e, b_ptr_1[b].e);
+                 }
+ 
+                 // Load the four blocks of quantized values interleaved with each other in chunks of eight - A0,A1,A2,A3
+@@ -1176,15 +1334,7 @@ static void gemm_q4_b32_8x8_q8_0_lut_avx(int n, float * GGML_RESTRICT s, size_t
+                         std::is_same_v<block_tx8, block_iq4_nlx8>) {
+                     col_scale_f32 = GGML_F32Cx8_LOAD(b_ptr[b].d);
+                 } else if constexpr (std::is_same_v<block_tx8, block_mxfp4x8>) {
+-                    col_scale_f32 = _mm256_set_ps(
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[7]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[6]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[5]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[4]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[3]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[2]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[1]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[0]));
++                    col_scale_f32 = ggml_e8m0_to_fp32_half_x8_avx2(_mm_loadl_epi64((const __m128i *) b_ptr[b].e));
+                 }
+ 
+                 // Process LHS in groups of four
+@@ -1346,15 +1496,7 @@ static void gemm_q4_b32_8x8_q8_0_lut_avx(int n, float * GGML_RESTRICT s, size_t
+                         std::is_same_v<block_tx8, block_iq4_nlx8>) {
+                     col_scale_f32 = GGML_F32Cx8_LOAD(b_ptr[b].d);
+                 } else if constexpr (std::is_same_v<block_tx8, block_mxfp4x8>) {
+-                    col_scale_f32 = _mm256_set_ps(
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[7]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[6]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[5]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[4]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[3]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[2]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[1]),
+-                        GGML_CPU_E8M0_TO_FP32_HALF(b_ptr[b].e[0]));
++                    col_scale_f32 = ggml_e8m0_to_fp32_half_x8_avx2(_mm_loadl_epi64((const __m128i *) b_ptr[b].e));
+                 }
+ 
+                 // Load the four blocks of quantized values interleaved with each other in chunks of eight - A0,A1,A2,A3
+@@ -3509,16 +3651,324 @@ void ggml_gemm_iq4_nl_8x8_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const
+ }
+ 
+ void ggml_gemm_mxfp4_8x8_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc) {
+-#if defined(__AVX2__) || defined(__AVX512F__)
+-    {
+-        __m256i signextendlut = _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)kvalues_mxfp4));
+-        signextendlut = _mm256_permute2f128_si256(signextendlut, signextendlut, 0);
++#if defined(__AVX2__)
++    // Bit-exact +12 unsigned offset broadcast kernel:
++    //   kvalues_mxfp4[i] in [-12, +12] -> u[i] = kvalues_mxfp4[i] + 12 in [0, 24] (unsigned).
++    //   dot(w, a) = dot(u, a) - 12 * sum(a), eliminating vpabsb/vpmovb2m/vpsubb/vpsignb
++    //   and all LHS/output transposes with zero int16/int32 overflow and 0 ULP error.
++    static const uint8_t kvalues_mxfp4_u8[16] = {
++        12, 13, 14, 15, 16, 18, 20, 24,
++        12, 11, 10,  9,  8,  6,  4,  0
++    };
++    const int nb = n / QK8_0;
++    const block_mxfp4x8 * b_ptr_start = (const block_mxfp4x8 *) vx;
++    const block_q8_0x4  * a_ptr_start = (const block_q8_0x4  *) vy;
++    const __m256i twelves256 = _mm256_set1_epi8(12);
++    const __m256i ones16_256 = _mm256_set1_epi16(1);
++    constexpr int kMaxStackNb = 256;
++    const bool use_stack = (nb <= kMaxStackNb);
+ 
+-        gemm_q4_b32_8x8_q8_0_lut_avx<block_mxfp4x8>(n, s, bs, vx, vy, nr, nc, signextendlut);
++#if defined(__AVX512BW__) && defined(__AVX512DQ__)
++    const __m512i m4b_512  = _mm512_set1_epi8(0x0F);
++    const __m512i lut_512  = _mm512_broadcast_i32x4(_mm_loadu_si128((const __m128i *) kvalues_mxfp4_u8));
++    const __m512i idx_even = _mm512_setr_epi32(0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30);
++    const __m512i idx_odd  = _mm512_setr_epi32(1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31);
++    const int anc = nc - (nc % 16);
++
++    int32_t bias_buf[16 * kMaxStackNb];
++    float   rscale_buf[16 * kMaxStackNb];
++    int64_t y = 0;
+ 
+-        return;
++    if (anc > 0) {
++        // 16 rows x 16 cols main loop
++        for (; y + 3 < nr / 4; y += 4) {
++            const block_q8_0x4 * a_ptrs[4] = {
++                a_ptr_start + (y + 0) * nb, a_ptr_start + (y + 1) * nb,
++                a_ptr_start + (y + 2) * nb, a_ptr_start + (y + 3) * nb
++            };
++            if (use_stack) {
++                for (int64_t b = 0; b < nb; ++b) {
++                    for (int rp = 0; rp < 4; ++rp) {
++                        _mm_storeu_si128((__m128i *) (bias_buf + b * 16 + rp * 4),
++                                         mxfp4_row_bias_4_avx2(a_ptrs[rp][b].qs, twelves256, ones16_256));
++                        _mm_storeu_ps(rscale_buf + b * 16 + rp * 4, ggml_load_f16x4_const_sse(a_ptrs[rp][b].d));
++                    }
++                }
++            }
++            for (int64_t x = 0; x < anc / 8; x += 2) {
++                const block_mxfp4x8 * b0 = b_ptr_start + (x + 0) * nb;
++                const block_mxfp4x8 * b1 = b_ptr_start + (x + 1) * nb;
++                __m512 acc[16];
++                for (int i = 0; i < 16; ++i) {
++                    acc[i] = _mm512_setzero_ps();
++                }
++                for (int64_t b = 0; b < nb; ++b) {
++                    const __m512i raw0_lo = _mm512_loadu_si512(b0[b].qs);
++                    const __m512i raw1_lo = _mm512_loadu_si512(b1[b].qs);
++                    const __m512i raw0_hi = _mm512_loadu_si512(b0[b].qs + 64);
++                    const __m512i raw1_hi = _mm512_loadu_si512(b1[b].qs + 64);
++
++                    const __m512i p0 = _mm512_permutex2var_epi32(raw0_lo, idx_even, raw1_lo);
++                    const __m512i p1 = _mm512_permutex2var_epi32(raw0_lo, idx_odd,  raw1_lo);
++                    const __m512i p2 = _mm512_permutex2var_epi32(raw0_hi, idx_even, raw1_hi);
++                    const __m512i p3 = _mm512_permutex2var_epi32(raw0_hi, idx_odd,  raw1_hi);
++
++                    const __m512i w0 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(p0, m4b_512));
++                    const __m512i w1 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(p1, m4b_512));
++                    const __m512i w2 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(p2, m4b_512));
++                    const __m512i w3 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(p3, m4b_512));
++                    const __m512i w4 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(_mm512_srli_epi16(p0, 4), m4b_512));
++                    const __m512i w5 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(_mm512_srli_epi16(p1, 4), m4b_512));
++                    const __m512i w6 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(_mm512_srli_epi16(p2, 4), m4b_512));
++                    const __m512i w7 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(_mm512_srli_epi16(p3, 4), m4b_512));
++
++                    const __m512 col_scale = ggml_e8m0_to_fp32_half_x16_avx512(b0[b].e, b1[b].e);
++                    for (int rp = 0; rp < 4; ++rp) {
++                        int32_t bb_tmp[4];
++                        float   rs_tmp[4];
++                        const int32_t * bb;
++                        const float   * rs;
++                        if (use_stack) {
++                            bb = bias_buf   + b * 16 + rp * 4;
++                            rs = rscale_buf + b * 16 + rp * 4;
++                        } else {
++                            _mm_storeu_si128((__m128i *) bb_tmp, mxfp4_row_bias_4_avx2(a_ptrs[rp][b].qs, twelves256, ones16_256));
++                            _mm_storeu_ps(rs_tmp, ggml_load_f16x4_const_sse(a_ptrs[rp][b].d));
++                            bb = bb_tmp;
++                            rs = rs_tmp;
++                        }
++                        __m512i i0, i1, i2, i3;
++                        mxfp4_u8_dot4_rows_avx512(w0, w1, w2, w3, w4, w5, w6, w7, a_ptrs[rp][b].qs, i0, i1, i2, i3);
++                        i0 = _mm512_sub_epi32(i0, _mm512_set1_epi32(bb[0]));
++                        i1 = _mm512_sub_epi32(i1, _mm512_set1_epi32(bb[1]));
++                        i2 = _mm512_sub_epi32(i2, _mm512_set1_epi32(bb[2]));
++                        i3 = _mm512_sub_epi32(i3, _mm512_set1_epi32(bb[3]));
++                        acc[rp * 4 + 0] = _mm512_fmadd_ps(_mm512_cvtepi32_ps(i0), _mm512_mul_ps(col_scale, _mm512_set1_ps(rs[0])), acc[rp * 4 + 0]);
++                        acc[rp * 4 + 1] = _mm512_fmadd_ps(_mm512_cvtepi32_ps(i1), _mm512_mul_ps(col_scale, _mm512_set1_ps(rs[1])), acc[rp * 4 + 1]);
++                        acc[rp * 4 + 2] = _mm512_fmadd_ps(_mm512_cvtepi32_ps(i2), _mm512_mul_ps(col_scale, _mm512_set1_ps(rs[2])), acc[rp * 4 + 2]);
++                        acc[rp * 4 + 3] = _mm512_fmadd_ps(_mm512_cvtepi32_ps(i3), _mm512_mul_ps(col_scale, _mm512_set1_ps(rs[3])), acc[rp * 4 + 3]);
++                    }
++                }
++                for (int i = 0; i < 16; ++i) {
++                    _mm512_storeu_ps(s + (y * 4 + i) * bs + x * 8, acc[i]);
++                }
++            }
++        }
++        // 4 rows x 16 cols remainder loop
++        for (; y < nr / 4; ++y) {
++            const block_q8_0x4 * a_ptr = a_ptr_start + y * nb;
++            if (use_stack) {
++                for (int64_t b = 0; b < nb; ++b) {
++                    _mm_storeu_si128((__m128i *) (bias_buf + b * 4),
++                                     mxfp4_row_bias_4_avx2(a_ptr[b].qs, twelves256, ones16_256));
++                    _mm_storeu_ps(rscale_buf + b * 4, ggml_load_f16x4_const_sse(a_ptr[b].d));
++                }
++            }
++            for (int64_t x = 0; x < anc / 8; x += 2) {
++                const block_mxfp4x8 * b0 = b_ptr_start + (x + 0) * nb;
++                const block_mxfp4x8 * b1 = b_ptr_start + (x + 1) * nb;
++                __m512 acc0 = _mm512_setzero_ps(), acc1 = _mm512_setzero_ps();
++                __m512 acc2 = _mm512_setzero_ps(), acc3 = _mm512_setzero_ps();
++                for (int64_t b = 0; b < nb; ++b) {
++                    const __m512i raw0_lo = _mm512_loadu_si512(b0[b].qs);
++                    const __m512i raw1_lo = _mm512_loadu_si512(b1[b].qs);
++                    const __m512i raw0_hi = _mm512_loadu_si512(b0[b].qs + 64);
++                    const __m512i raw1_hi = _mm512_loadu_si512(b1[b].qs + 64);
++
++                    const __m512i p0 = _mm512_permutex2var_epi32(raw0_lo, idx_even, raw1_lo);
++                    const __m512i p1 = _mm512_permutex2var_epi32(raw0_lo, idx_odd,  raw1_lo);
++                    const __m512i p2 = _mm512_permutex2var_epi32(raw0_hi, idx_even, raw1_hi);
++                    const __m512i p3 = _mm512_permutex2var_epi32(raw0_hi, idx_odd,  raw1_hi);
++
++                    const __m512i w0 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(p0, m4b_512));
++                    const __m512i w1 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(p1, m4b_512));
++                    const __m512i w2 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(p2, m4b_512));
++                    const __m512i w3 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(p3, m4b_512));
++                    const __m512i w4 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(_mm512_srli_epi16(p0, 4), m4b_512));
++                    const __m512i w5 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(_mm512_srli_epi16(p1, 4), m4b_512));
++                    const __m512i w6 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(_mm512_srli_epi16(p2, 4), m4b_512));
++                    const __m512i w7 = _mm512_shuffle_epi8(lut_512, _mm512_and_si512(_mm512_srli_epi16(p3, 4), m4b_512));
++
++                    int32_t bb_tmp[4];
++                    float   rs_tmp[4];
++                    const int32_t * bb;
++                    const float   * rs;
++                    if (use_stack) {
++                        bb = bias_buf   + b * 4;
++                        rs = rscale_buf + b * 4;
++                    } else {
++                        _mm_storeu_si128((__m128i *) bb_tmp, mxfp4_row_bias_4_avx2(a_ptr[b].qs, twelves256, ones16_256));
++                        _mm_storeu_ps(rs_tmp, ggml_load_f16x4_const_sse(a_ptr[b].d));
++                        bb = bb_tmp;
++                        rs = rs_tmp;
++                    }
++                    const __m512 col_scale = ggml_e8m0_to_fp32_half_x16_avx512(b0[b].e, b1[b].e);
++                    __m512i i0, i1, i2, i3;
++                    mxfp4_u8_dot4_rows_avx512(w0, w1, w2, w3, w4, w5, w6, w7, a_ptr[b].qs, i0, i1, i2, i3);
++                    i0 = _mm512_sub_epi32(i0, _mm512_set1_epi32(bb[0]));
++                    i1 = _mm512_sub_epi32(i1, _mm512_set1_epi32(bb[1]));
++                    i2 = _mm512_sub_epi32(i2, _mm512_set1_epi32(bb[2]));
++                    i3 = _mm512_sub_epi32(i3, _mm512_set1_epi32(bb[3]));
++                    acc0 = _mm512_fmadd_ps(_mm512_cvtepi32_ps(i0), _mm512_mul_ps(col_scale, _mm512_set1_ps(rs[0])), acc0);
++                    acc1 = _mm512_fmadd_ps(_mm512_cvtepi32_ps(i1), _mm512_mul_ps(col_scale, _mm512_set1_ps(rs[1])), acc1);
++                    acc2 = _mm512_fmadd_ps(_mm512_cvtepi32_ps(i2), _mm512_mul_ps(col_scale, _mm512_set1_ps(rs[2])), acc2);
++                    acc3 = _mm512_fmadd_ps(_mm512_cvtepi32_ps(i3), _mm512_mul_ps(col_scale, _mm512_set1_ps(rs[3])), acc3);
++                }
++                _mm512_storeu_ps(s + (y * 4 + 0) * bs + x * 8, acc0);
++                _mm512_storeu_ps(s + (y * 4 + 1) * bs + x * 8, acc1);
++                _mm512_storeu_ps(s + (y * 4 + 2) * bs + x * 8, acc2);
++                _mm512_storeu_ps(s + (y * 4 + 3) * bs + x * 8, acc3);
++            }
++        }
+     }
+-#endif // defined(__AVX2__) || defined(__AVX512F__)
++    const int64_t x_start = anc / 8;
++#else
++    int32_t bias_buf[8 * kMaxStackNb];
++    float   rscale_buf[8 * kMaxStackNb];
++    const int64_t x_start = 0;
++#endif
++
++    // AVX2 path: all columns on AVX2-only CPUs, or remaining 8 columns when nc % 16 == 8 on AVX-512.
++    if (x_start < nc / 8) {
++        const __m256i m4b_256 = _mm256_set1_epi8(0x0F);
++        const __m256i lut_256 = _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i *) kvalues_mxfp4_u8));
++        const __m256i perm_lo = _mm256_set_epi32(6, 4, 2, 0, 6, 4, 2, 0);
++        const __m256i perm_hi = _mm256_set_epi32(7, 5, 3, 1, 7, 5, 3, 1);
++
++        int64_t ry = 0;
++        // 8 rows x 8 cols AVX2 main loop
++        for (; ry + 1 < nr / 4; ry += 2) {
++            const block_q8_0x4 * a0 = a_ptr_start + (ry + 0) * nb;
++            const block_q8_0x4 * a1 = a_ptr_start + (ry + 1) * nb;
++            if (use_stack) {
++                for (int64_t b = 0; b < nb; ++b) {
++                    _mm_storeu_si128((__m128i *) (bias_buf + b * 8 + 0), mxfp4_row_bias_4_avx2(a0[b].qs, twelves256, ones16_256));
++                    _mm_storeu_si128((__m128i *) (bias_buf + b * 8 + 4), mxfp4_row_bias_4_avx2(a1[b].qs, twelves256, ones16_256));
++                    _mm_storeu_ps(rscale_buf + b * 8 + 0, ggml_load_f16x4_const_sse(a0[b].d));
++                    _mm_storeu_ps(rscale_buf + b * 8 + 4, ggml_load_f16x4_const_sse(a1[b].d));
++                }
++            }
++            for (int64_t x = x_start; x < nc / 8; ++x) {
++                const block_mxfp4x8 * bp = b_ptr_start + x * nb;
++                __m256 acc[8];
++                for (int i = 0; i < 8; ++i) {
++                    acc[i] = _mm256_setzero_ps();
++                }
++                for (int64_t b = 0; b < nb; ++b) {
++                    const __m256i r0 = _mm256_loadu_si256((const __m256i *) (bp[b].qs + 0));
++                    const __m256i r1 = _mm256_loadu_si256((const __m256i *) (bp[b].qs + 32));
++                    const __m256i r2 = _mm256_loadu_si256((const __m256i *) (bp[b].qs + 64));
++                    const __m256i r3 = _mm256_loadu_si256((const __m256i *) (bp[b].qs + 96));
++
++                    const __m256i p0 = _mm256_blend_epi32(_mm256_permutevar8x32_epi32(r0, perm_lo), _mm256_permutevar8x32_epi32(r1, perm_lo), 0xF0);
++                    const __m256i p1 = _mm256_blend_epi32(_mm256_permutevar8x32_epi32(r0, perm_hi), _mm256_permutevar8x32_epi32(r1, perm_hi), 0xF0);
++                    const __m256i p2 = _mm256_blend_epi32(_mm256_permutevar8x32_epi32(r2, perm_lo), _mm256_permutevar8x32_epi32(r3, perm_lo), 0xF0);
++                    const __m256i p3 = _mm256_blend_epi32(_mm256_permutevar8x32_epi32(r2, perm_hi), _mm256_permutevar8x32_epi32(r3, perm_hi), 0xF0);
++
++                    const __m256i w0 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(p0, m4b_256));
++                    const __m256i w1 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(p1, m4b_256));
++                    const __m256i w2 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(p2, m4b_256));
++                    const __m256i w3 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(p3, m4b_256));
++                    const __m256i w4 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(_mm256_srli_epi16(p0, 4), m4b_256));
++                    const __m256i w5 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(_mm256_srli_epi16(p1, 4), m4b_256));
++                    const __m256i w6 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(_mm256_srli_epi16(p2, 4), m4b_256));
++                    const __m256i w7 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(_mm256_srli_epi16(p3, 4), m4b_256));
++
++                    const __m256 cs = ggml_e8m0_to_fp32_half_x8_avx2(_mm_loadl_epi64((const __m128i *) bp[b].e));
++                    int32_t bb_tmp[8];
++                    float   rs_tmp[8];
++                    const int32_t * bb;
++                    const float   * rs;
++                    if (use_stack) {
++                        bb = bias_buf   + b * 8;
++                        rs = rscale_buf + b * 8;
++                    } else {
++                        _mm_storeu_si128((__m128i *) (bb_tmp + 0), mxfp4_row_bias_4_avx2(a0[b].qs, twelves256, ones16_256));
++                        _mm_storeu_si128((__m128i *) (bb_tmp + 4), mxfp4_row_bias_4_avx2(a1[b].qs, twelves256, ones16_256));
++                        _mm_storeu_ps(rs_tmp + 0, ggml_load_f16x4_const_sse(a0[b].d));
++                        _mm_storeu_ps(rs_tmp + 4, ggml_load_f16x4_const_sse(a1[b].d));
++                        bb = bb_tmp;
++                        rs = rs_tmp;
++                    }
++                    for (int r = 0; r < 4; ++r) {
++                        const __m256i iv = _mm256_sub_epi32(mxfp4_u8_dot_8slices_avx2(w0, w1, w2, w3, w4, w5, w6, w7, a0[b].qs, r, ones16_256),
++                                                            _mm256_set1_epi32(bb[r]));
++                        acc[r] = ggml_fmadd_ps_avx2(_mm256_cvtepi32_ps(iv), _mm256_mul_ps(cs, _mm256_set1_ps(rs[r])), acc[r]);
++                    }
++                    for (int r = 0; r < 4; ++r) {
++                        const __m256i iv = _mm256_sub_epi32(mxfp4_u8_dot_8slices_avx2(w0, w1, w2, w3, w4, w5, w6, w7, a1[b].qs, r, ones16_256),
++                                                            _mm256_set1_epi32(bb[4 + r]));
++                        acc[4 + r] = ggml_fmadd_ps_avx2(_mm256_cvtepi32_ps(iv), _mm256_mul_ps(cs, _mm256_set1_ps(rs[4 + r])), acc[4 + r]);
++                    }
++                }
++                for (int i = 0; i < 8; ++i) {
++                    _mm256_storeu_ps(s + (ry * 4 + i) * bs + x * 8, acc[i]);
++                }
++            }
++        }
++        // 4 rows x 8 cols AVX2 remainder
++        if (ry < nr / 4) {
++            const block_q8_0x4 * a0 = a_ptr_start + ry * nb;
++            if (use_stack) {
++                for (int64_t b = 0; b < nb; ++b) {
++                    _mm_storeu_si128((__m128i *) (bias_buf + b * 4), mxfp4_row_bias_4_avx2(a0[b].qs, twelves256, ones16_256));
++                    _mm_storeu_ps(rscale_buf + b * 4, ggml_load_f16x4_const_sse(a0[b].d));
++                }
++            }
++            for (int64_t x = x_start; x < nc / 8; ++x) {
++                const block_mxfp4x8 * bp = b_ptr_start + x * nb;
++                __m256 acc[4];
++                for (int i = 0; i < 4; ++i) {
++                    acc[i] = _mm256_setzero_ps();
++                }
++                for (int64_t b = 0; b < nb; ++b) {
++                    const __m256i r0 = _mm256_loadu_si256((const __m256i *) (bp[b].qs + 0));
++                    const __m256i r1 = _mm256_loadu_si256((const __m256i *) (bp[b].qs + 32));
++                    const __m256i r2 = _mm256_loadu_si256((const __m256i *) (bp[b].qs + 64));
++                    const __m256i r3 = _mm256_loadu_si256((const __m256i *) (bp[b].qs + 96));
++
++                    const __m256i p0 = _mm256_blend_epi32(_mm256_permutevar8x32_epi32(r0, perm_lo), _mm256_permutevar8x32_epi32(r1, perm_lo), 0xF0);
++                    const __m256i p1 = _mm256_blend_epi32(_mm256_permutevar8x32_epi32(r0, perm_hi), _mm256_permutevar8x32_epi32(r1, perm_hi), 0xF0);
++                    const __m256i p2 = _mm256_blend_epi32(_mm256_permutevar8x32_epi32(r2, perm_lo), _mm256_permutevar8x32_epi32(r3, perm_lo), 0xF0);
++                    const __m256i p3 = _mm256_blend_epi32(_mm256_permutevar8x32_epi32(r2, perm_hi), _mm256_permutevar8x32_epi32(r3, perm_hi), 0xF0);
++
++                    const __m256i w0 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(p0, m4b_256));
++                    const __m256i w1 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(p1, m4b_256));
++                    const __m256i w2 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(p2, m4b_256));
++                    const __m256i w3 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(p3, m4b_256));
++                    const __m256i w4 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(_mm256_srli_epi16(p0, 4), m4b_256));
++                    const __m256i w5 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(_mm256_srli_epi16(p1, 4), m4b_256));
++                    const __m256i w6 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(_mm256_srli_epi16(p2, 4), m4b_256));
++                    const __m256i w7 = _mm256_shuffle_epi8(lut_256, _mm256_and_si256(_mm256_srli_epi16(p3, 4), m4b_256));
++
++                    const __m256 cs = ggml_e8m0_to_fp32_half_x8_avx2(_mm_loadl_epi64((const __m128i *) bp[b].e));
++                    int32_t bb_tmp[4];
++                    float   rs_tmp[4];
++                    const int32_t * bb;
++                    const float   * rs;
++                    if (use_stack) {
++                        bb = bias_buf   + b * 4;
++                        rs = rscale_buf + b * 4;
++                    } else {
++                        _mm_storeu_si128((__m128i *) bb_tmp, mxfp4_row_bias_4_avx2(a0[b].qs, twelves256, ones16_256));
++                        _mm_storeu_ps(rs_tmp, ggml_load_f16x4_const_sse(a0[b].d));
++                        bb = bb_tmp;
++                        rs = rs_tmp;
++                    }
++                    for (int r = 0; r < 4; ++r) {
++                        const __m256i iv = _mm256_sub_epi32(mxfp4_u8_dot_8slices_avx2(w0, w1, w2, w3, w4, w5, w6, w7, a0[b].qs, r, ones16_256),
++                                                            _mm256_set1_epi32(bb[r]));
++                        acc[r] = ggml_fmadd_ps_avx2(_mm256_cvtepi32_ps(iv), _mm256_mul_ps(cs, _mm256_set1_ps(rs[r])), acc[r]);
++                    }
++                }
++                for (int i = 0; i < 4; ++i) {
++                    _mm256_storeu_ps(s + (ry * 4 + i) * bs + x * 8, acc[i]);
++                }
++            }
++        }
++    }
++    return;
++#endif // defined(__AVX2__)
+ 
+     ggml_gemm_mxfp4_8x8_q8_0_generic(n, s, bs, vx, vy, nr, nc);
+ }
+@@ -6405,3 +6855,527 @@ void ggml_gemm_q2_K_8x8_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const vo
+ 
+ #endif
+ }
++
++void ggml_gemv_q6_K_8x8_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc) {
++    const int qk = QK_K;
++    const int nb = n / qk;
++
++    assert(n % qk == 0);
++    assert(nc % 8 == 0);
++
++    UNUSED(s);
++    UNUSED(bs);
++    UNUSED(vx);
++    UNUSED(vy);
++    UNUSED(nr);
++    UNUSED(nc);
++    UNUSED(nb);
++
++#if defined(__AVX2__)
++    const block_q6_Kx8 * b_ptr_start = (const block_q6_Kx8 *) vx;
++    const block_q8_K   * a_ptr_start = (const block_q8_K   *) vy;
++
++    const __m256i m4b     = _mm256_set1_epi8(0x0F);
++    const __m256i m2b0    = _mm256_set1_epi8(0x03);
++    const __m256i m2b2    = _mm256_set1_epi8(0x0C);
++    const __m256i m2b4    = _mm256_set1_epi8(0x30);
++    const __m256i m2b6    = _mm256_set1_epi8((char) 0xC0);
++    const __m128i shuf_sc = _mm_setr_epi8(0, 1, 4, 5, 2, 3, 6, 7, -1, -1, -1, -1, -1, -1, -1, -1);
++
++    for (int64_t y = 0; y < nr; ++y) {
++        const block_q8_K * a_ptr = a_ptr_start + y * nb;
++        for (int64_t x = 0; x < nc / 8; ++x) {
++            const block_q6_Kx8 * b_ptr = b_ptr_start + x * nb;
++            __m256 acc = _mm256_setzero_ps();
++
++            for (int64_t b = 0; b < nb; ++b) {
++                __m256i iacc = _mm256_setzero_si256();
++                const uint8_t * ql   = b_ptr[b].ql;
++                const uint8_t * qh   = b_ptr[b].qh;
++                const int8_t  * sc   = b_ptr[b].scales;
++                const int8_t  * aq   = a_ptr[b].qs;
++                const int16_t * bs_a = a_ptr[b].bsums;
++
++                for (int h = 0; h < 2; ++h) {
++                    const uint8_t * ql_h = ql   + h * 512;
++                    const uint8_t * qh_h = qh   + h * 256;
++                    const int8_t  * sc_h = sc   + h * 64;
++                    const int8_t  * aq_h = aq   + h * 128;
++                    const int16_t * bs_h = bs_a + h * 8;
++
++                    for (int p = 0; p < 2; ++p) {
++                        const int q0 = 2 * p;
++                        const int q1 = 2 * p + 1;
++
++                        const __m256i qh0_lo  = _mm256_loadu_si256((const __m256i *)(qh_h + q0 * 64 + 0));
++                        const __m256i qh0_hi  = _mm256_loadu_si256((const __m256i *)(qh_h + q0 * 64 + 32));
++                        const __m256i qh1_lo  = _mm256_loadu_si256((const __m256i *)(qh_h + q1 * 64 + 0));
++                        const __m256i qh1_hi  = _mm256_loadu_si256((const __m256i *)(qh_h + q1 * 64 + 32));
++
++                        const __m256i qlA0_lo = _mm256_loadu_si256((const __m256i *)(ql_h + q0 * 64 + 0));
++                        const __m256i qlA0_hi = _mm256_loadu_si256((const __m256i *)(ql_h + q0 * 64 + 32));
++                        const __m256i qlA1_lo = _mm256_loadu_si256((const __m256i *)(ql_h + q1 * 64 + 0));
++                        const __m256i qlA1_hi = _mm256_loadu_si256((const __m256i *)(ql_h + q1 * 64 + 32));
++
++                        const __m256i qlB0_lo = _mm256_loadu_si256((const __m256i *)(ql_h + (q0 + 4) * 64 + 0));
++                        const __m256i qlB0_hi = _mm256_loadu_si256((const __m256i *)(ql_h + (q0 + 4) * 64 + 32));
++                        const __m256i qlB1_lo = _mm256_loadu_si256((const __m256i *)(ql_h + (q1 + 4) * 64 + 0));
++                        const __m256i qlB1_hi = _mm256_loadu_si256((const __m256i *)(ql_h + (q1 + 4) * 64 + 32));
++
++                        auto accum_subblock = [&](const __m256i w0_lo, const __m256i w0_hi,
++                                                  const __m256i w1_lo, const __m256i w1_hi,
++                                                  const int8_t * a16, int16_t bsum16, const int8_t * sc8) {
++                            int64_t a0_val, a1_val;
++                            memcpy(&a0_val, a16, 8);
++                            memcpy(&a1_val, a16 + 8, 8);
++                            const __m256i a0   = _mm256_set1_epi64x(a0_val);
++                            const __m256i a1   = _mm256_set1_epi64x(a1_val);
++                            __m256i d_lo       = mul_sum_us8_pairs_acc_int32x8(_mm256_setzero_si256(), w0_lo, a0);
++                            __m256i d_hi       = mul_sum_us8_pairs_acc_int32x8(_mm256_setzero_si256(), w0_hi, a0);
++                            d_lo               = mul_sum_us8_pairs_acc_int32x8(d_lo, w1_lo, a1);
++                            d_hi               = mul_sum_us8_pairs_acc_int32x8(d_hi, w1_hi, a1);
++                            const __m256i dot  = _mm256_hadd_epi32(d_lo, d_hi);
++                            const __m256i adj  = _mm256_sub_epi32(dot, _mm256_set1_epi32((int32_t) bsum16 * 32));
++                            const __m128i s8   = _mm_shuffle_epi8(_mm_loadl_epi64((const __m128i *) sc8), shuf_sc);
++                            const __m256i s32  = _mm256_cvtepi8_epi32(s8);
++                            iacc = _mm256_add_epi32(iacc, _mm256_mullo_epi32(adj, s32));
++                        };
++
++                        accum_subblock(
++                            _mm256_or_si256(_mm256_and_si256(qlA0_lo, m4b), _mm256_slli_epi16(_mm256_and_si256(qh0_lo, m2b0), 4)),
++                            _mm256_or_si256(_mm256_and_si256(qlA0_hi, m4b), _mm256_slli_epi16(_mm256_and_si256(qh0_hi, m2b0), 4)),
++                            _mm256_or_si256(_mm256_and_si256(qlA1_lo, m4b), _mm256_slli_epi16(_mm256_and_si256(qh1_lo, m2b0), 4)),
++                            _mm256_or_si256(_mm256_and_si256(qlA1_hi, m4b), _mm256_slli_epi16(_mm256_and_si256(qh1_hi, m2b0), 4)),
++                            aq_h + p * 16, bs_h[p], sc_h + p * 8);
++
++                        accum_subblock(
++                            _mm256_or_si256(_mm256_and_si256(qlB0_lo, m4b), _mm256_slli_epi16(_mm256_and_si256(qh0_lo, m2b2), 2)),
++                            _mm256_or_si256(_mm256_and_si256(qlB0_hi, m4b), _mm256_slli_epi16(_mm256_and_si256(qh0_hi, m2b2), 2)),
++                            _mm256_or_si256(_mm256_and_si256(qlB1_lo, m4b), _mm256_slli_epi16(_mm256_and_si256(qh1_lo, m2b2), 2)),
++                            _mm256_or_si256(_mm256_and_si256(qlB1_hi, m4b), _mm256_slli_epi16(_mm256_and_si256(qh1_hi, m2b2), 2)),
++                            aq_h + 32 + p * 16, bs_h[2 + p], sc_h + (2 + p) * 8);
++
++                        accum_subblock(
++                            _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlA0_lo, 4), m4b), _mm256_and_si256(qh0_lo, m2b4)),
++                            _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlA0_hi, 4), m4b), _mm256_and_si256(qh0_hi, m2b4)),
++                            _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlA1_lo, 4), m4b), _mm256_and_si256(qh1_lo, m2b4)),
++                            _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlA1_hi, 4), m4b), _mm256_and_si256(qh1_hi, m2b4)),
++                            aq_h + 64 + p * 16, bs_h[4 + p], sc_h + (4 + p) * 8);
++
++                        accum_subblock(
++                            _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlB0_lo, 4), m4b), _mm256_srli_epi16(_mm256_and_si256(qh0_lo, m2b6), 2)),
++                            _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlB0_hi, 4), m4b), _mm256_srli_epi16(_mm256_and_si256(qh0_hi, m2b6), 2)),
++                            _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlB1_lo, 4), m4b), _mm256_srli_epi16(_mm256_and_si256(qh1_lo, m2b6), 2)),
++                            _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlB1_hi, 4), m4b), _mm256_srli_epi16(_mm256_and_si256(qh1_hi, m2b6), 2)),
++                            aq_h + 96 + p * 16, bs_h[6 + p], sc_h + (6 + p) * 8);
++                    }
++                }
++                const __m256i ordered = _mm256_permute4x64_epi64(iacc, 0xD8);
++                const __m256  scale   = _mm256_mul_ps(ggml_load_f16x8_const_avx2(b_ptr[b].d), _mm256_set1_ps(a_ptr[b].d));
++                acc = ggml_fmadd_ps_avx2(_mm256_cvtepi32_ps(ordered), scale, acc);
++            }
++            _mm256_storeu_ps(s + y * bs + x * 8, acc);
++        }
++    }
++    return;
++#endif
++
++    ggml_gemv_q6_K_8x8_q8_K_generic(n, s, bs, vx, vy, nr, nc);
++}
++
++void ggml_gemm_q6_K_8x8_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc) {
++    const int qk = QK_K;
++    const int nb = n / qk;
++
++    assert(n % qk == 0);
++    assert(nr % 4 == 0);
++    assert(nc % 8 == 0);
++
++    UNUSED(s);
++    UNUSED(bs);
++    UNUSED(vx);
++    UNUSED(vy);
++    UNUSED(nr);
++    UNUSED(nc);
++    UNUSED(nb);
++
++#if defined(__AVX2__) || defined(__AVX512F__)
++    const block_q6_Kx8 * b_ptr_start = (const block_q6_Kx8 *) vx;
++    const block_q8_Kx4 * a_ptr_start = (const block_q8_Kx4 *) vy;
++
++#if defined(__AVX512BW__) && defined(__AVX512DQ__)
++    const __m512i m4b_512  = _mm512_set1_epi8(0x0F);
++    const __m512i m2b0_512 = _mm512_set1_epi8(0x03);
++    const __m512i m2b2_512 = _mm512_set1_epi8(0x0C);
++    const __m512i m2b4_512 = _mm512_set1_epi8(0x30);
++    const __m512i m2b6_512 = _mm512_set1_epi8((char) 0xC0);
++    const __m512i idx_even = _mm512_setr_epi32(0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30);
++    const __m512i idx_odd  = _mm512_setr_epi32(1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31);
++
++    const int anc = nc - (nc % 16);
++    int64_t y = 0;
++
++    if (anc > 0) {
++        // 16 rows x 16 cols with hoisted permutex2var (zero permutes inside row loop)
++        for (; y + 3 < nr / 4; y += 4) {
++            const block_q8_Kx4 * ap[4] = {
++                a_ptr_start + (y + 0) * nb, a_ptr_start + (y + 1) * nb,
++                a_ptr_start + (y + 2) * nb, a_ptr_start + (y + 3) * nb
++            };
++
++            for (int64_t x = 0; x < anc / 8; x += 2) {
++                const block_q6_Kx8 * b0_ptr = b_ptr_start + x * nb;
++                const block_q6_Kx8 * b1_ptr = b_ptr_start + (x + 1) * nb;
++
++                __m512 acc[16];
++                for (int r = 0; r < 16; ++r) {
++                    acc[r] = _mm512_setzero_ps();
++                }
++
++                for (int64_t b = 0; b < nb; ++b) {
++                    __m512i iacc[16];
++                    for (int r = 0; r < 16; ++r) {
++                        iacc[r] = _mm512_setzero_si512();
++                    }
++
++                    const uint8_t * ql0 = b0_ptr[b].ql, * ql1 = b1_ptr[b].ql;
++                    const uint8_t * qh0 = b0_ptr[b].qh, * qh1 = b1_ptr[b].qh;
++                    const int8_t  * sc0 = b0_ptr[b].scales, * sc1 = b1_ptr[b].scales;
++
++                    for (int h = 0; h < 2; ++h) {
++                        const uint8_t * ql0_h = ql0 + h * 512, * ql1_h = ql1 + h * 512;
++                        const uint8_t * qh0_h = qh0 + h * 256, * qh1_h = qh1 + h * 256;
++                        const int8_t  * sc0_h = sc0 + h * 64,  * sc1_h = sc1 + h * 64;
++
++                        for (int p = 0; p < 2; ++p) {
++                            const int q0 = 2 * p, q1 = 2 * p + 1;
++
++                            const __m512i qh_0_ev  = _mm512_permutex2var_epi32(_mm512_loadu_si512(qh0_h + q0 * 64), idx_even, _mm512_loadu_si512(qh1_h + q0 * 64));
++                            const __m512i qh_0_od  = _mm512_permutex2var_epi32(_mm512_loadu_si512(qh0_h + q0 * 64), idx_odd,  _mm512_loadu_si512(qh1_h + q0 * 64));
++                            const __m512i qh_1_ev  = _mm512_permutex2var_epi32(_mm512_loadu_si512(qh0_h + q1 * 64), idx_even, _mm512_loadu_si512(qh1_h + q1 * 64));
++                            const __m512i qh_1_od  = _mm512_permutex2var_epi32(_mm512_loadu_si512(qh0_h + q1 * 64), idx_odd,  _mm512_loadu_si512(qh1_h + q1 * 64));
++
++                            const __m512i qlA_0_ev = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + q0 * 64), idx_even, _mm512_loadu_si512(ql1_h + q0 * 64));
++                            const __m512i qlA_0_od = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + q0 * 64), idx_odd,  _mm512_loadu_si512(ql1_h + q0 * 64));
++                            const __m512i qlA_1_ev = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + q1 * 64), idx_even, _mm512_loadu_si512(ql1_h + q1 * 64));
++                            const __m512i qlA_1_od = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + q1 * 64), idx_odd,  _mm512_loadu_si512(ql1_h + q1 * 64));
++
++                            const __m512i qlB_0_ev = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + (q0 + 4) * 64), idx_even, _mm512_loadu_si512(ql1_h + (q0 + 4) * 64));
++                            const __m512i qlB_0_od = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + (q0 + 4) * 64), idx_odd,  _mm512_loadu_si512(ql1_h + (q0 + 4) * 64));
++                            const __m512i qlB_1_ev = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + (q1 + 4) * 64), idx_even, _mm512_loadu_si512(ql1_h + (q1 + 4) * 64));
++                            const __m512i qlB_1_od = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + (q1 + 4) * 64), idx_odd,  _mm512_loadu_si512(ql1_h + (q1 + 4) * 64));
++
++                            auto step16 = [&](const __m512i w0, const __m512i w1,
++                                              const __m512i w2, const __m512i w3,
++                                              int q8_slice0, int q_idx, int g_idx, int sc_off) {
++                                const __m128i s16 = _mm_unpacklo_epi64(
++                                    _mm_loadl_epi64((const __m128i *) (sc0_h + sc_off)),
++                                    _mm_loadl_epi64((const __m128i *) (sc1_h + sc_off)));
++                                const __m512i s32 = _mm512_cvtepi8_epi32(s16);
++
++                                for (int rp = 0; rp < 4; ++rp) {
++                                    const int8_t  * a0_s = ap[rp][b].qs + h * 512 + q8_slice0 * 32;
++                                    const int8_t  * a1_s = ap[rp][b].qs + h * 512 + (q8_slice0 + 1) * 32;
++                                    const int16_t * bs_r = ap[rp][b].bsums + h * 32 + q_idx * 16 + g_idx;
++
++                                    __m512i d0 = mul_sum_us8_pairs_acc_int32x16(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 0)));
++                                    __m512i d1 = mul_sum_us8_pairs_acc_int32x16(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 8)));
++                                    __m512i d2 = mul_sum_us8_pairs_acc_int32x16(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 16)));
++                                    __m512i d3 = mul_sum_us8_pairs_acc_int32x16(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 24)));
++
++                                    d0 = mul_sum_us8_pairs_acc_int32x16(d0, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 4)));
++                                    d1 = mul_sum_us8_pairs_acc_int32x16(d1, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 12)));
++                                    d2 = mul_sum_us8_pairs_acc_int32x16(d2, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 20)));
++                                    d3 = mul_sum_us8_pairs_acc_int32x16(d3, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 28)));
++
++                                    d0 = mul_sum_us8_pairs_acc_int32x16(d0, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 0)));
++                                    d1 = mul_sum_us8_pairs_acc_int32x16(d1, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 8)));
++                                    d2 = mul_sum_us8_pairs_acc_int32x16(d2, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 16)));
++                                    d3 = mul_sum_us8_pairs_acc_int32x16(d3, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 24)));
++
++                                    d0 = mul_sum_us8_pairs_acc_int32x16(d0, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 4)));
++                                    d1 = mul_sum_us8_pairs_acc_int32x16(d1, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 12)));
++                                    d2 = mul_sum_us8_pairs_acc_int32x16(d2, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 20)));
++                                    d3 = mul_sum_us8_pairs_acc_int32x16(d3, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 28)));
++
++                                    iacc[rp * 4 + 0] = _mm512_add_epi32(iacc[rp * 4 + 0], _mm512_mullo_epi32(_mm512_sub_epi32(d0, _mm512_set1_epi32((int32_t) bs_r[0]  * 32)), s32));
++                                    iacc[rp * 4 + 1] = _mm512_add_epi32(iacc[rp * 4 + 1], _mm512_mullo_epi32(_mm512_sub_epi32(d1, _mm512_set1_epi32((int32_t) bs_r[4]  * 32)), s32));
++                                    iacc[rp * 4 + 2] = _mm512_add_epi32(iacc[rp * 4 + 2], _mm512_mullo_epi32(_mm512_sub_epi32(d2, _mm512_set1_epi32((int32_t) bs_r[8]  * 32)), s32));
++                                    iacc[rp * 4 + 3] = _mm512_add_epi32(iacc[rp * 4 + 3], _mm512_mullo_epi32(_mm512_sub_epi32(d3, _mm512_set1_epi32((int32_t) bs_r[12] * 32)), s32));
++                                }
++                            };
++
++                            step16(_mm512_or_si512(_mm512_and_si512(qlA_0_ev, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_0_ev, m2b0_512), 4)),
++                                   _mm512_or_si512(_mm512_and_si512(qlA_0_od, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_0_od, m2b0_512), 4)),
++                                   _mm512_or_si512(_mm512_and_si512(qlA_1_ev, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_1_ev, m2b0_512), 4)),
++                                   _mm512_or_si512(_mm512_and_si512(qlA_1_od, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_1_od, m2b0_512), 4)),
++                                   q0, 0, p, p * 8);
++
++                            step16(_mm512_or_si512(_mm512_and_si512(qlB_0_ev, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_0_ev, m2b2_512), 2)),
++                                   _mm512_or_si512(_mm512_and_si512(qlB_0_od, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_0_od, m2b2_512), 2)),
++                                   _mm512_or_si512(_mm512_and_si512(qlB_1_ev, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_1_ev, m2b2_512), 2)),
++                                   _mm512_or_si512(_mm512_and_si512(qlB_1_od, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_1_od, m2b2_512), 2)),
++                                   q0 + 4, 0, 2 + p, (2 + p) * 8);
++
++                            step16(_mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlA_0_ev, 4), m4b_512), _mm512_and_si512(qh_0_ev, m2b4_512)),
++                                   _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlA_0_od, 4), m4b_512), _mm512_and_si512(qh_0_od, m2b4_512)),
++                                   _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlA_1_ev, 4), m4b_512), _mm512_and_si512(qh_1_ev, m2b4_512)),
++                                   _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlA_1_od, 4), m4b_512), _mm512_and_si512(qh_1_od, m2b4_512)),
++                                   q0 + 8, 1, p, (4 + p) * 8);
++
++                            step16(_mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlB_0_ev, 4), m4b_512), _mm512_srli_epi16(_mm512_and_si512(qh_0_ev, m2b6_512), 2)),
++                                   _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlB_0_od, 4), m4b_512), _mm512_srli_epi16(_mm512_and_si512(qh_0_od, m2b6_512), 2)),
++                                   _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlB_1_ev, 4), m4b_512), _mm512_srli_epi16(_mm512_and_si512(qh_1_ev, m2b6_512), 2)),
++                                   _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlB_1_od, 4), m4b_512), _mm512_srli_epi16(_mm512_and_si512(qh_1_od, m2b6_512), 2)),
++                                   q0 + 12, 1, 2 + p, (6 + p) * 8);
++                        }
++                    }
++                    const __m512 col_d = ggml_load_f16x16_const_avx512(b0_ptr[b].d, b1_ptr[b].d);
++                    for (int rp = 0; rp < 4; ++rp) {
++                        for (int m = 0; m < 4; ++m) {
++                            acc[rp * 4 + m] = _mm512_fmadd_ps(_mm512_cvtepi32_ps(iacc[rp * 4 + m]),
++                                                              _mm512_mul_ps(col_d, _mm512_set1_ps(ap[rp][b].d[m])), acc[rp * 4 + m]);
++                        }
++                    }
++                }
++                for (int r = 0; r < 16; ++r) {
++                    _mm512_storeu_ps(s + (y * 4 + r) * bs + x * 8, acc[r]);
++                }
++            }
++        }
++
++        // 4 rows x 16 cols remainder loop
++        for (; y < nr / 4; ++y) {
++            const block_q8_Kx4 * a0_ptr = a_ptr_start + y * nb;
++            for (int64_t x = 0; x < anc / 8; x += 2) {
++                const block_q6_Kx8 * b0_ptr = b_ptr_start + x * nb;
++                const block_q6_Kx8 * b1_ptr = b_ptr_start + (x + 1) * nb;
++                __m512 acc[4];
++                for (int m = 0; m < 4; ++m) {
++                    acc[m] = _mm512_setzero_ps();
++                }
++                for (int64_t b = 0; b < nb; ++b) {
++                    __m512i iacc[4];
++                    for (int m = 0; m < 4; ++m) {
++                        iacc[m] = _mm512_setzero_si512();
++                    }
++                    const uint8_t * ql0 = b0_ptr[b].ql, * ql1 = b1_ptr[b].ql;
++                    const uint8_t * qh0 = b0_ptr[b].qh, * qh1 = b1_ptr[b].qh;
++                    const int8_t  * sc0 = b0_ptr[b].scales, * sc1 = b1_ptr[b].scales;
++                    const int8_t  * aq0 = a0_ptr[b].qs;
++                    const int16_t * bs0 = a0_ptr[b].bsums;
++                    for (int h = 0; h < 2; ++h) {
++                        const uint8_t * ql0_h = ql0 + h * 512, * ql1_h = ql1 + h * 512;
++                        const uint8_t * qh0_h = qh0 + h * 256, * qh1_h = qh1 + h * 256;
++                        const int8_t  * sc0_h = sc0 + h * 64,  * sc1_h = sc1 + h * 64;
++                        const int8_t  * aq0_h = aq0 + h * 512;
++                        const int16_t * bs0_h = bs0 + h * 32;
++                        for (int p = 0; p < 2; ++p) {
++                            const int q0 = 2 * p, q1 = 2 * p + 1;
++                            const __m512i qh_0_ev  = _mm512_permutex2var_epi32(_mm512_loadu_si512(qh0_h + q0 * 64), idx_even, _mm512_loadu_si512(qh1_h + q0 * 64));
++                            const __m512i qh_0_od  = _mm512_permutex2var_epi32(_mm512_loadu_si512(qh0_h + q0 * 64), idx_odd,  _mm512_loadu_si512(qh1_h + q0 * 64));
++                            const __m512i qh_1_ev  = _mm512_permutex2var_epi32(_mm512_loadu_si512(qh0_h + q1 * 64), idx_even, _mm512_loadu_si512(qh1_h + q1 * 64));
++                            const __m512i qh_1_od  = _mm512_permutex2var_epi32(_mm512_loadu_si512(qh0_h + q1 * 64), idx_odd,  _mm512_loadu_si512(qh1_h + q1 * 64));
++                            const __m512i qlA_0_ev = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + q0 * 64), idx_even, _mm512_loadu_si512(ql1_h + q0 * 64));
++                            const __m512i qlA_0_od = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + q0 * 64), idx_odd,  _mm512_loadu_si512(ql1_h + q0 * 64));
++                            const __m512i qlA_1_ev = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + q1 * 64), idx_even, _mm512_loadu_si512(ql1_h + q1 * 64));
++                            const __m512i qlA_1_od = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + q1 * 64), idx_odd,  _mm512_loadu_si512(ql1_h + q1 * 64));
++                            const __m512i qlB_0_ev = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + (q0 + 4) * 64), idx_even, _mm512_loadu_si512(ql1_h + (q0 + 4) * 64));
++                            const __m512i qlB_0_od = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + (q0 + 4) * 64), idx_odd,  _mm512_loadu_si512(ql1_h + (q0 + 4) * 64));
++                            const __m512i qlB_1_ev = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + (q1 + 4) * 64), idx_even, _mm512_loadu_si512(ql1_h + (q1 + 4) * 64));
++                            const __m512i qlB_1_od = _mm512_permutex2var_epi32(_mm512_loadu_si512(ql0_h + (q1 + 4) * 64), idx_odd,  _mm512_loadu_si512(ql1_h + (q1 + 4) * 64));
++
++                            auto step4 = [&](const __m512i w0, const __m512i w1,
++                                             const __m512i w2, const __m512i w3,
++                                             int q8_slice0, int q_idx, int g_idx, int sc_off) {
++                                const __m128i s16 = _mm_unpacklo_epi64(
++                                    _mm_loadl_epi64((const __m128i *) (sc0_h + sc_off)),
++                                    _mm_loadl_epi64((const __m128i *) (sc1_h + sc_off)));
++                                const __m512i s32 = _mm512_cvtepi8_epi32(s16);
++                                const int8_t  * a0_s = aq0_h + q8_slice0 * 32;
++                                const int8_t  * a1_s = aq0_h + (q8_slice0 + 1) * 32;
++                                const int16_t * bs_r = bs0_h + q_idx * 16 + g_idx;
++
++                                __m512i d0 = mul_sum_us8_pairs_acc_int32x16(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 0)));
++                                __m512i d1 = mul_sum_us8_pairs_acc_int32x16(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 8)));
++                                __m512i d2 = mul_sum_us8_pairs_acc_int32x16(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 16)));
++                                __m512i d3 = mul_sum_us8_pairs_acc_int32x16(_mm512_setzero_si512(), w0, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 24)));
++
++                                d0 = mul_sum_us8_pairs_acc_int32x16(d0, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 4)));
++                                d1 = mul_sum_us8_pairs_acc_int32x16(d1, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 12)));
++                                d2 = mul_sum_us8_pairs_acc_int32x16(d2, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 20)));
++                                d3 = mul_sum_us8_pairs_acc_int32x16(d3, w1, _mm512_set1_epi32(ggml_load_i32_unaligned(a0_s + 28)));
++
++                                d0 = mul_sum_us8_pairs_acc_int32x16(d0, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 0)));
++                                d1 = mul_sum_us8_pairs_acc_int32x16(d1, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 8)));
++                                d2 = mul_sum_us8_pairs_acc_int32x16(d2, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 16)));
++                                d3 = mul_sum_us8_pairs_acc_int32x16(d3, w2, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 24)));
++
++                                d0 = mul_sum_us8_pairs_acc_int32x16(d0, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 4)));
++                                d1 = mul_sum_us8_pairs_acc_int32x16(d1, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 12)));
++                                d2 = mul_sum_us8_pairs_acc_int32x16(d2, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 20)));
++                                d3 = mul_sum_us8_pairs_acc_int32x16(d3, w3, _mm512_set1_epi32(ggml_load_i32_unaligned(a1_s + 28)));
++
++                                iacc[0] = _mm512_add_epi32(iacc[0], _mm512_mullo_epi32(_mm512_sub_epi32(d0, _mm512_set1_epi32((int32_t) bs_r[0]  * 32)), s32));
++                                iacc[1] = _mm512_add_epi32(iacc[1], _mm512_mullo_epi32(_mm512_sub_epi32(d1, _mm512_set1_epi32((int32_t) bs_r[4]  * 32)), s32));
++                                iacc[2] = _mm512_add_epi32(iacc[2], _mm512_mullo_epi32(_mm512_sub_epi32(d2, _mm512_set1_epi32((int32_t) bs_r[8]  * 32)), s32));
++                                iacc[3] = _mm512_add_epi32(iacc[3], _mm512_mullo_epi32(_mm512_sub_epi32(d3, _mm512_set1_epi32((int32_t) bs_r[12] * 32)), s32));
++                            };
++                            step4(_mm512_or_si512(_mm512_and_si512(qlA_0_ev, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_0_ev, m2b0_512), 4)),
++                                  _mm512_or_si512(_mm512_and_si512(qlA_0_od, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_0_od, m2b0_512), 4)),
++                                  _mm512_or_si512(_mm512_and_si512(qlA_1_ev, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_1_ev, m2b0_512), 4)),
++                                  _mm512_or_si512(_mm512_and_si512(qlA_1_od, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_1_od, m2b0_512), 4)),
++                                  q0, 0, p, p * 8);
++                            step4(_mm512_or_si512(_mm512_and_si512(qlB_0_ev, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_0_ev, m2b2_512), 2)),
++                                  _mm512_or_si512(_mm512_and_si512(qlB_0_od, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_0_od, m2b2_512), 2)),
++                                  _mm512_or_si512(_mm512_and_si512(qlB_1_ev, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_1_ev, m2b2_512), 2)),
++                                  _mm512_or_si512(_mm512_and_si512(qlB_1_od, m4b_512), _mm512_slli_epi16(_mm512_and_si512(qh_1_od, m2b2_512), 2)),
++                                  q0 + 4, 0, 2 + p, (2 + p) * 8);
++                            step4(_mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlA_0_ev, 4), m4b_512), _mm512_and_si512(qh_0_ev, m2b4_512)),
++                                  _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlA_0_od, 4), m4b_512), _mm512_and_si512(qh_0_od, m2b4_512)),
++                                  _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlA_1_ev, 4), m4b_512), _mm512_and_si512(qh_1_ev, m2b4_512)),
++                                  _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlA_1_od, 4), m4b_512), _mm512_and_si512(qh_1_od, m2b4_512)),
++                                  q0 + 8, 1, p, (4 + p) * 8);
++                            step4(_mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlB_0_ev, 4), m4b_512), _mm512_srli_epi16(_mm512_and_si512(qh_0_ev, m2b6_512), 2)),
++                                  _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlB_0_od, 4), m4b_512), _mm512_srli_epi16(_mm512_and_si512(qh_0_od, m2b6_512), 2)),
++                                  _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlB_1_ev, 4), m4b_512), _mm512_srli_epi16(_mm512_and_si512(qh_1_ev, m2b6_512), 2)),
++                                  _mm512_or_si512(_mm512_and_si512(_mm512_srli_epi16(qlB_1_od, 4), m4b_512), _mm512_srli_epi16(_mm512_and_si512(qh_1_od, m2b6_512), 2)),
++                                  q0 + 12, 1, 2 + p, (6 + p) * 8);
++                        }
++                    }
++                    const __m512 col_d = ggml_load_f16x16_const_avx512(b0_ptr[b].d, b1_ptr[b].d);
++                    for (int m = 0; m < 4; ++m) {
++                        acc[m] = _mm512_fmadd_ps(_mm512_cvtepi32_ps(iacc[m]), _mm512_mul_ps(col_d, _mm512_set1_ps(a0_ptr[b].d[m])), acc[m]);
++                    }
++                }
++                for (int m = 0; m < 4; ++m) {
++                    _mm512_storeu_ps(s + (y * 4 + m) * bs + x * 8, acc[m]);
++                }
++            }
++        }
++    }
++
++    const int64_t x_start = anc / 8;
++#else
++    const int64_t x_start = 0;
++#endif
++
++    if (x_start < nc / 8) {
++        const __m256i m4b     = _mm256_set1_epi8(0x0F);
++        const __m256i m2b0    = _mm256_set1_epi8(0x03);
++        const __m256i m2b2    = _mm256_set1_epi8(0x0C);
++        const __m256i m2b4    = _mm256_set1_epi8(0x30);
++        const __m256i m2b6    = _mm256_set1_epi8((char) 0xC0);
++        const __m128i shuf_sc = _mm_setr_epi8(0, 1, 4, 5, 2, 3, 6, 7, -1, -1, -1, -1, -1, -1, -1, -1);
++
++        for (int64_t ry = 0; ry < nr / 4; ++ry) {
++            const block_q8_Kx4 * a_ptr = a_ptr_start + ry * nb;
++            for (int64_t x = x_start; x < nc / 8; ++x) {
++                const block_q6_Kx8 * b_ptr = b_ptr_start + x * nb;
++                __m256 acc[4];
++                for (int m = 0; m < 4; ++m) {
++                    acc[m] = _mm256_setzero_ps();
++                }
++
++                for (int64_t b = 0; b < nb; ++b) {
++                    __m256i iacc[4];
++                    for (int m = 0; m < 4; ++m) {
++                        iacc[m] = _mm256_setzero_si256();
++                    }
++                    const uint8_t * ql   = b_ptr[b].ql;
++                    const uint8_t * qh   = b_ptr[b].qh;
++                    const int8_t  * sc   = b_ptr[b].scales;
++                    const int8_t  * aq   = a_ptr[b].qs;
++                    const int16_t * bs_a = a_ptr[b].bsums;
++
++                    for (int h = 0; h < 2; ++h) {
++                        const uint8_t * ql_h = ql   + h * 512;
++                        const uint8_t * qh_h = qh   + h * 256;
++                        const int8_t  * sc_h = sc   + h * 64;
++                        const int8_t  * aq_h = aq   + h * 512;
++                        const int16_t * bs_h = bs_a + h * 32;
++
++                        for (int p = 0; p < 2; ++p) {
++                            const int q0 = 2 * p, q1 = 2 * p + 1;
++                            const __m256i qh0_lo  = _mm256_loadu_si256((const __m256i *)(qh_h + q0 * 64 + 0));
++                            const __m256i qh0_hi  = _mm256_loadu_si256((const __m256i *)(qh_h + q0 * 64 + 32));
++                            const __m256i qh1_lo  = _mm256_loadu_si256((const __m256i *)(qh_h + q1 * 64 + 0));
++                            const __m256i qh1_hi  = _mm256_loadu_si256((const __m256i *)(qh_h + q1 * 64 + 32));
++
++                            const __m256i qlA0_lo = _mm256_loadu_si256((const __m256i *)(ql_h + q0 * 64 + 0));
++                            const __m256i qlA0_hi = _mm256_loadu_si256((const __m256i *)(ql_h + q0 * 64 + 32));
++                            const __m256i qlA1_lo = _mm256_loadu_si256((const __m256i *)(ql_h + q1 * 64 + 0));
++                            const __m256i qlA1_hi = _mm256_loadu_si256((const __m256i *)(ql_h + q1 * 64 + 32));
++
++                            const __m256i qlB0_lo = _mm256_loadu_si256((const __m256i *)(ql_h + (q0 + 4) * 64 + 0));
++                            const __m256i qlB0_hi = _mm256_loadu_si256((const __m256i *)(ql_h + (q0 + 4) * 64 + 32));
++                            const __m256i qlB1_lo = _mm256_loadu_si256((const __m256i *)(ql_h + (q1 + 4) * 64 + 0));
++                            const __m256i qlB1_hi = _mm256_loadu_si256((const __m256i *)(ql_h + (q1 + 4) * 64 + 32));
++
++                            auto step4_avx2 = [&](const __m256i w0_lo, const __m256i w0_hi,
++                                                  const __m256i w1_lo, const __m256i w1_hi,
++                                                  int q8_slice0, int q_idx, int g_idx, int sc_off) {
++                                const __m128i s8  = _mm_shuffle_epi8(_mm_loadl_epi64((const __m128i *)(sc_h + sc_off)), shuf_sc);
++                                const __m256i s32 = _mm256_cvtepi8_epi32(s8);
++                                const int8_t * a_s0 = aq_h + q8_slice0 * 32;
++                                const int8_t * a_s1 = aq_h + (q8_slice0 + 1) * 32;
++                                for (int m = 0; m < 4; ++m) {
++                                    int64_t v0, v1;
++                                    memcpy(&v0, a_s0 + m * 8, 8);
++                                    memcpy(&v1, a_s1 + m * 8, 8);
++                                    const __m256i a0  = _mm256_set1_epi64x(v0);
++                                    const __m256i a1  = _mm256_set1_epi64x(v1);
++                                    __m256i d_lo      = mul_sum_us8_pairs_acc_int32x8(_mm256_setzero_si256(), w0_lo, a0);
++                                    __m256i d_hi      = mul_sum_us8_pairs_acc_int32x8(_mm256_setzero_si256(), w0_hi, a0);
++                                    d_lo              = mul_sum_us8_pairs_acc_int32x8(d_lo, w1_lo, a1);
++                                    d_hi              = mul_sum_us8_pairs_acc_int32x8(d_hi, w1_hi, a1);
++                                    const __m256i dot = _mm256_hadd_epi32(d_lo, d_hi);
++                                    const int32_t bsum_sh = (int32_t) bs_h[q_idx * 16 + m * 4 + g_idx] * 32;
++                                    const __m256i adj = _mm256_sub_epi32(dot, _mm256_set1_epi32(bsum_sh));
++                                    iacc[m] = _mm256_add_epi32(iacc[m], _mm256_mullo_epi32(adj, s32));
++                                }
++                            };
++
++                            step4_avx2(
++                                _mm256_or_si256(_mm256_and_si256(qlA0_lo, m4b), _mm256_slli_epi16(_mm256_and_si256(qh0_lo, m2b0), 4)),
++                                _mm256_or_si256(_mm256_and_si256(qlA0_hi, m4b), _mm256_slli_epi16(_mm256_and_si256(qh0_hi, m2b0), 4)),
++                                _mm256_or_si256(_mm256_and_si256(qlA1_lo, m4b), _mm256_slli_epi16(_mm256_and_si256(qh1_lo, m2b0), 4)),
++                                _mm256_or_si256(_mm256_and_si256(qlA1_hi, m4b), _mm256_slli_epi16(_mm256_and_si256(qh1_hi, m2b0), 4)),
++                                q0, 0, p, p * 8);
++                            step4_avx2(
++                                _mm256_or_si256(_mm256_and_si256(qlB0_lo, m4b), _mm256_slli_epi16(_mm256_and_si256(qh0_lo, m2b2), 2)),
++                                _mm256_or_si256(_mm256_and_si256(qlB0_hi, m4b), _mm256_slli_epi16(_mm256_and_si256(qh0_hi, m2b2), 2)),
++                                _mm256_or_si256(_mm256_and_si256(qlB1_lo, m4b), _mm256_slli_epi16(_mm256_and_si256(qh1_lo, m2b2), 2)),
++                                _mm256_or_si256(_mm256_and_si256(qlB1_hi, m4b), _mm256_slli_epi16(_mm256_and_si256(qh1_hi, m2b2), 2)),
++                                q0 + 4, 0, 2 + p, (2 + p) * 8);
++                            step4_avx2(
++                                _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlA0_lo, 4), m4b), _mm256_and_si256(qh0_lo, m2b4)),
++                                _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlA0_hi, 4), m4b), _mm256_and_si256(qh0_hi, m2b4)),
++                                _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlA1_lo, 4), m4b), _mm256_and_si256(qh1_lo, m2b4)),
++                                _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlA1_hi, 4), m4b), _mm256_and_si256(qh1_hi, m2b4)),
++                                q0 + 8, 1, p, (4 + p) * 8);
++                            step4_avx2(
++                                _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlB0_lo, 4), m4b), _mm256_srli_epi16(_mm256_and_si256(qh0_lo, m2b6), 2)),
++                                _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlB0_hi, 4), m4b), _mm256_srli_epi16(_mm256_and_si256(qh0_hi, m2b6), 2)),
++                                _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlB1_lo, 4), m4b), _mm256_srli_epi16(_mm256_and_si256(qh1_lo, m2b6), 2)),
++                                _mm256_or_si256(_mm256_and_si256(_mm256_srli_epi16(qlB1_hi, 4), m4b), _mm256_srli_epi16(_mm256_and_si256(qh1_hi, m2b6), 2)),
++                                q0 + 12, 1, 2 + p, (6 + p) * 8);
++                        }
++                    }
++                    const __m256 col_d = ggml_load_f16x8_const_avx2(b_ptr[b].d);
++                    for (int m = 0; m < 4; ++m) {
++                        const __m256i ordered = _mm256_permute4x64_epi64(iacc[m], 0xD8);
++                        acc[m] = ggml_fmadd_ps_avx2(_mm256_cvtepi32_ps(ordered), _mm256_mul_ps(col_d, _mm256_set1_ps(a_ptr[b].d[m])), acc[m]);
++                    }
++                }
++                for (int m = 0; m < 4; ++m) {
++                    _mm256_storeu_ps(s + (ry * 4 + m) * bs + x * 8, acc[m]);
++                }
++            }
++        }
++    }
++    return;
++#endif
++
++    ggml_gemm_q6_K_8x8_q8_K_generic(n, s, bs, vx, vy, nr, nc);
++}
 diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
-index edb900f..db3b57e 100644
+index edb900f..46bd67d 100644
 --- a/ggml/src/ggml-cpu/ggml-cpu.c
 +++ b/ggml/src/ggml-cpu/ggml-cpu.c
 @@ -38,6 +38,11 @@
@@ -447,7 +1659,7 @@ index edb900f..db3b57e 100644
  void ggml_compute_forward_mul_mat(
          const struct ggml_compute_params * params,
                struct ggml_tensor * dst) {
-@@ -1370,6 +1487,228 @@ void ggml_compute_forward_mul_mat(
+@@ -1370,6 +1487,242 @@ void ggml_compute_forward_mul_mat(
      // nb01 >= nb00 - src0 is not transposed
      //   compute by src0 rows
  
@@ -475,6 +1687,20 @@ index edb900f..db3b57e 100644
 +                          float * d = (float *)       ((char *)       dst->data  + i12 * nb2  + i13 * nb3);
 +                    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
 +                                (int) ne1, (int) ne01, (int) ne10,
++                                1.0f, y, (int) ne10,
++                                      x, (int) ne00,
++                                0.0f, d, (int) ne01);
++                }
++            } else if (nth > 1 && ne01 >= 64) {
++                const int64_t rows_per_thr = (ne01 + nth - 1) / nth;
++                const int64_t n0           = (int64_t) ith * rows_per_thr;
++                const int64_t n1           = MIN(ne01, n0 + rows_per_thr);
++                if (n0 < n1) {
++                    const float * x = (const float *) src0->data + n0 * ne00;
++                    const float * y = (const float *) src1->data;
++                          float * d = (float *)       dst->data  + n0;
++                    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
++                                (int) ne1, (int) (n1 - n0), (int) ne10,
 +                                1.0f, y, (int) ne10,
 +                                      x, (int) ne00,
 +                                0.0f, d, (int) ne01);
@@ -676,7 +1902,7 @@ index edb900f..db3b57e 100644
      // TODO: extract to "extra_op"
  #if GGML_USE_LLAMAFILE
      // broadcast factors
-@@ -2692,6 +3031,18 @@ static bool ggml_thread_apply_affinity(const bool * mask) {
+@@ -2692,6 +3045,18 @@ static bool ggml_thread_apply_affinity(const bool * mask) {
  }
  
  static bool ggml_thread_apply_priority(int32_t prio) {
@@ -695,7 +1921,7 @@ index edb900f..db3b57e 100644
      struct sched_param p;
      int32_t policy = SCHED_OTHER;
      switch (prio) {
-@@ -2750,6 +3101,23 @@ static bool ggml_thread_apply_affinity(const bool * mask) {
+@@ -2750,6 +3115,23 @@ static bool ggml_thread_apply_affinity(const bool * mask) {
  }
  
  static bool ggml_thread_apply_priority(int32_t prio) {
@@ -719,7 +1945,7 @@ index edb900f..db3b57e 100644
      struct sched_param p;
      int32_t policy = SCHED_OTHER;
      switch (prio) {
-@@ -2772,8 +3140,132 @@ static bool ggml_thread_apply_priority(int32_t prio) {
+@@ -2772,8 +3154,132 @@ static bool ggml_thread_apply_priority(int32_t prio) {
      }
  
      return true;
@@ -852,7 +2078,7 @@ index edb900f..db3b57e 100644
  #else // unsupported platforms
  
  static bool ggml_thread_apply_affinity(const bool * mask) {
-@@ -2839,11 +3331,22 @@ void ggml_threadpool_free(struct ggml_threadpool* threadpool) {
+@@ -2839,11 +3345,22 @@ void ggml_threadpool_free(struct ggml_threadpool* threadpool) {
          UNUSED(rc);
      }
  
@@ -875,7 +2101,7 @@ index edb900f..db3b57e 100644
      ggml_aligned_free(threadpool->workers, workers_size);
      ggml_aligned_free(threadpool, sizeof(struct ggml_threadpool));
  }
-@@ -3323,6 +3826,10 @@ static thread_ret_t ggml_graph_compute_secondary_thread(void* data) {
+@@ -3323,6 +3840,10 @@ static thread_ret_t ggml_graph_compute_secondary_thread(void* data) {
      struct ggml_compute_state * state = (struct ggml_compute_state *) data;
      struct ggml_threadpool * threadpool = state->threadpool;
  
@@ -886,7 +2112,7 @@ index edb900f..db3b57e 100644
      ggml_thread_apply_priority(threadpool->prio);
      if (ggml_thread_cpumask_is_valid(state->cpumask)) {
          ggml_thread_apply_affinity(state->cpumask);
-@@ -3413,6 +3920,21 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
+@@ -3413,6 +3934,21 @@ static struct ggml_threadpool * ggml_threadpool_new_impl(
          threadpool->poll             = tpp->poll;
          threadpool->prio             = tpp->prio;
          threadpool->ec               = GGML_STATUS_SUCCESS;
@@ -908,7 +2134,7 @@ index edb900f..db3b57e 100644
      }
  
      // Allocate and init workers state
-@@ -3526,11 +4048,25 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+@@ -3526,11 +4062,25 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
          n_threads = threadpool->n_threads;
      }
  
@@ -934,6 +2160,240 @@ index edb900f..db3b57e 100644
  #endif
  
      // don't leave affinity set on the main thread
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.cpp b/ggml/src/ggml-cpu/ggml-cpu.cpp
+index b7e35d1..0336fed 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ b/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -7,6 +7,7 @@
+ #include "amx/amx.h"
+ 
+ #include <cctype>
++#include <new>
+ #include <string>
+ #include <vector>
+ 
+@@ -174,7 +175,7 @@ static enum ggml_status ggml_backend_cpu_graph_compute(ggml_backend_t backend, s
+ 
+     if (cpu_ctx->work_size < cplan.work_size) {
+         delete[] cpu_ctx->work_data;
+-        cpu_ctx->work_data = new uint8_t[cplan.work_size];
++        cpu_ctx->work_data = new (std::nothrow) uint8_t[cplan.work_size];
+         if (cpu_ctx->work_data == NULL) {
+             cpu_ctx->work_size = 0;
+             return GGML_STATUS_ALLOC_FAILED;
+@@ -284,6 +285,20 @@ void ggml_backend_cpu_set_use_ref(ggml_backend_t backend_cpu, bool use_ref) {
+     ctx->use_ref = use_ref;
+ }
+ 
++void ggml_backend_cpu_release_work_data(ggml_backend_t backend_cpu) {
++    if (backend_cpu == NULL || !ggml_backend_is_cpu(backend_cpu)) {
++        return;
++    }
++
++    struct ggml_backend_cpu_context * ctx = (struct ggml_backend_cpu_context *)backend_cpu->context;
++    if (ctx == NULL) {
++        return;
++    }
++    delete[] ctx->work_data;
++    ctx->work_data = NULL;
++    ctx->work_size = 0;
++}
++
+ // CPU backend - device
+ 
+ struct ggml_backend_cpu_device_context {
+@@ -681,6 +696,9 @@ static void * ggml_backend_cpu_get_proc_address(ggml_backend_reg_t reg, const ch
+     if (strcmp(name, "ggml_backend_cpu_set_use_ref") == 0) {
+         return (void *)ggml_backend_cpu_set_use_ref;
+     }
++    if (strcmp(name, "ggml_backend_cpu_release_work_data") == 0) {
++        return (void *)ggml_backend_cpu_release_work_data;
++    }
+ 
+     // threadpool - TODO:  move to ggml-base
+     if (strcmp(name, "ggml_threadpool_new") == 0) {
+diff --git a/ggml/src/ggml-cpu/repack.cpp b/ggml/src/ggml-cpu/repack.cpp
+index f515c57..4aa6fd4 100644
+--- a/ggml/src/ggml-cpu/repack.cpp
++++ b/ggml/src/ggml-cpu/repack.cpp
+@@ -5073,6 +5073,11 @@ static const ggml::cpu::tensor_traits * ggml_repack_get_optimal_repack_type(cons
+             }
+         }
+     } else if (cur->type == GGML_TYPE_Q6_K) {
++        if (ggml_cpu_has_avx2()) {
++            if (cur->ne[1] % 8 == 0) {
++                return &q6_K_8x8_q8_K;
++            }
++        }
+         if (ggml_cpu_has_neon() && ggml_cpu_has_matmul_int8()) {
+             if (cur->ne[1] % 8 == 0) {
+                 return &q6_K_8x8_q8_K;
+diff --git a/ggml/src/ggml-metal/ggml-metal-device.m b/ggml/src/ggml-metal/ggml-metal-device.m
+index da2f0ac..19b675d 100644
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -939,10 +939,21 @@ struct ggml_metal_rsets {
+     // background heartbeat thread to keep the residency sets alive
+     atomic_bool d_stop;
+     atomic_int  d_loop;
++    atomic_bool d_wake_pending;
+ 
+-    dispatch_group_t d_group;
++    dispatch_semaphore_t d_sem;
++    dispatch_group_t     d_group;
+ };
+ 
++static inline void ggml_metal_rsets_wake(ggml_metal_rsets_t rsets) {
++    if (rsets == NULL || rsets->d_sem == NULL) {
++        return;
++    }
++    if (!atomic_exchange_explicit(&rsets->d_wake_pending, true, memory_order_seq_cst)) {
++        dispatch_semaphore_signal(rsets->d_sem);
++    }
++}
++
+ #if defined(GGML_METAL_HAS_RESIDENCY_SETS)
+ static void ggml_metal_dummy_work(ggml_metal_device_t dev) {
+     if (dev->mtl_queue == nil) {
+@@ -986,43 +997,66 @@ ggml_metal_rsets_t ggml_metal_rsets_init(ggml_metal_device_t dev) {
+         res->keep_alive_s = 3*60;
+     }
+ 
+-    res->time_per_loop_ms = 5;
++    res->time_per_loop_ms = 1000;
+     res->loops_per_s = 1000/res->time_per_loop_ms;
+ 
+     GGML_LOG_INFO("%s: creating a residency set collection (keep_alive = %d s)\n", __func__, res->keep_alive_s);
+ 
+-    atomic_store_explicit(&res->d_stop, false, memory_order_relaxed);
+-    atomic_store_explicit(&res->d_loop, res->loops_per_s*res->keep_alive_s, memory_order_relaxed);
+-
+-    res->d_group = dispatch_group_create();
++    atomic_store_explicit(&res->d_stop, false, memory_order_seq_cst);
++    atomic_store_explicit(&res->d_loop, res->loops_per_s*res->keep_alive_s, memory_order_seq_cst);
++    atomic_store_explicit(&res->d_wake_pending, false, memory_order_seq_cst);
+ 
+-    // start a background thread that periodically requests residency for all the currently active sets in the collection
+-    // the requests stop after a certain amount of time (keep_alive_s) of inactivity
+-    dispatch_queue_t d_queue = dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0);
+-    dispatch_group_async(res->d_group, d_queue, ^{
+ #if defined(GGML_METAL_HAS_RESIDENCY_SETS)
+-        if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
+-              while (!atomic_load_explicit(&res->d_stop, memory_order_relaxed)) {
+-                  if (atomic_load_explicit(&res->d_loop, memory_order_relaxed) > 0) {
+-                      [res->lock lock];
++    if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
++        res->d_sem   = dispatch_semaphore_create(0);
++        res->d_group = dispatch_group_create();
++
++        // start a background thread that periodically requests residency for all the currently active sets in the collection
++        // parks indefinitely on d_sem when keep_alive_s expires or data is empty (0 Hz idle wakeups),
++        // and wakes instantaneously on keep_alive, rsets_add, or rsets_free.
++        // All Dekker variables (d_wake_pending, d_stop, d_loop) use memory_order_seq_cst to prevent
++        // ARMv8.3 STLR -> LDAPR store-load reordering on Apple Silicon.
++        if (res->d_sem != NULL && res->d_group != NULL) {
++            dispatch_queue_t d_queue = dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0);
++            dispatch_group_async(res->d_group, d_queue, ^{
++                while (true) {
++                    // Clear pending-wake flag BEFORE inspecting stop/loop/data state so no wake signal can be lost.
++                    atomic_store_explicit(&res->d_wake_pending, false, memory_order_seq_cst);
++
++                    if (atomic_load_explicit(&res->d_stop, memory_order_seq_cst)) {
++                        break;
++                    }
+ 
+-                      for (int i = 0; i < (int) res->data.count; ++i) {
+-                          [res->data[i] requestResidency];
+-                      }
++                    int remaining = atomic_load_explicit(&res->d_loop, memory_order_seq_cst);
++                    BOOL has_sets = NO;
++                    if (remaining > 0) {
++                        [res->lock lock];
++
++                        has_sets = (res->data.count > 0);
++                        if (has_sets) {
++                            for (int i = 0; i < (int) res->data.count; ++i) {
++                                [res->data[i] requestResidency];
++                            }
++                            remaining = atomic_fetch_sub_explicit(&res->d_loop, 1, memory_order_seq_cst) - 1;
++                        }
+ 
+-                      atomic_fetch_sub_explicit(&res->d_loop, 1, memory_order_relaxed);
++                        [res->lock unlock];
++                    }
+ 
+-                      [res->lock unlock];
+-                  }
++                    if (atomic_load_explicit(&res->d_stop, memory_order_seq_cst)) {
++                        break;
++                    }
+ 
+-                  usleep(res->time_per_loop_ms * 1000);
+-              }
++                    if (remaining <= 0 || !has_sets) {
++                        dispatch_semaphore_wait(res->d_sem, DISPATCH_TIME_FOREVER);
++                    } else {
++                        dispatch_time_t deadline = dispatch_time(DISPATCH_TIME_NOW, (int64_t) res->time_per_loop_ms * NSEC_PER_MSEC);
++                        dispatch_semaphore_wait(res->d_sem, deadline);
++                    }
++                }
++            });
+         }
+-#endif
+-    });
+ 
+-#if defined(GGML_METAL_HAS_RESIDENCY_SETS)
+-    if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
+         // workaround for residency set memory not being released if no GPU operation occurs
+         // https://developer.apple.com/forums/thread/839089
+         // https://github.com/ggml-org/llama.cpp/issues/25937
+@@ -1041,10 +1075,16 @@ void ggml_metal_rsets_free(ggml_metal_rsets_t rsets) {
+     // note: if you hit this assert, most likely you haven't deallocated all Metal resources before exiting
+     GGML_ASSERT([rsets->data count] == 0);
+ 
+-    atomic_store_explicit(&rsets->d_stop, true, memory_order_relaxed);
++    atomic_store_explicit(&rsets->d_stop, true, memory_order_seq_cst);
++    ggml_metal_rsets_wake(rsets);
+ 
+-    dispatch_group_wait(rsets->d_group, DISPATCH_TIME_FOREVER);
+-    dispatch_release(rsets->d_group);
++    if (rsets->d_group != NULL) {
++        dispatch_group_wait(rsets->d_group, DISPATCH_TIME_FOREVER);
++        dispatch_release(rsets->d_group);
++    }
++    if (rsets->d_sem != NULL) {
++        dispatch_release(rsets->d_sem);
++    }
+ 
+     [rsets->data release];
+     [rsets->lock release];
+@@ -1419,8 +1459,13 @@ void ggml_metal_device_rsets_add(ggml_metal_device_t dev, ggml_metal_rset_t rset
+     [dev->rsets->lock lock];
+ 
+     [dev->rsets->data addObject:rset];
++    const BOOL became_non_empty = (dev->rsets->data.count == 1);
+ 
+     [dev->rsets->lock unlock];
++
++    if (became_non_empty) {
++        ggml_metal_rsets_wake(dev->rsets);
++    }
+ }
+ 
+ void ggml_metal_device_rsets_rm(ggml_metal_device_t dev, ggml_metal_rset_t rset) {
+@@ -1442,7 +1487,11 @@ void ggml_metal_device_rsets_keep_alive(ggml_metal_device_t dev) {
+         return;
+     }
+ 
+-    atomic_store_explicit(&dev->rsets->d_loop, dev->rsets->loops_per_s*dev->rsets->keep_alive_s, memory_order_relaxed);
++    const int target = dev->rsets->loops_per_s * dev->rsets->keep_alive_s;
++    const int prev   = atomic_exchange_explicit(&dev->rsets->d_loop, target, memory_order_seq_cst);
++    if (prev <= 0) {
++        ggml_metal_rsets_wake(dev->rsets);
++    }
+ }
+ 
+ struct ggml_metal_event {
 diff --git a/ggml/src/ggml-quants.c b/ggml/src/ggml-quants.c
 index 40ffe1e..c2f03e1 100644
 --- a/ggml/src/ggml-quants.c
@@ -1092,7 +2552,7 @@ index 40ffe1e..c2f03e1 100644
  
  static void quantize_row_q6_K_impl(const float * GGML_RESTRICT x, block_q6_K * GGML_RESTRICT y, int64_t n_per_row, const float * quant_weights) {
 diff --git a/src/arch/parakeet/decoder.cpp b/src/arch/parakeet/decoder.cpp
-index d711bf3..171f956 100644
+index d711bf3..414fc88 100644
 --- a/src/arch/parakeet/decoder.cpp
 +++ b/src/arch/parakeet/decoder.cpp
 @@ -514,6 +514,9 @@ bool build_pred_graph(PredGraph & g, const HostPredictor & p, int n_threads) {
@@ -1105,8 +2565,376 @@ index d711bf3..171f956 100644
              g.tp                       = tp_new(&tpp);
              if (g.tp != nullptr) {
                  tp_set(g.backend, g.tp);
+@@ -615,6 +618,39 @@ static int resolve_decode_threads(int n_threads) {
+     return n_threads > 0 ? n_threads : transcribe::default_n_threads();
+ }
+ 
++static bool can_borrow_host_mat_weight(const ggml_tensor * t, int64_t expected_ne0, int64_t expected_ne1) {
++    if (t == nullptr || t->data == nullptr || t->buffer == nullptr || !ggml_backend_buffer_is_host(t->buffer) ||
++        !ggml_is_contiguous(t)) {
++        return false;
++    }
++    const char * bname = ggml_backend_buffer_name(t->buffer);
++    if (bname != nullptr && std::strcmp(bname, "CPU_REPACK") == 0) {
++        return false;
++    }
++    if (t->ne[0] != expected_ne0 || t->ne[1] != expected_ne1) {
++        return false;
++    }
++    switch (t->type) {
++        case GGML_TYPE_F32:
++        case GGML_TYPE_F16:
++        case GGML_TYPE_Q8_0:
++        case GGML_TYPE_Q6_K:
++        case GGML_TYPE_Q5_K:
++        case GGML_TYPE_Q4_K:
++        case GGML_TYPE_Q5_0:
++        case GGML_TYPE_Q4_0:
++        case GGML_TYPE_MXFP4:
++            return true;
++        default:
++            return false;
++    }
++}
++
++static bool can_borrow_host_f32_vec(const ggml_tensor * t, int64_t expected_ne0) {
++    return t != nullptr && t->data != nullptr && t->buffer != nullptr && ggml_backend_buffer_is_host(t->buffer) &&
++           ggml_is_contiguous(t) && t->type == GGML_TYPE_F32 && t->ne[0] == expected_ne0;
++}
++
+ transcribe_status build_host_decoder_weights(const ParakeetModel & model, HostDecoderWeights & out) {
+     const ParakeetHParams & hp = model.hparams;
+     const ParakeetWeights & w  = model.weights;
+@@ -672,15 +708,30 @@ transcribe_status build_host_decoder_weights(const ParakeetModel & model, HostDe
+         return TRANSCRIBE_OK;
+     }
+ 
++    const bool cpu_host_borrow = (model.plan.primary_kind == BackendKind::Cpu);
++
+     // ----- Predictor mirror (TDT, RNNT) -----
+     out.predictor.pred_hidden = hp.pred_hidden;
+     out.predictor.pred_vocab  = hp.pred_vocab;
+ 
+-    if (!read_tensor_to_f32(w.predictor.embed_w, out.predictor.embed_w)) {
+-        return TRANSCRIBE_ERR_GGUF;
+-    }
+-    // Sanity-check the flattened size against the catalog shape.
+-    {
++    // Zero-copy borrow embed table straight from host/mmap when CPU primary
++    // (saves ~2.5 MB dirty RAM and load-time dequant; single row dequantized on lookup).
++    const bool borrow_embed =
++        cpu_host_borrow && w.predictor.embed_w != nullptr && w.predictor.embed_w->data != nullptr &&
++        w.predictor.embed_w->buffer != nullptr && ggml_backend_buffer_is_host(w.predictor.embed_w->buffer) &&
++        ggml_is_contiguous(w.predictor.embed_w) && w.predictor.embed_w->ne[0] == hp.pred_hidden &&
++        w.predictor.embed_w->ne[1] == hp.pred_vocab &&
++        (w.predictor.embed_w->type == GGML_TYPE_F32 ||
++         (ggml_get_type_traits(w.predictor.embed_w->type) != nullptr &&
++          ggml_get_type_traits(w.predictor.embed_w->type)->to_float != nullptr));
++    if (borrow_embed) {
++        out.predictor.g_embed_w = w.predictor.embed_w;
++        out.predictor.embed_w.clear();
++    } else {
++        out.predictor.g_embed_w = nullptr;
++        if (!read_tensor_to_f32(w.predictor.embed_w, out.predictor.embed_w)) {
++            return TRANSCRIBE_ERR_GGUF;
++        }
+         const size_t expected = static_cast<size_t>(hp.pred_vocab) * static_cast<size_t>(hp.pred_hidden);
+         if (out.predictor.embed_w.size() != expected) {
+             log_msg(TRANSCRIBE_LOG_LEVEL_ERROR,
+@@ -692,36 +743,58 @@ transcribe_status build_host_decoder_weights(const ParakeetModel & model, HostDe
+     }
+ 
+     out.predictor.lstm.assign(hp.pred_n_layers, HostLstmLayer{});
+-    for (int i = 0; i < hp.pred_n_layers; ++i) {
++    bool can_borrow_lstm = cpu_host_borrow && hp.pred_n_layers > 0;
++    const int64_t gates64 = static_cast<int64_t>(4) * hp.pred_hidden;
++    for (int i = 0; i < hp.pred_n_layers && can_borrow_lstm; ++i) {
+         const auto & lw = w.predictor.lstm[i];
+-        auto &       lh = out.predictor.lstm[i];
+-        if (!read_tensor_to_f32(lw.Wx, lh.Wx)) {
+-            return TRANSCRIBE_ERR_GGUF;
+-        }
+-        if (!read_tensor_to_f32(lw.Wh, lh.Wh)) {
+-            return TRANSCRIBE_ERR_GGUF;
+-        }
+-        if (!read_tensor_to_f32(lw.b, lh.b)) {
+-            return TRANSCRIBE_ERR_GGUF;
++        if (!can_borrow_host_mat_weight(lw.Wx, hp.pred_hidden, gates64) ||
++            !can_borrow_host_mat_weight(lw.Wh, hp.pred_hidden, gates64) ||
++            !can_borrow_host_f32_vec(lw.b, gates64)) {
++            can_borrow_lstm = false;
+         }
++    }
+ 
+-        const size_t gates    = static_cast<size_t>(4 * hp.pred_hidden);
+-        const size_t mat_size = gates * static_cast<size_t>(hp.pred_hidden);
+-        if (lh.Wx.size() != mat_size || lh.Wh.size() != mat_size) {
+-            log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder: pred.lstm.%d Wx/Wh wrong size", i);
+-            return TRANSCRIBE_ERR_GGUF;
++    if (can_borrow_lstm) {
++        for (int i = 0; i < hp.pred_n_layers; ++i) {
++            const auto & lw = w.predictor.lstm[i];
++            auto &       lh = out.predictor.lstm[i];
++            lh.g_Wx         = lw.Wx;
++            lh.g_Wh         = lw.Wh;
++            lh.g_b          = lw.b;
+         }
+-        if (lh.b.size() != gates) {
+-            log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder: pred.lstm.%d bias wrong size", i);
+-            return TRANSCRIBE_ERR_GGUF;
++        out.predictor.lstm_ready = true;
++    } else {
++        for (int i = 0; i < hp.pred_n_layers; ++i) {
++            const auto & lw = w.predictor.lstm[i];
++            auto &       lh = out.predictor.lstm[i];
++            if (!read_tensor_to_f32(lw.Wx, lh.Wx)) {
++                return TRANSCRIBE_ERR_GGUF;
++            }
++            if (!read_tensor_to_f32(lw.Wh, lh.Wh)) {
++                return TRANSCRIBE_ERR_GGUF;
++            }
++            if (!read_tensor_to_f32(lw.b, lh.b)) {
++                return TRANSCRIBE_ERR_GGUF;
++            }
++
++            const size_t gates    = static_cast<size_t>(4 * hp.pred_hidden);
++            const size_t mat_size = gates * static_cast<size_t>(hp.pred_hidden);
++            if (lh.Wx.size() != mat_size || lh.Wh.size() != mat_size) {
++                log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder: pred.lstm.%d Wx/Wh wrong size", i);
++                return TRANSCRIBE_ERR_GGUF;
++            }
++            if (lh.b.size() != gates) {
++                log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder: pred.lstm.%d bias wrong size", i);
++                return TRANSCRIBE_ERR_GGUF;
++            }
+         }
+-    }
+ 
+-    // Make the predictor LSTM weights resident. Fatal: a failure means
+-    // the model cannot decode — fail fast at load.
+-    if (!build_pred_weights(out.predictor)) {
+-        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder: predictor ggml weight build failed");
+-        return TRANSCRIBE_ERR_BACKEND;
++        // Make the predictor LSTM weights resident. Fatal: a failure means
++        // the model cannot decode — fail fast at load.
++        if (!build_pred_weights(out.predictor)) {
++            log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder: predictor ggml weight build failed");
++            return TRANSCRIBE_ERR_BACKEND;
++        }
+     }
+ 
+     // ----- Joint mirror -----
+@@ -731,26 +804,6 @@ transcribe_status build_host_decoder_weights(const ParakeetModel & model, HostDe
+     out.joint.joint_n     = hp.joint_n_classes();
+     out.joint.activation  = hp.joint_activation;
+ 
+-    // enc/pred/out_b are mirrored to host fp32; out_w is NOT mirrored
+-    // here (build_joint_weight dequantizes it from the model tensor).
+-    if (!read_tensor_to_f32(w.joint.enc_w, out.joint.enc_w)) {
+-        return TRANSCRIBE_ERR_GGUF;
+-    }
+-    if (!read_tensor_to_f32(w.joint.enc_b, out.joint.enc_b)) {
+-        return TRANSCRIBE_ERR_GGUF;
+-    }
+-    if (!read_tensor_to_f32(w.joint.pred_w, out.joint.pred_w)) {
+-        return TRANSCRIBE_ERR_GGUF;
+-    }
+-    if (!read_tensor_to_f32(w.joint.pred_b, out.joint.pred_b)) {
+-        return TRANSCRIBE_ERR_GGUF;
+-    }
+-    if (!read_tensor_to_f32(w.joint.out_b, out.joint.out_b)) {
+-        return TRANSCRIBE_ERR_GGUF;
+-    }
+-
+-    // Make the joint weights resident as fp32 ggml tensors. Fatal: a
+-    // failure means the model cannot decode — fail fast at load.
+     if (w.joint.out_w == nullptr) {
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder: joint out_w missing");
+         return TRANSCRIBE_ERR_GGUF;
+@@ -762,9 +815,55 @@ transcribe_status build_host_decoder_weights(const ParakeetModel & model, HostDe
+                 out.joint.joint_h, out.joint.joint_n);
+         return TRANSCRIBE_ERR_GGUF;
+     }
+-    if (!build_joint_weight(out.joint, w.joint.out_w)) {
+-        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder: joint ggml weight build failed");
+-        return TRANSCRIBE_ERR_BACKEND;
++
++    const bool can_borrow_joint =
++        cpu_host_borrow &&
++        can_borrow_host_mat_weight(w.joint.enc_w, out.joint.d_enc, out.joint.joint_h) &&
++        can_borrow_host_f32_vec(w.joint.enc_b, out.joint.joint_h) &&
++        can_borrow_host_mat_weight(w.joint.pred_w, out.joint.pred_hidden, out.joint.joint_h) &&
++        can_borrow_host_f32_vec(w.joint.pred_b, out.joint.joint_h) &&
++        can_borrow_host_mat_weight(w.joint.out_w, out.joint.joint_h, out.joint.joint_n) &&
++        can_borrow_host_f32_vec(w.joint.out_b, out.joint.joint_n);
++
++    if (can_borrow_joint) {
++        out.joint.g_enc_w  = w.joint.enc_w;
++        out.joint.g_enc_b  = w.joint.enc_b;
++        out.joint.g_pred_w = w.joint.pred_w;
++        out.joint.g_pred_b = w.joint.pred_b;
++        out.joint.gw_w     = w.joint.out_w;
++        out.joint.gw_b     = w.joint.out_b;
++        out.joint.w_ready  = true;
++    } else {
++        // enc/pred/out_b are mirrored to host fp32; out_w is NOT mirrored
++        // here (build_joint_weight dequantizes it from the model tensor).
++        if (!read_tensor_to_f32(w.joint.enc_w, out.joint.enc_w)) {
++            return TRANSCRIBE_ERR_GGUF;
++        }
++        if (!read_tensor_to_f32(w.joint.enc_b, out.joint.enc_b)) {
++            return TRANSCRIBE_ERR_GGUF;
++        }
++        if (!read_tensor_to_f32(w.joint.pred_w, out.joint.pred_w)) {
++            return TRANSCRIBE_ERR_GGUF;
++        }
++        if (!read_tensor_to_f32(w.joint.pred_b, out.joint.pred_b)) {
++            return TRANSCRIBE_ERR_GGUF;
++        }
++        if (!read_tensor_to_f32(w.joint.out_b, out.joint.out_b)) {
++            return TRANSCRIBE_ERR_GGUF;
++        }
++
++        // Make the joint weights resident as fp32 ggml tensors. Fatal: a
++        // failure means the model cannot decode — fail fast at load.
++        if (!build_joint_weight(out.joint, w.joint.out_w)) {
++            log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder: joint ggml weight build failed");
++            return TRANSCRIBE_ERR_BACKEND;
++        }
++    }
++
++    if (borrow_embed || can_borrow_lstm || can_borrow_joint) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_INFO,
++                "parakeet decoder: zero-copy host weights active (embed=%d lstm=%d joint=%d)",
++                borrow_embed ? 1 : 0, can_borrow_lstm ? 1 : 0, can_borrow_joint ? 1 : 0);
+     }
+ 
+     // ----- TDT params -----
+@@ -816,6 +915,14 @@ const float * predictor_step_ggml(const HostPredictor & predictor,
+     // Embed lookup (or start-state zeros).
+     if (last_token < 0) {
+         std::fill_n(scratch_x.data(), H, 0.0f);
++    } else if (predictor.g_embed_w != nullptr) {
++        const ggml_tensor * et = predictor.g_embed_w;
++        const char * row_ptr = static_cast<const char *>(et->data) + static_cast<size_t>(last_token) * et->nb[1];
++        if (et->type == GGML_TYPE_F32) {
++            std::memcpy(scratch_x.data(), row_ptr, static_cast<size_t>(H) * sizeof(float));
++        } else {
++            ggml_get_type_traits(et->type)->to_float(row_ptr, scratch_x.data(), H);
++        }
+     } else {
+         const size_t row_off = static_cast<size_t>(last_token) * static_cast<size_t>(H);
+         std::memcpy(scratch_x.data(), predictor.embed_w.data() + row_off, static_cast<size_t>(H) * sizeof(float));
+@@ -1453,15 +1560,17 @@ transcribe_status decode_rnnt_greedy(const HostDecoderWeights &      w,
+ // LSTM state (state_io) and previous token (last_token_io). The
+ // chunk's encoder frames are decoded in stream-wide coordinates
+ // (step_at_emit = frame_offset + local_step). No timing log.
+-transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights & w,
+-                                               const float *              enc_out,
+-                                               int                        T_enc_new,
+-                                               int                        d_enc,
+-                                               LstmState &                state_io,
+-                                               int &                      last_token_io,
+-                                               int                        frame_offset,
+-                                               int                        n_threads,
+-                                               std::vector<TdtToken> &    out_tokens) {
++transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights &      w,
++                                               const float *                   enc_out,
++                                               int                             T_enc_new,
++                                               int                             d_enc,
++                                               LstmState &                     state_io,
++                                               int &                           last_token_io,
++                                               int                             frame_offset,
++                                               int                             n_threads,
++                                               std::vector<TdtToken> &         out_tokens,
++                                               const transcribe::PhraseBoost * boost,
++                                               int *                           boost_state_io) {
+     if (enc_out == nullptr || T_enc_new <= 0 || d_enc <= 0) {
+         return TRANSCRIBE_ERR_INVALID_ARG;
+     }
+@@ -1541,6 +1650,8 @@ transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights & w,
+     int       iter      = 0;
+ 
+     bool predictor_dirty = true;
++    int                boost_state = (boost_state_io != nullptr) ? *boost_state_io : transcribe::PhraseBoost::root;
++    std::vector<float> boosted;
+ 
+     while (step < T_enc_new && iter < max_iters) {
+         ++iter;
+@@ -1562,7 +1673,8 @@ transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights & w,
+         }
+ 
+         const float * token_logits = logits.data();
+-        const int     pred_token   = argmax_range(token_logits, n_token_cls);
++        const int     pred_token =
++            biased_argmax(token_logits, n_token_cls, blank_id, boost, boost_state, boosted);
+ 
+         const bool is_blank = (pred_token == blank_id);
+         if (is_blank) {
+@@ -1577,6 +1689,10 @@ transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights & w,
+             tok.duration_frames = 1;
+             out_tokens.push_back(tok);
+ 
++            if (boost != nullptr && !boost->empty()) {
++                boost_state = boost->next(boost_state, pred_token);
++            }
++
+             last_token = pred_token;
+             std::swap(state, next_state);
+             predictor_dirty = true;
+@@ -1598,6 +1714,9 @@ transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights & w,
+     // non-blank state (the predictor's "current" since the last emit).
+     state_io      = std::move(state);
+     last_token_io = last_token;
++    if (boost_state_io != nullptr) {
++        *boost_state_io = boost_state;
++    }
+     return TRANSCRIBE_OK;
+ }
+ 
+diff --git a/src/arch/parakeet/decoder.h b/src/arch/parakeet/decoder.h
+index b05609c..273edce 100644
+--- a/src/arch/parakeet/decoder.h
++++ b/src/arch/parakeet/decoder.h
+@@ -76,7 +76,8 @@ struct HostLstmLayer {
+ struct HostPredictor {
+     int                        pred_hidden = 0;
+     int                        pred_vocab  = 0;  // includes the +1 start row
+-    std::vector<float>         embed_w;          // [pred_vocab, pred_hidden]
++    std::vector<float>         embed_w;          // [pred_vocab, pred_hidden] (empty when borrowing g_embed_w)
++    const ggml_tensor *        g_embed_w   = nullptr;  // borrowed host/mmap tensor [pred_hidden, pred_vocab]
+     std::vector<HostLstmLayer> lstm;             // pred_n_layers entries
+ 
+     // --- resident ggml LSTM weights (immutable, model-owned) ---
+@@ -251,15 +252,17 @@ transcribe_status decode_rnnt_greedy(const HostDecoderWeights &      w,
+ // index of this chunk's first frame (so step_at_emit lands in
+ // stream-wide coordinates). state_io must have been reset to a fresh
+ // start-of-sequence state at stream_begin (last_token_io = -1).
+-transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights & w,
+-                                               const float *              enc_out,
+-                                               int                        T_enc_new,
+-                                               int                        d_enc,
+-                                               LstmState &                state_io,
+-                                               int &                      last_token_io,
+-                                               int                        frame_offset,
+-                                               int                        n_threads,
+-                                               std::vector<TdtToken> &    out_tokens);
++transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights &      w,
++                                               const float *                   enc_out,
++                                               int                             T_enc_new,
++                                               int                             d_enc,
++                                               LstmState &                     state_io,
++                                               int &                           last_token_io,
++                                               int                             frame_offset,
++                                               int                             n_threads,
++                                               std::vector<TdtToken> &         out_tokens,
++                                               const transcribe::PhraseBoost * boost          = nullptr,
++                                               int *                           boost_state_io = nullptr);
+ 
+ // Run CTC greedy decode end-to-end. Per-frame: logits = W @ enc[t] + b,
+ // argmax; collapse rule "drop adjacent duplicates, then drop blanks"
 diff --git a/src/arch/parakeet/model.cpp b/src/arch/parakeet/model.cpp
-index 6465575..0f4fff9 100644
+index 6465575..a8dc6a9 100644
 --- a/src/arch/parakeet/model.cpp
 +++ b/src/arch/parakeet/model.cpp
 @@ -14,6 +14,7 @@
@@ -1117,7 +2945,7 @@ index 6465575..0f4fff9 100644
  #include "ggml.h"
  #include "gguf.h"
  #include "longform.h"
-@@ -62,7 +63,84 @@ extern const Arch arch;
+@@ -62,7 +63,104 @@ extern const Arch arch;
  static_assert(std::is_base_of_v<transcribe_model, ParakeetModel>);
  static_assert(std::is_base_of_v<transcribe_session, ParakeetSession>);
  
@@ -1127,6 +2955,7 @@ index 6465575..0f4fff9 100644
 +typedef void (*pfn_enc_tp_free)(struct ggml_threadpool *);
 +typedef void (*pfn_enc_tp_pause)(struct ggml_threadpool *);
 +typedef void (*pfn_enc_set_tp)(ggml_backend_t, struct ggml_threadpool *);
++typedef void (*pfn_cpu_release_work)(ggml_backend_t);
 +
 +static void * enc_cpu_proc(ggml_backend_t be, const char * name) {
 +    if (be == nullptr) {
@@ -1137,11 +2966,25 @@ index 6465575..0f4fff9 100644
 +    return reg ? ggml_backend_reg_get_proc_address(reg, name) : nullptr;
 +}
 +
++static void release_cpu_work_data(const ParakeetModel * pm) noexcept {
++    if (pm == nullptr) {
++        return;
++    }
++    for (ggml_backend_t be : pm->plan.scheduler_list) {
++        if (auto fn = reinterpret_cast<pfn_cpu_release_work>(enc_cpu_proc(be, "ggml_backend_cpu_release_work_data"))) {
++            fn(be);
++        }
++    }
++}
++
 +static void release_enc_threadpool(ParakeetSession * pc) noexcept {
 +    if (pc == nullptr || pc->enc_tp == nullptr) {
 +        return;
 +    }
 +    if (pc->enc_tp_backend != nullptr) {
++        if (auto set_fn = reinterpret_cast<pfn_enc_set_tp>(enc_cpu_proc(pc->enc_tp_backend, "ggml_backend_cpu_set_threadpool"))) {
++            set_fn(pc->enc_tp_backend, nullptr);
++        }
 +        if (auto fn = reinterpret_cast<pfn_enc_tp_free>(enc_cpu_proc(pc->enc_tp_backend, "ggml_threadpool_free"))) {
 +            fn(pc->enc_tp);
 +        }
@@ -1161,9 +3004,8 @@ index 6465575..0f4fff9 100644
 +        return ggml_backend_sched_graph_compute(pc->sched, graph);
 +    }
 +
-+    auto tp_new   = reinterpret_cast<pfn_enc_tp_new>(enc_cpu_proc(cpu_be, "ggml_threadpool_new"));
-+    auto tp_set   = reinterpret_cast<pfn_enc_set_tp>(enc_cpu_proc(cpu_be, "ggml_backend_cpu_set_threadpool"));
-+    auto tp_pause = reinterpret_cast<pfn_enc_tp_pause>(enc_cpu_proc(cpu_be, "ggml_threadpool_pause"));
++    auto tp_new = reinterpret_cast<pfn_enc_tp_new>(enc_cpu_proc(cpu_be, "ggml_threadpool_new"));
++    auto tp_set = reinterpret_cast<pfn_enc_set_tp>(enc_cpu_proc(cpu_be, "ggml_backend_cpu_set_threadpool"));
 +    if (tp_new == nullptr || tp_set == nullptr) {
 +        return ggml_backend_sched_graph_compute(pc->sched, graph);
 +    }
@@ -1186,13 +3028,19 @@ index 6465575..0f4fff9 100644
 +        return ggml_backend_sched_graph_compute(pc->sched, graph);
 +    }
 +
++    // RAII detach guard: guarantees `cpu_be->threadpool` is always detached and paused even if
++    // `ggml_backend_sched_graph_compute` throws (preventing UAF when `~ParakeetSession` frees `enc_tp`).
++    struct ThreadpoolDetachGuard {
++        pfn_enc_set_tp fn;
++        ggml_backend_t be;
++        ~ThreadpoolDetachGuard() {
++            fn(be, nullptr);
++        }
++    };
++
 +    tp_set(cpu_be, pc->enc_tp);
-+    const ggml_status gs = ggml_backend_sched_graph_compute(pc->sched, graph);
-+    tp_set(cpu_be, nullptr);
-+    if (tp_pause != nullptr) {
-+        tp_pause(pc->enc_tp);
-+    }
-+    return gs;
++    ThreadpoolDetachGuard detach_guard{ tp_set, cpu_be };
++    return ggml_backend_sched_graph_compute(pc->sched, graph);
 +}
 +
 +}  // namespace
@@ -1202,7 +3050,85 @@ index 6465575..0f4fff9 100644
      // Streaming cache tensors live in their own ggml_context + backend
      // buffer. Free buffer first (may hold a backend ref), then the ctx.
      if (stream_caches.buffer != nullptr) {
-@@ -1567,7 +1645,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
+@@ -91,10 +189,24 @@ ParakeetSession::~ParakeetSession() {
+     stream_caches.initialized = false;
+ }
+ 
+-// Base release_scratch has freed sched/compute_ctx; drop what pointed into them.
++// Base release_scratch has freed sched/compute_ctx; drop what pointed into them,
++// release CPU backend work_data scratch + idle encoder threadpool (including amx_buf),
++// and trim oversized host scratch vectors.
+ void ParakeetSession::on_scratch_released() noexcept {
+     encoder_out = nullptr;
+     stream_graph.reset();
++    buf_graph.reset();
++    release_enc_threadpool(this);
++    if (model != nullptr) {
++        release_cpu_work_data(static_cast<const ParakeetModel *>(model));
++    }
++    constexpr size_t kMaxRetainedFloats = 1024 * 1024;  // 4 MiB
++    if (mel_buf.capacity() > kMaxRetainedFloats) {
++        std::vector<float>().swap(mel_buf);
++    }
++    if (enc_host.capacity() > kMaxRetainedFloats) {
++        std::vector<float>().swap(enc_host);
++    }
+ }
+ 
+ ParakeetModel::~ParakeetModel() {
+@@ -486,11 +598,14 @@ void reset_streaming_decoder_state(ParakeetSession * pc, const ParakeetModel * p
+     pc->stream_dec_state.lstm_state.reset(n_layers, pred_hidden);
+     pc->stream_dec_state.prev_token_id = -1;
+     pc->stream_dec_state.frame_offset  = 0;
++    pc->stream_dec_state.boost_state   = transcribe::PhraseBoost::root;
+     pc->stream_dec_state.initialized   = true;
+ }
+ 
+ namespace {
+ 
++void fill_streaming_pos_emb(ParakeetSession * pc, ggml_tensor * pos_emb_in, int d_model, int zero_index);
++
+ // Forward declarations for the Arch trait below.
+ extern transcribe_status load_header(Loader &, const transcribe_model_load_params *, transcribe_model **);
+ extern transcribe_status load_weights(Loader &, const transcribe_model_load_params *, transcribe_model *);
+@@ -1319,6 +1434,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
+     // Free the previous run's compute_ctx; encoder_out is invalidated.
+     if (pc->compute_ctx != nullptr) {
+         pc->stream_graph.reset();
++        pc->buf_graph.reset();
+         ggml_free(pc->compute_ctx);
+         pc->compute_ctx = nullptr;
+     }
+@@ -1499,27 +1615,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
+                                  is_local_pe         ? hp_run.enc_att_context_left :
+                                                        (pos_len - 1) / 2;
+ 
+-        pc->pos_buf.assign(static_cast<size_t>(pos_len) * d_model, 0.0f);
+-
+-        pc->pos_div_term.resize(static_cast<size_t>(d_model / 2));
+-        const float ln_10000 = std::log(10000.0f);
+-        for (int k = 0; k < d_model / 2; ++k) {
+-            pc->pos_div_term[static_cast<size_t>(k)] =
+-                std::exp(static_cast<float>(2 * k) * (-ln_10000 / static_cast<float>(d_model)));
+-        }
+-
+-        for (int i = 0; i < pos_len; ++i) {
+-            const float pos = static_cast<float>(zero_index - i);
+-            float *     row = pc->pos_buf.data() + static_cast<size_t>(i) * d_model;
+-            for (int k = 0; k < d_model / 2; ++k) {
+-                const float div = pc->pos_div_term[static_cast<size_t>(k)];
+-                row[2 * k]      = std::sin(pos * div);
+-                row[2 * k + 1]  = std::cos(pos * div);
+-            }
+-        }
+-
+-        ggml_backend_tensor_set(eb.pos_emb_in, pc->pos_buf.data(), 0, pc->pos_buf.size() * sizeof(float));
+-
++        fill_streaming_pos_emb(pc, eb.pos_emb_in, d_model, zero_index);
+         transcribe::debug::dump_tensor("enc.pos_emb", eb.pos_emb_in, "encoder.pos_emb");
+     }
+ 
+@@ -1567,7 +1663,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
  
      // ----- Compute -----
      const int64_t t_enc_start = ggml_time_us();
@@ -1211,7 +3137,43 @@ index 6465575..0f4fff9 100644
          log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet run: ggml_backend_sched_graph_compute failed (%d)",
                  static_cast<int>(gs));
          return TRANSCRIBE_ERR_BACKEND;
-@@ -2219,7 +2297,7 @@ static transcribe_status run_batch_encode(ParakeetSession *
+@@ -1760,6 +1856,8 @@ transcribe_status run_vad_block(ParakeetSession *    pc,
+             return TRANSCRIBE_ERR_BACKEND;
+         }
+     }
++    pc->stream_graph.reset();
++    pc->buf_graph.reset();
+     ggml_backend_sched_reset(pc->sched);
+     if (!TRANSCRIBE_ALLOC_SCHED_GRAPH(pc->sched, vb.graph, "parakeet")) {
+         return TRANSCRIBE_ERR_OOM;
+@@ -1774,7 +1872,7 @@ transcribe_status run_vad_block(ParakeetSession *    pc,
+         }
+     }
+     transcribe::configure_sched_n_threads(pc->sched, pc->n_threads);
+-    if (ggml_backend_sched_graph_compute(pc->sched, vb.graph) != GGML_STATUS_SUCCESS) {
++    if (compute_sched_graph(pc, pm, vb.graph) != GGML_STATUS_SUCCESS) {
+         return TRANSCRIBE_ERR_BACKEND;
+     }
+ 
+@@ -2057,6 +2155,7 @@ static transcribe_status run_batch_encode(ParakeetSession *
+ 
+     if (pc->compute_ctx != nullptr) {
+         pc->stream_graph.reset();
++        pc->buf_graph.reset();
+         ggml_free(pc->compute_ctx);
+         pc->compute_ctx = nullptr;
+     }
+@@ -2127,6 +2226,9 @@ static transcribe_status run_batch_encode(ParakeetSession *
+         const int  zero_index  = eb.window_chunk > 0 ? eb.window_left + eb.window_chunk - 1 :
+                                  is_local_pe         ? pm->hparams.enc_att_context_left :
+                                                        (pos_len - 1) / 2;
++        pc->pos_buf_len  = -1;
++        pc->pos_buf_d    = -1;
++        pc->pos_buf_zero = -1;
+         pc->pos_buf.assign(static_cast<size_t>(pos_len) * d_model, 0.0f);
+         pc->pos_div_term.resize(static_cast<size_t>(d_model / 2));
+         const float ln_10000 = std::log(10000.0f);
+@@ -2219,7 +2321,7 @@ static transcribe_status run_batch_encode(ParakeetSession *
      transcribe::configure_sched_n_threads(pc->sched, pc->n_threads);
  
      const int64_t t_enc_start = ggml_time_us();
@@ -1220,11 +3182,573 @@ index 6465575..0f4fff9 100644
          log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet run_batch: graph_compute failed (%d)", static_cast<int>(gs));
          return TRANSCRIBE_ERR_BACKEND;
      }
+@@ -2418,24 +2520,37 @@ static int64_t us_to_ms(int64_t us) {
+ // positions[i] = (T_virtual - 1) - i, div_term[k] = exp(2k * -ln(10000)
+ // / d_model). pos_emb_in is ne=[d_model, pos_len, 1, 1] f32. Resizes
+ // pc->pos_buf / pc->pos_div_term in place.
++// Fill the sinusoidal pos_emb buffer, caching across calls with matching
++// (pos_len, d_model, zero_index) so steady-state streaming chunks and repeat
++// utterances skip recomputing 285k sin/cos values.
+ void fill_streaming_pos_emb(ParakeetSession * pc, ggml_tensor * pos_emb_in, int d_model, int zero_index) {
+     const int pos_len = static_cast<int>(pos_emb_in->ne[1]);
+-
+-    pc->pos_buf.assign(static_cast<size_t>(pos_len) * d_model, 0.0f);
+-    pc->pos_div_term.resize(static_cast<size_t>(d_model / 2));
+-    const float ln_10000 = std::log(10000.0f);
+-    for (int k = 0; k < d_model / 2; ++k) {
+-        pc->pos_div_term[static_cast<size_t>(k)] =
+-            std::exp(static_cast<float>(2 * k) * (-ln_10000 / static_cast<float>(d_model)));
+-    }
+-    for (int i = 0; i < pos_len; ++i) {
+-        const float pos = static_cast<float>(zero_index - i);
+-        float *     row = pc->pos_buf.data() + static_cast<size_t>(i) * d_model;
+-        for (int k = 0; k < d_model / 2; ++k) {
+-            const float div = pc->pos_div_term[static_cast<size_t>(k)];
+-            row[2 * k]      = std::sin(pos * div);
+-            row[2 * k + 1]  = std::cos(pos * div);
++    if (pc->pos_buf_len != pos_len || pc->pos_buf_d != d_model || pc->pos_buf_zero != zero_index ||
++        pc->pos_buf.size() != static_cast<size_t>(pos_len) * static_cast<size_t>(d_model)) {
++        pc->pos_buf_len  = -1;
++        pc->pos_buf_d    = -1;
++        pc->pos_buf_zero = -1;
++        pc->pos_buf.assign(static_cast<size_t>(pos_len) * d_model, 0.0f);
++        if (static_cast<int>(pc->pos_div_term.size()) != d_model / 2) {
++            pc->pos_div_term.resize(static_cast<size_t>(d_model / 2));
++            const float ln_10000 = std::log(10000.0f);
++            for (int k = 0; k < d_model / 2; ++k) {
++                pc->pos_div_term[static_cast<size_t>(k)] =
++                    std::exp(static_cast<float>(2 * k) * (-ln_10000 / static_cast<float>(d_model)));
++            }
+         }
++        for (int i = 0; i < pos_len; ++i) {
++            const float pos = static_cast<float>(zero_index - i);
++            float *     row = pc->pos_buf.data() + static_cast<size_t>(i) * d_model;
++            for (int k = 0; k < d_model / 2; ++k) {
++                const float div = pc->pos_div_term[static_cast<size_t>(k)];
++                row[2 * k]      = std::sin(pos * div);
++                row[2 * k + 1]  = std::cos(pos * div);
++            }
++        }
++        pc->pos_buf_len  = pos_len;
++        pc->pos_buf_d    = d_model;
++        pc->pos_buf_zero = zero_index;
+     }
+     ggml_backend_tensor_set(pos_emb_in, pc->pos_buf.data(), 0, pc->pos_buf.size() * sizeof(float));
+ }
+@@ -2560,12 +2675,22 @@ transcribe_status ensure_pos_proj_cache(ParakeetSession * pc, ParakeetModel * pm
+     }
+ 
+     transcribe_status st = TRANSCRIBE_OK;
++    if (pc->sched == nullptr) {
++        pc->sched = ggml_backend_sched_new(pm->plan.scheduler_list.data(), nullptr,
++                                           static_cast<int>(pm->plan.scheduler_list.size()),
++                                           /*graph_size=*/8192, /*parallel=*/false, /*op_offload=*/true);
++        if (pc->sched == nullptr) {
++            ggml_free(gctx);
++            return TRANSCRIBE_ERR_BACKEND;
++        }
++    }
+     ggml_backend_sched_reset(pc->sched);
+     if (!TRANSCRIBE_ALLOC_SCHED_GRAPH(pc->sched, graph, "parakeet")) {
+         st = TRANSCRIBE_ERR_OOM;
+     } else {
+         ggml_backend_tensor_set(pos_in, pc->pos_buf.data(), 0, static_cast<size_t>(pos_len) * d_model * sizeof(float));
+-        if (ggml_backend_sched_graph_compute(pc->sched, graph) != GGML_STATUS_SUCCESS) {
++        transcribe::configure_sched_n_threads(pc->sched, pc->n_threads);
++        if (compute_sched_graph(pc, pm, graph) != GGML_STATUS_SUCCESS) {
+             st = TRANSCRIBE_ERR_BACKEND;
+         }
+     }
+@@ -2792,6 +2917,8 @@ transcribe_status emit_streaming_chunk(ParakeetSession * pc,
+         cache_io.v_out       = graph_cache.v_out;
+     } else {
+         graph_cache.reset();
++        pc->buf_graph.reset();
++        pc->encoder_out = nullptr;
+         if (pc->compute_ctx != nullptr) {
+             ggml_free(pc->compute_ctx);
+             pc->compute_ctx = nullptr;
+@@ -2922,7 +3049,7 @@ transcribe_status emit_streaming_chunk(ParakeetSession * pc,
+     // Thread count (same recipe as offline run()).
+     transcribe::configure_sched_n_threads(pc->sched, pc->n_threads);
+ 
+-    if (const ggml_status gs = ggml_backend_sched_graph_compute(pc->sched, eb.graph); gs != GGML_STATUS_SUCCESS) {
++    if (const ggml_status gs = compute_sched_graph(pc, pm, eb.graph); gs != GGML_STATUS_SUCCESS) {
+         graph_cache.reset();
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet stream: graph_compute failed (%d)", static_cast<int>(gs));
+         return TRANSCRIBE_ERR_BACKEND;
+@@ -3012,11 +3139,11 @@ transcribe_status emit_streaming_chunk(ParakeetSession * pc,
+     }
+     pc->stream_caches.chunk_step += 1;
+ 
+-    // Run streaming RNN-T decoder on the new encoder frames.
++    // Run streaming RNN-T decoder on the new encoder frames (with carried PhraseBoost state).
+     if (const transcribe_status st = decode_rnnt_greedy_streaming(
+             pm->host_decoder, pc->enc_host.data(), T_q_new, d_enc, pc->stream_dec_state.lstm_state,
+             pc->stream_dec_state.prev_token_id, static_cast<int>(pc->stream_dec_state.frame_offset), pc->n_threads,
+-            pc->raw_tokens);
++            pc->raw_tokens, pc->stream_boost, &pc->stream_dec_state.boost_state);
+         st != TRANSCRIBE_OK) {
+         return st;
+     }
+@@ -3153,10 +3280,11 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+ 
+     std::vector<float> window_pcm(static_cast<size_t>(total_now), 0.0f);
+     const int64_t      buf_size = static_cast<int64_t>(pc->stream_pcm_buffer.size());
++    const int64_t      pcm_base = pc->buf_pcm_start_sample;
+     for (int64_t i = 0; i < total_now; ++i) {
+-        const int64_t src = start_abs + i;
+-        if (src >= 0 && src < buf_size) {
+-            window_pcm[static_cast<size_t>(i)] = pc->stream_pcm_buffer[static_cast<size_t>(src)];
++        const int64_t rel = (start_abs + i) - pcm_base;
++        if (rel >= 0 && rel < buf_size) {
++            window_pcm[static_cast<size_t>(i)] = pc->stream_pcm_buffer[static_cast<size_t>(rel)];
+         }
+     }
+ 
+@@ -3190,25 +3318,7 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+     }
+     pc->t_mel_us += ggml_time_us() - t_mel_start;
+ 
+-    // ----- Reset per-chunk compute state -----
+-    if (pc->compute_ctx != nullptr) {
+-        pc->stream_graph.reset();
+-        ggml_free(pc->compute_ctx);
+-        pc->compute_ctx = nullptr;
+-    }
+-    pc->encoder_out = nullptr;
+-    {
+-        ggml_init_params init_params{};
+-        init_params.mem_size   = 4 * 1024 * 1024;
+-        init_params.mem_buffer = nullptr;
+-        init_params.no_alloc   = true;
+-        pc->compute_ctx        = ggml_init(init_params);
+-        if (pc->compute_ctx == nullptr) {
+-            log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet buffered: ggml_init for compute_ctx failed");
+-            return TRANSCRIBE_ERR_OOM;
+-        }
+-    }
+-
++    // ----- Reuse or rebuild steady-state buffered encoder graph -----
+     ggml_type resolved_kv = GGML_TYPE_COUNT;
+     if (pc->kv_type == TRANSCRIBE_KV_TYPE_F32) {
+         resolved_kv = GGML_TYPE_F32;
+@@ -3217,56 +3327,95 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+         resolved_kv = GGML_TYPE_F16;
+     }
+ 
+-    BufferedStreamMaskOverride buf_mask{};
+-    buf_mask.left_frames  = pc->buf_left_frames;
+-    buf_mask.chunk_frames = pc->buf_chunk_frames;
+-    buf_mask.right_frames = pc->buf_right_frames;
+-    buf_mask.valid_frames = effective_T;
++    const bool dump_on     = transcribe::debug::enabled();
++    auto &     buf_cache   = pc->buf_graph;
++    const bool reuse_graph = !dump_on && buf_cache.ready && pc->compute_ctx != nullptr && pc->sched != nullptr &&
++                             buf_cache.mel_n_frames == mel_n_frames &&
++                             buf_cache.left_frames == pc->buf_left_frames &&
++                             buf_cache.chunk_frames == pc->buf_chunk_frames &&
++                             buf_cache.right_frames == pc->buf_right_frames &&
++                             buf_cache.effective_T == effective_T &&
++                             buf_cache.kv_type == static_cast<int>(resolved_kv);
+ 
+-    EncoderBuild eb = build_encoder_graph(pc->compute_ctx, pm->weights, pm->hparams, mel_n_frames, resolved_kv,
+-                                          pm->backend.c_str(), &buf_mask);
+-    if (eb.mel_in == nullptr || eb.out == nullptr || eb.graph == nullptr) {
+-        return TRANSCRIBE_ERR_GGUF;
+-    }
++    EncoderBuild eb;
++    if (reuse_graph) {
++        eb.graph             = buf_cache.graph;
++        eb.mel_in            = buf_cache.mel_in;
++        eb.pos_emb_in        = buf_cache.pos_emb_in;
++        eb.conv_pad_mask_in  = buf_cache.conv_pad_mask_in;
++        eb.chunked_mask_in   = buf_cache.chunked_mask_in;
++        eb.prompt_one_hot_in = buf_cache.prompt_one_hot_in;
++        eb.out               = buf_cache.out;
++    } else {
++        buf_cache.reset();
++        if (pc->compute_ctx != nullptr) {
++            pc->stream_graph.reset();
++            ggml_free(pc->compute_ctx);
++            pc->compute_ctx = nullptr;
++        }
++        pc->encoder_out = nullptr;
++        {
++            ggml_init_params init_params{};
++            init_params.mem_size   = 4 * 1024 * 1024;
++            init_params.mem_buffer = nullptr;
++            init_params.no_alloc   = true;
++            pc->compute_ctx        = ggml_init(init_params);
++            if (pc->compute_ctx == nullptr) {
++                log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet buffered: ggml_init for compute_ctx failed");
++                return TRANSCRIBE_ERR_OOM;
++            }
++        }
++
++        BufferedStreamMaskOverride buf_mask{};
++        buf_mask.left_frames  = pc->buf_left_frames;
++        buf_mask.chunk_frames = pc->buf_chunk_frames;
++        buf_mask.right_frames = pc->buf_right_frames;
++        buf_mask.valid_frames = effective_T;
++
++        eb = build_encoder_graph(pc->compute_ctx, pm->weights, pm->hparams, mel_n_frames, resolved_kv,
++                                 pm->backend.c_str(), &buf_mask);
++        if (eb.mel_in == nullptr || eb.out == nullptr || eb.graph == nullptr) {
++            return TRANSCRIBE_ERR_GGUF;
++        }
+ 
+-    // ----- Scheduler alloc + mel upload -----
+-    if (pc->sched == nullptr) {
+-        pc->sched = ggml_backend_sched_new(pm->plan.scheduler_list.data(), nullptr,
+-                                           static_cast<int>(pm->plan.scheduler_list.size()),
+-                                           /*graph_size=*/8192, /*parallel=*/false, /*op_offload=*/true);
+         if (pc->sched == nullptr) {
+-            return TRANSCRIBE_ERR_BACKEND;
++            pc->sched = ggml_backend_sched_new(pm->plan.scheduler_list.data(), nullptr,
++                                               static_cast<int>(pm->plan.scheduler_list.size()),
++                                               /*graph_size=*/8192, /*parallel=*/false, /*op_offload=*/true);
++            if (pc->sched == nullptr) {
++                return TRANSCRIBE_ERR_BACKEND;
++            }
++        }
++        ggml_backend_sched_reset(pc->sched);
++        if (!TRANSCRIBE_ALLOC_SCHED_GRAPH(pc->sched, eb.graph, "parakeet")) {
++            return TRANSCRIBE_ERR_OOM;
++        }
++
++        if (!dump_on) {
++            buf_cache.graph             = eb.graph;
++            buf_cache.mel_in            = eb.mel_in;
++            buf_cache.pos_emb_in        = eb.pos_emb_in;
++            buf_cache.conv_pad_mask_in  = eb.conv_pad_mask_in;
++            buf_cache.chunked_mask_in   = eb.chunked_mask_in;
++            buf_cache.prompt_one_hot_in = eb.prompt_one_hot_in;
++            buf_cache.out               = eb.out;
++            buf_cache.mel_n_frames      = mel_n_frames;
++            buf_cache.left_frames       = pc->buf_left_frames;
++            buf_cache.chunk_frames      = pc->buf_chunk_frames;
++            buf_cache.right_frames      = pc->buf_right_frames;
++            buf_cache.effective_T       = effective_T;
++            buf_cache.kv_type           = static_cast<int>(resolved_kv);
++            buf_cache.ready             = true;
+         }
+-    }
+-    ggml_backend_sched_reset(pc->sched);
+-    if (!TRANSCRIBE_ALLOC_SCHED_GRAPH(pc->sched, eb.graph, "parakeet")) {
+-        return TRANSCRIBE_ERR_OOM;
+     }
+     ggml_backend_tensor_set(eb.mel_in, pc->mel_buf.data(), 0, pc->mel_buf.size() * sizeof(float));
+ 
+-    // ----- Pos_emb fill (full 2T-1 layout; matches offline ChunkedLimited path) -----
++    // ----- Pos_emb fill (cached across steady-state chunks) -----
+     if (eb.pos_emb_in != nullptr) {
+         const int d_model    = hp.enc_d_model;
+         const int pos_len    = static_cast<int>(eb.pos_emb_in->ne[1]);
+         const int zero_index = (pos_len - 1) / 2;
+-
+-        pc->pos_buf.assign(static_cast<size_t>(pos_len) * d_model, 0.0f);
+-        pc->pos_div_term.resize(static_cast<size_t>(d_model / 2));
+-        const float ln_10000 = std::log(10000.0f);
+-        for (int k = 0; k < d_model / 2; ++k) {
+-            pc->pos_div_term[static_cast<size_t>(k)] =
+-                std::exp(static_cast<float>(2 * k) * (-ln_10000 / static_cast<float>(d_model)));
+-        }
+-        for (int i = 0; i < pos_len; ++i) {
+-            const float pos = static_cast<float>(zero_index - i);
+-            float *     row = pc->pos_buf.data() + static_cast<size_t>(i) * d_model;
+-            for (int k = 0; k < d_model / 2; ++k) {
+-                const float div = pc->pos_div_term[static_cast<size_t>(k)];
+-                row[2 * k]      = std::sin(pos * div);
+-                row[2 * k + 1]  = std::cos(pos * div);
+-            }
+-        }
+-        ggml_backend_tensor_set(eb.pos_emb_in, pc->pos_buf.data(), 0, pc->pos_buf.size() * sizeof(float));
++        fill_streaming_pos_emb(pc, eb.pos_emb_in, d_model, zero_index);
+     }
+ 
+     // Conv pad mask: zeros post-GLU activations on pre_encode overhang
+@@ -3283,17 +3432,24 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+         transcribe::debug::dump_tensor("enc.conv.pad_mask", eb.conv_pad_mask_in, "encoder.conv.pad_mask");
+     }
+ 
+-    // Chunked_limited_with_rc mask. effective_T folds in NeMo's
+-    // conv-overhang pad_mask: the subsampling can emit T_enc >
+-    // session.total/samples_per_frame and those trailing frames would
+-    // otherwise contaminate every frame's attention scores (critical at
+-    // low-C/low-R).
++    // Chunked_limited_with_rc mask (cached across steady-state chunks).
+     if (eb.chunked_mask_in != nullptr) {
+-        const int          T_enc = static_cast<int>(eb.chunked_mask_in->ne[0]);
+-        std::vector<float> mask_buf(static_cast<size_t>(T_enc) * static_cast<size_t>(T_enc));
+-        compute_chunked_limited_with_rc_mask(mask_buf.data(), T_enc, pc->buf_left_frames, pc->buf_chunk_frames,
+-                                             pc->buf_right_frames, effective_T);
+-        ggml_backend_tensor_set(eb.chunked_mask_in, mask_buf.data(), 0, mask_buf.size() * sizeof(float));
++        const int T_enc = static_cast<int>(eb.chunked_mask_in->ne[0]);
++        if (pc->buf_mask_T_enc != T_enc || pc->buf_mask_L != pc->buf_left_frames ||
++            pc->buf_mask_C != pc->buf_chunk_frames || pc->buf_mask_R != pc->buf_right_frames ||
++            pc->buf_mask_effective_T != effective_T ||
++            pc->buf_mask_cache.size() != static_cast<size_t>(T_enc) * static_cast<size_t>(T_enc)) {
++            pc->buf_mask_cache.resize(static_cast<size_t>(T_enc) * static_cast<size_t>(T_enc));
++            compute_chunked_limited_with_rc_mask(pc->buf_mask_cache.data(), T_enc, pc->buf_left_frames,
++                                                 pc->buf_chunk_frames, pc->buf_right_frames, effective_T);
++            pc->buf_mask_T_enc       = T_enc;
++            pc->buf_mask_L           = pc->buf_left_frames;
++            pc->buf_mask_C           = pc->buf_chunk_frames;
++            pc->buf_mask_R           = pc->buf_right_frames;
++            pc->buf_mask_effective_T = effective_T;
++        }
++        ggml_backend_tensor_set(eb.chunked_mask_in, pc->buf_mask_cache.data(), 0,
++                                pc->buf_mask_cache.size() * sizeof(float));
+     }
+ 
+     // Prompt one-hot upload (multilingual unified variants only). The
+@@ -3331,7 +3487,8 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+ 
+     // ----- Compute -----
+     const int64_t t_enc_start = ggml_time_us();
+-    if (const ggml_status gs = ggml_backend_sched_graph_compute(pc->sched, eb.graph); gs != GGML_STATUS_SUCCESS) {
++    if (const ggml_status gs = compute_sched_graph(pc, pm, eb.graph); gs != GGML_STATUS_SUCCESS) {
++        buf_cache.reset();
+         log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet buffered: sched_graph_compute failed (%d)", static_cast<int>(gs));
+         return TRANSCRIBE_ERR_BACKEND;
+     }
+@@ -3443,12 +3600,12 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+                                          2, "buffered_streaming.enc_out");
+     }
+ 
+-    // ----- Decode with carried RNN-T state -----
++    // ----- Decode with carried RNN-T + PhraseBoost state -----
+     const int64_t t_dec_start = ggml_time_us();
+     if (const transcribe_status st = decode_rnnt_greedy_streaming(
+             pm->host_decoder, enc_chunk, T_to_decode, d_enc, pc->stream_dec_state.lstm_state,
+             pc->stream_dec_state.prev_token_id, static_cast<int>(pc->stream_dec_state.frame_offset), pc->n_threads,
+-            pc->raw_tokens);
++            pc->raw_tokens, pc->stream_boost, &pc->stream_dec_state.boost_state);
+         st != TRANSCRIBE_OK) {
+         return st;
+     }
+@@ -3713,14 +3870,8 @@ transcribe_status stream_begin(transcribe_session *             session,
+ 
+     pc->stream_audio_input_samples = 0;
+ 
+-    // Vocabulary biasing is wired into the offline decoders only; say so
+-    // rather than drop the terms silently.
+-    if (run_params->n_vocabulary > 0) {
+-        log_msg(TRANSCRIBE_LOG_LEVEL_WARN,
+-                "parakeet: vocabulary terms are not applied on the streaming API yet; ignoring %d term(s) "
+-                "(use transcribe_run)",
+-                run_params->n_vocabulary);
+-    }
++    // Build / reuse vocabulary PhraseBoost automaton for streaming RNN-T decode.
++    pc->stream_boost = vocabulary_boost(pc, pm, run_params);
+ 
+     // -------- Buffered streaming path (parakeet-unified-en-0.6b) --------
+     //
+@@ -3749,8 +3900,9 @@ transcribe_status stream_begin(transcribe_session *             session,
+         pc->buf_samples_left    = static_cast<int64_t>(L_frames) * samples_per_frame;
+         pc->buf_samples_chunk   = static_cast<int64_t>(C_frames) * samples_per_frame;
+         pc->buf_samples_right   = static_cast<int64_t>(R_frames) * samples_per_frame;
+-        pc->buf_next_audio_read = 0;
+-        pc->buf_ctx_left        = 0;
++        pc->buf_next_audio_read  = 0;
++        pc->buf_pcm_start_sample = 0;
++        pc->buf_ctx_left         = 0;
+         pc->buf_ctx_chunk       = 0;
+         pc->buf_ctx_right       = 0;
+         pc->buf_initialized     = false;
+@@ -3880,8 +4032,9 @@ transcribe_status stream_feed(transcribe_session *       session,
+             const int64_t num_new  = pc->buf_initialized ? static_cast<int64_t>(pc->buf_samples_chunk) :
+                                                            static_cast<int64_t>(pc->buf_samples_chunk) +
+                                                                static_cast<int64_t>(pc->buf_samples_right);
+-            const int64_t need_end = pc->buf_next_audio_read + num_new;
+-            if (need_end > static_cast<int64_t>(pc->stream_pcm_buffer.size())) {
++            const int64_t need_end  = pc->buf_next_audio_read + num_new;
++            const int64_t total_abs = pc->buf_pcm_start_sample + static_cast<int64_t>(pc->stream_pcm_buffer.size());
++            if (need_end > total_abs) {
+                 break;
+             }
+             if (const transcribe_status st = emit_buffered_chunk(pc, pm, num_new, /*is_last_chunk=*/false);
+@@ -3890,6 +4043,24 @@ transcribe_status stream_feed(transcribe_session *       session,
+             }
+             emitted = true;
+         }
++        // Trim already-consumed PCM behind the maximum [left | chunk | right] window
++        // so buffered streaming keeps O(1) audio RAM even on multi-hour dictations.
++        if (emitted) {
++            const int64_t window_keep =
++                static_cast<int64_t>(pc->buf_samples_left) + static_cast<int64_t>(pc->buf_samples_chunk) +
++                static_cast<int64_t>(pc->buf_samples_right);
++            const int64_t keep_from = pc->buf_next_audio_read - window_keep;
++            if (keep_from > pc->buf_pcm_start_sample) {
++                const int64_t drop =
++                    std::min<int64_t>(keep_from - pc->buf_pcm_start_sample,
++                                      static_cast<int64_t>(pc->stream_pcm_buffer.size()));
++                if (drop > 0) {
++                    pc->stream_pcm_buffer.erase(pc->stream_pcm_buffer.begin(),
++                                                pc->stream_pcm_buffer.begin() + static_cast<ptrdiff_t>(drop));
++                    pc->buf_pcm_start_sample += drop;
++                }
++            }
++        }
+         const bool tokens_changed = static_cast<int>(pc->raw_tokens.size()) != prev_n_tokens;
+         if (tokens_changed) {
+             rebuild_streaming_result_text(pc, pm);
+@@ -4077,6 +4248,22 @@ transcribe_status stream_finalize(transcribe_session * session, transcribe_strea
+         return TRANSCRIBE_ERR_INVALID_ARG;
+     }
+ 
++    // WO-11: Release ggml scheduler + compute_ctx + CPU work_data + idle enc_tp + oversized
++    // stream_pcm_buffer on scope exit (success, abort, error, or throw) so long streaming
++    // sessions do not pin ~57-59 MiB of compute scratch or multi-MiB audio buffers after finalization.
++    struct StreamFinalizeCleanupGuard {
++        ParakeetSession * pc;
++        ~StreamFinalizeCleanupGuard() {
++            if (pc != nullptr) {
++                pc->stream_pcm_buffer.clear();
++                if (pc->stream_pcm_buffer.capacity() > 64 * 1024) {
++                    std::vector<float>().swap(pc->stream_pcm_buffer);
++                }
++                pc->release_scratch();
++            }
++        }
++    } finalize_cleanup{ pc };
++
+     const int prev_n_tokens = static_cast<int>(pc->raw_tokens.size());
+ 
+     // -------- Buffered streaming finalize --------
+@@ -4084,7 +4271,7 @@ transcribe_status stream_finalize(transcribe_session * session, transcribe_strea
+     // EOS, then append R frames of silence so the final speech frames keep
+     // their trained lookahead. Synthetic samples are not counted as input.
+     if (pc->buf_active) {
+-        const int64_t total = static_cast<int64_t>(pc->stream_pcm_buffer.size());
++        const int64_t total = pc->buf_pcm_start_sample + static_cast<int64_t>(pc->stream_pcm_buffer.size());
+         // An exact C+R+k*C input leaves right context retained at EOS.
+         if (pc->buf_next_audio_read < total || pc->buf_ctx_right > 0) {
+             if (pc->poll_abort()) {
+@@ -4202,8 +4389,14 @@ transcribe_status stream_finalize(transcribe_session * session, transcribe_strea
+ 
+ void stream_reset(transcribe_session * session) {
+     auto * pc = static_cast<ParakeetSession *>(session);
+-    pc->stream_pcm_buffer.clear();  // keep the allocation
++    pc->stream_pcm_buffer.clear();
++    if (pc->stream_pcm_buffer.capacity() > 64 * 1024) {
++        std::vector<float>().swap(pc->stream_pcm_buffer);
++    }
+     pc->stream_audio_input_samples = 0;
++    pc->buf_pcm_start_sample       = 0;
++    // WO-11: Drop scheduler + compute_ctx + CPU work_data when resetting/cancelling a stream.
++    pc->release_scratch();
+ }
+ 
+ // Kind+slot probe. No run-slot extensions (always false on _RUN). On
 diff --git a/src/arch/parakeet/parakeet.h b/src/arch/parakeet/parakeet.h
-index fda5a19..33a05ee 100644
+index fda5a19..b267d88 100644
 --- a/src/arch/parakeet/parakeet.h
 +++ b/src/arch/parakeet/parakeet.h
-@@ -401,6 +401,13 @@ struct ParakeetSession final : public transcribe_session {
+@@ -271,9 +271,51 @@ struct ParakeetStreamingDecoderState {
+     // into stream-wide frame indices.
+     int64_t frame_offset = 0;
+ 
++    // Carried PhraseBoost automaton state across streaming chunks.
++    int32_t boost_state = 0;
++
+     bool initialized = false;
+ };
+ 
++// Scheduler-allocated steady-state buffered streaming graph. Reuses the
++// fixed-geometry [L | C | R] encoder topology across steady-state chunks
++// so buffered streaming avoids rebuilding 24 Conformer layers + reallocating
++// scheduler buffers on every chunk.
++struct ParakeetBufferedGraph {
++    ggml_cgraph * graph             = nullptr;
++    ggml_tensor * mel_in            = nullptr;
++    ggml_tensor * pos_emb_in        = nullptr;
++    ggml_tensor * conv_pad_mask_in  = nullptr;
++    ggml_tensor * chunked_mask_in   = nullptr;
++    ggml_tensor * prompt_one_hot_in = nullptr;
++    ggml_tensor * out               = nullptr;
++
++    int  mel_n_frames = -1;
++    int  left_frames  = -1;
++    int  chunk_frames = -1;
++    int  right_frames = -1;
++    int  effective_T  = -1;
++    int  kv_type      = -1;
++    bool ready        = false;
++
++    void reset() {
++        graph             = nullptr;
++        mel_in            = nullptr;
++        pos_emb_in        = nullptr;
++        conv_pad_mask_in  = nullptr;
++        chunked_mask_in   = nullptr;
++        prompt_one_hot_in = nullptr;
++        out               = nullptr;
++        mel_n_frames      = -1;
++        left_frames       = -1;
++        chunk_frames      = -1;
++        right_frames      = -1;
++        effective_T       = -1;
++        kv_type           = -1;
++        ready             = false;
++    }
++};
++
+ // Scheduler-allocated steady-state streaming graph. ggml graphs are
+ // multi-use for computation once allocated; retaining the fixed-geometry
+ // graph avoids rebuilding and re-allocating the same encoder topology for
+@@ -336,11 +378,15 @@ struct ParakeetSession final : public transcribe_session {
+     std::vector<float>       mel_buf;
+     std::vector<float>       pos_buf;
+     std::vector<float>       pos_div_term;
++    int                      pos_buf_len  = 0;
++    int                      pos_buf_d    = 0;
++    int                      pos_buf_zero = -1;
+     std::vector<float>       enc_host;
+     std::vector<TdtToken>    raw_tokens;
+     // Vocabulary biasing, rebuilt only when the run's terms change.
+-    std::vector<std::string> boost_terms;
+-    transcribe::PhraseBoost  boost;
++    std::vector<std::string>       boost_terms;
++    transcribe::PhraseBoost        boost;
++    const transcribe::PhraseBoost * stream_boost = nullptr;
+ 
+     // Multitalker bundle scratch: streaming-diarizer AOSC/FIFO state for
+     // the embedded sortformer forward (diarize=ON runs only).
+@@ -369,6 +415,13 @@ struct ParakeetSession final : public transcribe_session {
+     ParakeetStreamingCaches       stream_caches;
+     ParakeetStreamingDecoderState stream_dec_state;
+     ParakeetStreamingGraph        stream_graph;
++    ParakeetBufferedGraph         buf_graph;
++    std::vector<float>            buf_mask_cache;
++    int                           buf_mask_T_enc       = -1;
++    int                           buf_mask_L           = -1;
++    int                           buf_mask_C           = -1;
++    int                           buf_mask_R           = -1;
++    int                           buf_mask_effective_T = -1;
+ 
+     // ---- Buffered streaming state (parakeet-unified-en-0.6b) ----
+     //
+@@ -384,10 +437,13 @@ struct ParakeetSession final : public transcribe_session {
+     int64_t buf_samples_left    = 0;  // L * encoder_frame2audio_samples
+     int64_t buf_samples_chunk   = 0;
+     int64_t buf_samples_right   = 0;
+-    // Next sample index in stream_pcm_buffer to feed (= NeMo's
+-    // `left_sample` at the start of the next step). 0 at stream_begin;
+-    // advances by num_new_samples after each emit.
+-    int64_t buf_next_audio_read = 0;
++    // Next absolute sample index to feed (= NeMo's `left_sample` at the
++    // start of the next step). 0 at stream_begin; advances by num_new_samples
++    // after each emit. buf_pcm_start_sample tracks the absolute sample index
++    // of stream_pcm_buffer[0] so already-consumed PCM behind the left context
++    // is trimmed to keep memory O(1) on arbitrarily long streams.
++    int64_t buf_next_audio_read  = 0;
++    int64_t buf_pcm_start_sample = 0;
+     // Buffer's internal ContextSize. (0,0,0) at stream_begin; ramps up
+     // as audio arrives until it saturates at (samples_left, chunk, right).
+     int64_t buf_ctx_left        = 0;
+@@ -401,6 +457,13 @@ struct ParakeetSession final : public transcribe_session {
      int32_t buf_chunk_step      = 0;
      bool    buf_active          = false;
  

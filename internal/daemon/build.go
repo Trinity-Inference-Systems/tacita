@@ -223,9 +223,27 @@ func (f *fallbackRefiner) Warm() error {
 	return f.backup.Warm()
 }
 
+// vocabRefiner is an optional Refiner extension that passes custom vocabulary
+// terms directly into Parakeet's native PhraseBoost decoder.
+type vocabRefiner interface {
+	RecognizeWithVocab(samples []float32, vocab []string) ([]speech.Token, error)
+}
+
 func (f *fallbackRefiner) Recognize(samples []float32) ([]speech.Token, error) {
+	return f.RecognizeWithVocab(samples, nil)
+}
+
+func (f *fallbackRefiner) RecognizeWithVocab(samples []float32, vocab []string) ([]speech.Token, error) {
 	if f.usable() {
-		toks, err := f.primary.Recognize(samples)
+		var (
+			toks []speech.Token
+			err  error
+		)
+		if vr, ok := f.primary.(vocabRefiner); ok && len(vocab) > 0 {
+			toks, err = vr.RecognizeWithVocab(samples, vocab)
+		} else {
+			toks, err = f.primary.Recognize(samples)
+		}
 		if err == nil {
 			return toks, nil
 		}

@@ -689,9 +689,9 @@ function dictation() {
     group("When you finish", finish),
     voiceGroup(),
     group("Cleanup", [
-      row("Schizo post mode", "Everything lowercase with no punctuation or formatting. Custom words and filler removal still apply; numbers, emoji, spoken commands, snippets and AI polish are skipped.",
+      row("Flow mode", "Everything lowercase with no punctuation or formatting. Custom words and filler removal still apply; numbers, emoji, spoken commands, snippets and AI polish are skipped.",
         toggle(c.polish.schizo_post, (v) => saveQuiet("polish", "schizo_post", v))),
-      row("Clean up text", "Fix custom words, drop filler like “um” and “uh”, and repair glued words — all on this computer.",
+      row("Clean up text", "Fix custom words, drop filler like “um” and “uh”, and repair glued words, all on this computer.",
         toggle(c.polish.deterministic, (v) => saveQuiet("polish", "deterministic", v))),
       row("Remove filler words", null, toggle(c.polish.filler, (v) => saveQuiet("polish", "filler", v), !c.polish.deterministic)),
       row("Spoken emoji", "Say “thumbs up emoji” or “heart emoji” to insert 👍 ❤️.", toggle(c.polish.emoji, (v) => saveQuiet("polish", "emoji", v), !c.polish.deterministic)),
@@ -1113,8 +1113,8 @@ function system() {
     group("Data on this computer", ["config", "data", "logs", "testset"].map((k) => row({ config: "Settings file", data: "Data", logs: "Log", testset: "Saved test dictations" }[k],
       h("span", { class: "path selectable" }, S.boot.paths[k]), button("Show", () => reveal(k), { kind: "plain", small: true })))),
     group("About", [
-      row("Tacita", "Version " + S.boot.version + " · " + (isMac() ? "macOS" : "Linux"), null),
-      row("Speech engine", "sherpa-onnx with NVIDIA Parakeet Unified English (transcription), X-ASR (live preview), Silero VAD and a Zipformer wake-word model.", null),
+      row("Tacita", "Version " + S.boot.version + " · " + (isMac() ? "macOS" : (S.boot.platform === "windows" ? "Windows" : "Linux")), null),
+      row("Speech engine", "transcribe.cpp with NVIDIA Parakeet Unified English 0.6B (Metal, Vulkan, or CPU) alongside sherpa-onnx for X-ASR live preview, Silero VAD, wake words, and meeting speakers.", null),
     ]));
 }
 

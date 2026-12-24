@@ -13,8 +13,9 @@ type Vulkan struct{}
 // NewVulkan reports that this build has no Vulkan recognizer.
 func NewVulkan(VulkanConfig) (*Vulkan, error) { return nil, ErrNoVulkan }
 
-func (*Vulkan) Backend() string                      { return "" }
-func (*Vulkan) Warm() error                          { return ErrNoVulkan }
-func (*Vulkan) Recognize([]float32) ([]Token, error) { return nil, ErrNoVulkan }
-func (*Vulkan) Close()                               {}
-func (*Vulkan) Trim()                                {}
+func (*Vulkan) Backend() string                                         { return "" }
+func (*Vulkan) Warm() error                                             { return ErrNoVulkan }
+func (*Vulkan) Recognize([]float32) ([]Token, error)                    { return nil, ErrNoVulkan }
+func (*Vulkan) RecognizeWithVocab([]float32, []string) ([]Token, error) { return nil, ErrNoVulkan }
+func (*Vulkan) Close()                                                  {}
+func (*Vulkan) Trim()                                                   {}

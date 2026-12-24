@@ -349,7 +349,7 @@ func (d *Daemon) process(samples []float32) {
 				continue
 			}
 			d.log.Printf("WAKE detected")
-			d.wake("WAKE", cfg.Meeting.Mode)
+			d.wake("WAKE", cfg.Meeting.Mode, false)
 			break
 		}
 	case Listening:
@@ -574,9 +574,9 @@ func (d *Daemon) handle(c command) {
 		switch state {
 		case Idle:
 			if d.ensureSource() {
-				d.wake("", mode)
-				if c.name == "raw" {
-					d.raw = true
+				raw := c.name == "raw"
+				d.wake("", mode, raw)
+				if raw {
 					d.opts.Overlay.Show("Raw dictation", "info")
 				}
 			}
@@ -585,7 +585,7 @@ func (d *Daemon) handle(c command) {
 		}
 	case "start":
 		if state == Idle && d.ensureSource() {
-			d.wake("", d.cfg().Meeting.Mode)
+			d.wake("", d.cfg().Meeting.Mode, false)
 		}
 	case "stop":
 		if state == Listening {
@@ -593,7 +593,7 @@ func (d *Daemon) handle(c command) {
 		}
 	case "ptt":
 		if state == Idle && d.ensureSource() {
-			d.wake("", d.cfg().Meeting.Mode)
+			d.wake("", d.cfg().Meeting.Mode, false)
 			d.ptt = true
 		}
 	case "ptt_stop":

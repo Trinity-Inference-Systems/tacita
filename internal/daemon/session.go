@@ -10,6 +10,7 @@ import (
 	"gitlab.com/integral-inference/tacita/internal/audio"
 	"gitlab.com/integral-inference/tacita/internal/config"
 	"gitlab.com/integral-inference/tacita/internal/meeting"
+	"gitlab.com/integral-inference/tacita/internal/speech"
 	"gitlab.com/integral-inference/tacita/internal/transcript"
 )
 
@@ -31,7 +32,8 @@ func previewTail(text string) string {
 }
 
 // wake opens a session in mode. keyword is "WAKE" for a spoken trigger.
-func (d *Daemon) wake(keyword, mode string) {
+// When raw is true, custom words, Words on Screen, and decoder boosting are skipped.
+func (d *Daemon) wake(keyword, mode string, raw bool) {
 	if mode != config.ModeDictation {
 		if err := d.engines.Meeting.CheckModels(); err != nil {
 			d.log.Printf("%s unavailable (%v)", mode, err)
@@ -60,7 +62,7 @@ func (d *Daemon) wake(keyword, mode string) {
 	d.sessionMode = mode
 	d.startedAt = time.Now()
 	d.mu.Unlock()
-	if mode == config.ModeDictation && d.cfg().Dictation.ScreenContext {
+	if !raw && mode == config.ModeDictation && d.cfg().Dictation.ScreenContext {
 		d.captureScreenContext(token)
 	}
 	d.wakeKW = keyword
@@ -76,7 +78,7 @@ func (d *Daemon) wake(keyword, mode string) {
 		d.opts.Overlay.Show("Collaborative recording", "info")
 	}
 	d.opts.Cues.Play("listening")
-	d.smode, d.ptt, d.raw = mode, false, false
+	d.smode, d.ptt, d.raw = mode, false, raw
 	// A spoken trigger opens the turn empty so wake audio is never
 	// transcribed. A key or click keeps a moment of pre-trigger audio so
 	// speech that began with the press is not clipped. Either way the
@@ -89,7 +91,7 @@ func (d *Daemon) wake(keyword, mode string) {
 		}
 		d.turn.RetainLast(d.cfg().Audio.PreRoll)
 	}
-	d.startTranscript(token, mode, keyword == "WAKE")
+	d.startTranscript(token, mode, keyword == "WAKE", raw)
 	d.streamOpen = false
 	d.lastPreview = ""
 	d.sessionT0 = time.Now()
@@ -126,9 +128,30 @@ const longPause = 1.5
 
 // decoder decodes a transcript window with the offline recognizer.
 func (d *Daemon) decoder() transcript.Decoder {
+	return d.decoderFor(0, "", false)
+}
+
+// decoderFor decodes a transcript window for a session, passing active custom
+// vocabulary and Words-on-Screen terms into native PhraseBoost decoders except
+// during raw dictation.
+func (d *Daemon) decoderFor(token int64, mode string, raw bool) transcript.Decoder {
 	refiner := d.engines.Refiner
+	vr, hasVocab := refiner.(vocabRefiner)
 	return func(samples []float32) ([]transcript.Token, error) {
-		toks, err := refiner.Recognize(audio.Normalized(samples))
+		norm := audio.Normalized(samples)
+		var (
+			toks []speech.Token
+			err  error
+		)
+		if !raw && hasVocab {
+			if vocab := d.sessionBoostTerms(token, mode); len(vocab) > 0 {
+				toks, err = vr.RecognizeWithVocab(norm, vocab)
+			} else {
+				toks, err = refiner.Recognize(norm)
+			}
+		} else {
+			toks, err = refiner.Recognize(norm)
+		}
 		out := make([]transcript.Token, len(toks))
 		for i, t := range toks {
 			out[i] = transcript.Token{Text: t.Text, Start: t.Start, LogProb: t.LogProb}
@@ -141,17 +164,19 @@ func (d *Daemon) decoder() transcript.Decoder {
 // starts it with the turn's retained onset and keeps a recoverable draft;
 // meeting transcripts start with the recording so word times match its
 // audio.
-func (d *Daemon) startTranscript(token int64, mode string, wake bool) {
+func (d *Daemon) startTranscript(token int64, mode string, wake, raw bool) {
 	var opts transcript.Options
 	if mode == config.ModeDictation {
 		opts.OnUpdate = func(toks []transcript.Token) { d.saveDraft(token, transcript.Text(toks), wake) }
-		// Building the phonetic matcher after a words change overlaps speech.
-		go d.warmKnownWords()
+		if !raw {
+			// Building the phonetic matcher after a words change overlaps speech.
+			go d.warmKnownWords()
+		}
 	}
 	if d.stream != nil {
 		d.stream.Cancel() // a session that ended without handing its transcript on
 	}
-	d.stream = transcript.New(d.decoder(), opts)
+	d.stream = transcript.New(d.decoderFor(token, mode, raw), opts)
 	if mode == config.ModeDictation {
 		onset := d.turn.Audio()
 		d.stream.Append(onset, false)
