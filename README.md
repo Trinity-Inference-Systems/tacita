@@ -1,6 +1,6 @@
 # Tacita
 
-**Talk instead of typing, on your own computer.** Tacita is a free, open-source dictation app for macOS, Windows and Linux (GNOME). Hold a key, speak, let go: the text appears wherever your cursor is. It can also take meeting notes with the speakers labelled.
+**Talk instead of typing, on your own computer.** Tacita is a free, open-source dictation app for macOS, Windows and Linux (Wayland). Hold a key, speak, let go: the text appears wherever your cursor is. It can also take meeting notes with the speakers labelled.
 
 Speech recognition runs on your machine with [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (NVIDIA's [Parakeet Unified English](https://huggingface.co/nvidia/parakeet-unified-en-0.6b) 0.6B model) and [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (live preview, voice activity, wake words and meeting speakers). Your voice never leaves the computer. There is no account, subscription or usage limit. If you like the hold-a-key-and-talk workflow of apps such as [Wispr Flow](https://wisprflow.ai) but want it free, open source and self-hosted, this is that.
 
