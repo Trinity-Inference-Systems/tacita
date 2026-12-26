@@ -81,3 +81,29 @@ func TestWO04ParakeetUltraDesktopFlowPreservesDecimalComma(t *testing.T) {
 		t.Fatalf("Flow pasted = %q, want %q", got[0].text, want)
 	}
 }
+
+func TestWO04CohereDesktopNoZipformerAndChineseCleanup(t *testing.T) {
+	h := newHarness(t, func(c *config.Config) {
+		c.ASR.Model = config.ModelCohere
+		c.ASR.Language = "zh"
+		c.UI.LivePreview = true
+		c.Polish.Filler = true
+		c.Dictation.FilterBackground = false
+	})
+	h.asr = &fakeStreaming{final: ""}
+	h.ref.texts = []string{"呃呃，今天天气真好。"}
+
+	h.run(silence(2), []step{h.send("push")}, talk(10), silence(4), []step{h.send("push")}, silence(2))
+
+	got := h.ins.all()
+	if len(got) != 1 {
+		t.Fatalf("expected 1 pasted dictation, got %d (%+v)", len(got), got)
+	}
+	want := "今天天气真好。"
+	if got[0].text != want {
+		t.Fatalf("Cohere zh pasted = %q, want %q", got[0].text, want)
+	}
+	if len(h.d.alternates) != 0 {
+		t.Errorf("expected empty alternates for Cohere model, got %v", h.d.alternates)
+	}
+}

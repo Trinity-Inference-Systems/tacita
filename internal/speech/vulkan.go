@@ -14,6 +14,7 @@ package speech
 #ifdef __GLIBC__
 #include <malloc.h>
 #endif
+#include <transcribe/cohere_v2.h>
 #include <transcribe/parakeet.h>
 
 // warnings keeps the library's warnings and errors and drops its per-run
@@ -35,6 +36,56 @@ static void trim(void) {
 static inline void run_set_vocab(struct transcribe_run_params *rp, char **terms, int n) {
 	rp->vocabulary = (const char * const *)terms;
 	rp->n_vocabulary = n;
+}
+
+static inline void run_set_cohere_opts(struct transcribe_run_params *rp, const char *lang, int clean_style) {
+	rp->transcript_style = clean_style ? TRANSCRIBE_TRANSCRIPT_STYLE_CLEAN : TRANSCRIBE_TRANSCRIPT_STYLE_VERBATIM;
+	if (lang && *lang) {
+		rp->language = lang;
+	}
+}
+
+static inline transcribe_status run_buffered_cohere(
+	struct transcribe_session *sess,
+	const float *samples,
+	int n_samples,
+	const struct transcribe_run_params *rp,
+	int32_t max_chunk_ms,
+	int32_t overlap_ms
+) {
+	struct transcribe_cohere_buffered_stream_ext ext;
+	transcribe_cohere_buffered_stream_ext_init(&ext);
+	ext.max_chunk_ms = max_chunk_ms;
+	ext.overlap_ms = overlap_ms;
+	ext.preview_interval_ms = 0;
+
+	struct transcribe_stream_params sp;
+	transcribe_stream_params_init(&sp);
+	sp.commit_policy = TRANSCRIBE_STREAM_COMMIT_ON_FINALIZE;
+	sp.family = &ext.ext;
+
+	transcribe_status st = transcribe_stream_begin(sess, rp, &sp);
+	if (st != TRANSCRIBE_OK) {
+		return st;
+	}
+	const int step = 16000; // 1.0 s chunks at 16 kHz
+	struct transcribe_stream_update upd;
+	for (int off = 0; off < n_samples; off += step) {
+		int n = n_samples - off;
+		if (n > step) n = step;
+		transcribe_stream_update_init(&upd);
+		st = transcribe_stream_feed(sess, samples + off, n, &upd);
+		if (st != TRANSCRIBE_OK) {
+			transcribe_stream_reset(sess);
+			return st;
+		}
+	}
+	transcribe_stream_update_init(&upd);
+	st = transcribe_stream_finalize(sess, &upd);
+	if (st != TRANSCRIBE_OK) {
+		transcribe_stream_reset(sess);
+	}
+	return st;
 }
 
 static inline transcribe_status run_buffered_parakeet(
@@ -88,8 +139,10 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 	"unsafe"
 )
 
@@ -113,13 +166,14 @@ func initBackends() error {
 // loaded lazily from a GGUF file. It is safe for concurrent use; decodes are
 // serialized, as the library allows one run in flight per model.
 type Vulkan struct {
-	cfg   VulkanConfig
-	mu    sync.Mutex
-	model *C.struct_transcribe_model
-	sess  *C.struct_transcribe_session
-	runs  int
-	last  time.Time   // end of the latest decode
-	idle  *time.Timer // trims TrimIdle after the latest decode
+	cfg      VulkanConfig
+	mu       sync.Mutex
+	model    *C.struct_transcribe_model
+	sess     *C.struct_transcribe_session
+	isCohere bool
+	runs     int
+	last     time.Time   // end of the latest decode
+	idle     *time.Timer // trims TrimIdle after the latest decode
 }
 
 // NewVulkan checks that the GGUF file exists; the model loads on Warm or
@@ -177,11 +231,21 @@ func (v *Vulkan) load() error {
 		v.model = nil
 		return err
 	}
+	v.isCohere = bool(C.transcribe_model_accepts_ext_kind(
+		v.model, C.TRANSCRIBE_EXT_SLOT_STREAM, C.TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM,
+	))
 	if err := v.open(); err != nil {
 		v.free()
 		return err
 	}
-	if _, err := v.run(make([]float32, sampleRate), nil); err != nil {
+	probe := make([]float32, sampleRate)
+	if v.isCohere {
+		// -80 dBFS sample avoids tripping cohere_v2's -120 dBFS digital-silence guard during shader warmup.
+		for i := range probe {
+			probe[i] = 1e-4
+		}
+	}
+	if _, err := v.run(probe, nil); err != nil {
 		v.free()
 		return fmt.Errorf("probe decode: %w", err)
 	}
@@ -192,6 +256,9 @@ func (v *Vulkan) open() error {
 	var sp C.struct_transcribe_session_params
 	C.transcribe_session_params_init(&sp)
 	sp.n_threads = C.int(v.cfg.Threads)
+	if v.isCohere {
+		sp.kv_type = C.TRANSCRIBE_KV_TYPE_F16
+	}
 	if err := check(C.transcribe_session_init(v.model, &sp, &v.sess), "session"); err != nil {
 		v.sess = nil
 		return err
@@ -256,7 +323,22 @@ func (v *Vulkan) run(samples []float32, vocab []string) ([]Token, error) {
 	}
 	var rp C.struct_transcribe_run_params
 	C.transcribe_run_params_init(&rp)
-	rp.timestamps = C.TRANSCRIBE_TIMESTAMPS_TOKEN
+	if v.isCohere {
+		rp.timestamps = C.TRANSCRIBE_TIMESTAMPS_WORD
+		var cLang *C.char
+		lang := strings.ToLower(strings.TrimSpace(v.cfg.Language))
+		if lang != "" && lang != "auto" && isCohereLanguage(lang) {
+			cLang = C.CString(lang)
+			defer C.free(unsafe.Pointer(cLang))
+		}
+		cleanInt := C.int(0)
+		if v.cfg.CleanStyle {
+			cleanInt = 1
+		}
+		C.run_set_cohere_opts(&rp, cLang, cleanInt)
+	} else {
+		rp.timestamps = C.TRANSCRIBE_TIMESTAMPS_TOKEN
+	}
 	if len(vocab) > 0 {
 		n := len(vocab)
 		arr := C.malloc(C.size_t(n) * C.size_t(unsafe.Sizeof((*C.char)(nil))))
@@ -282,16 +364,28 @@ func (v *Vulkan) run(samples []float32, vocab []string) ([]Token, error) {
 			}
 		}
 	}
-	const bufferedStreamThresholdSamples = 20 * sampleRate
+	thresholdSamples := 20 * sampleRate
+	if v.isCohere {
+		thresholdSamples = 35 * sampleRate
+	}
 	usedBufferedStream := false
 	var st C.transcribe_status
-	if len(samples) > bufferedStreamThresholdSamples {
-		// Bounded rolling window buf(70,40,30) (left=5.6s, chunk=3.2s, right=2.4s -> 11.2s)
-		// keeps Parakeet inside its peak-accuracy window and caps encoder scratch on >20 s chunks.
-		st = C.run_buffered_parakeet(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp, 5600, 3200, 2400)
-		if st == C.TRANSCRIBE_ERR_INVALID_ARG && rp.n_vocabulary > 0 {
-			C.run_set_vocab(&rp, nil, 0)
+	if len(samples) > thresholdSamples {
+		if v.isCohere {
+			rp.timestamps = C.TRANSCRIBE_TIMESTAMPS_NONE
+			st = C.run_buffered_cohere(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp, 15000, 5000)
+			if st == C.TRANSCRIBE_ERR_INVALID_ARG && rp.n_vocabulary > 0 {
+				C.run_set_vocab(&rp, nil, 0)
+				st = C.run_buffered_cohere(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp, 15000, 5000)
+			}
+		} else {
+			// Bounded rolling window buf(70,40,30) (left=5.6s, chunk=3.2s, right=2.4s -> 11.2s)
+			// keeps Parakeet inside its peak-accuracy window and caps encoder scratch on >20 s chunks.
 			st = C.run_buffered_parakeet(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp, 5600, 3200, 2400)
+			if st == C.TRANSCRIBE_ERR_INVALID_ARG && rp.n_vocabulary > 0 {
+				C.run_set_vocab(&rp, nil, 0)
+				st = C.run_buffered_parakeet(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp, 5600, 3200, 2400)
+			}
 		}
 		if st == C.TRANSCRIBE_OK {
 			usedBufferedStream = true
@@ -329,6 +423,13 @@ func (v *Vulkan) run(samples []float32, vocab []string) ([]Token, error) {
 			t.LogProb = float32(math.Log(p))
 		}
 		out = append(out, t)
+	}
+	if len(out) == 0 {
+		// cohere_v2 populates full_text and optional word timestamps while leaving tokens empty.
+		fullText := strings.TrimSpace(C.GoString(C.transcribe_full_text(v.sess)))
+		if fullText != "" {
+			out = buildTimedTokensFromWords(v.sess, fullText)
+		}
 	}
 	if usedBufferedStream && maxT0 == 0 && len(out) > 1 {
 		durSec := float64(len(samples)) / float64(sampleRate)
@@ -381,4 +482,67 @@ func (v *Vulkan) Close() {
 		v.idle.Stop()
 	}
 	v.free()
+}
+
+func isCohereLanguage(lang string) bool {
+	switch lang {
+	case "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh":
+		return true
+	default:
+		return false
+	}
+}
+
+// buildTimedTokensFromWords projects cohere_v2 word timestamps onto exact slices
+// of fullText so concatenating the emitted Token.Text reproduces fullText byte-for-byte
+// (preserving 100% of punctuation and CJK/spaced script spacing) while giving
+// transcript.Stream true per-word pause-cut timestamps.
+func buildTimedTokensFromWords(sess *C.struct_transcribe_session, fullText string) []Token {
+	nw := int(C.transcribe_n_words(sess))
+	if nw <= 0 {
+		return []Token{{Text: fullText, Start: 0}}
+	}
+	out := make([]Token, 0, nw)
+	pos := 0
+	for i := range nw {
+		var w C.struct_transcribe_word
+		C.transcribe_word_init(&w)
+		if C.transcribe_get_word(sess, C.int(i), &w) != C.TRANSCRIBE_OK {
+			continue
+		}
+		wt := strings.TrimSpace(C.GoString(w.text))
+		if wt == "" {
+			continue
+		}
+		start := float64(w.t0_ms) / 1000.0
+		searchEnd := min(len(fullText), pos+len(wt)+32)
+		for searchEnd < len(fullText) && !utf8.RuneStart(fullText[searchEnd]) {
+			searchEnd++
+		}
+		window := fullText[pos:searchEnd]
+		idx := strings.Index(window, wt)
+		if idx < 0 {
+			lowWin := strings.ToLower(window)
+			lowWt := strings.ToLower(wt)
+			if len(lowWin) == len(window) && len(lowWt) == len(wt) {
+				idx = strings.Index(lowWin, lowWt)
+			}
+		}
+		if idx < 0 {
+			continue
+		}
+		end := pos + idx + len(wt)
+		if end > len(fullText) || (end < len(fullText) && !utf8.RuneStart(fullText[end])) {
+			continue
+		}
+		out = append(out, Token{Text: fullText[pos:end], Start: start})
+		pos = end
+	}
+	if len(out) == 0 {
+		return []Token{{Text: fullText, Start: 0}}
+	}
+	if pos < len(fullText) {
+		out[len(out)-1].Text += fullText[pos:]
+	}
+	return out
 }

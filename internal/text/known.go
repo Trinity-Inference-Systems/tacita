@@ -144,10 +144,15 @@ func (k *Known) Matcher() *phonetic.Matcher {
 	return k.matcher
 }
 
-// IPAMatcher returns a cached 24-EU Epitran-IPA + PanPhon matcher for lang,
-// guarded by dictLookup (e.g. <lang>.hextm Reader.Contains) when available.
-// dictGen changes whenever a language pack is installed or hot-reloaded.
+// IPAMatcher returns a cached 30-language Epitran-IPA + PanPhon / CJK homophone
+// matcher for lang, guarded by dictLookup (e.g. <lang>.hextm or <lang>.valid)
+// and optional readingLookup (zh.unihan / ja.readings) when available.
 func (k *Known) IPAMatcher(lang string, dictLookup func(string) bool, dictGen uint64) *ipa.Matcher {
+	return k.IPAMatcherWithReadings(lang, dictLookup, nil, dictGen)
+}
+
+// IPAMatcherWithReadings extends IPAMatcher with zero-copy CJK reading lookup (zh.unihan / ja.readings).
+func (k *Known) IPAMatcherWithReadings(lang string, dictLookup func(string) bool, readingLookup func(string) []string, dictGen uint64) *ipa.Matcher {
 	if k == nil || len(k.entries) == 0 || lang == "" || lang == "en" || lang == "unknown" {
 		return nil
 	}
@@ -155,7 +160,11 @@ func (k *Known) IPAMatcher(lang string, dictLookup func(string) bool, dictGen ui
 	if dictLookup != nil {
 		hasDict = "1"
 	}
-	cacheKey := lang + ":" + hasDict + ":" + strconv.FormatUint(dictGen, 10)
+	hasRead := "0"
+	if readingLookup != nil {
+		hasRead = "1"
+	}
+	cacheKey := lang + ":" + hasDict + ":" + hasRead + ":" + strconv.FormatUint(dictGen, 10)
 	k.ipaMu.Lock()
 	defer k.ipaMu.Unlock()
 	if k.ipaMatchers == nil {
@@ -170,6 +179,7 @@ func (k *Known) IPAMatcher(lang string, dictLookup func(string) bool, dictGen ui
 	}
 	opts := ipa.DefaultOptions()
 	opts.DictLookup = dictLookup
+	opts.ReadingLookup = readingLookup
 	m := ipa.NewMatcher(lang, entries, opts)
 	// Evict stale entries for this language on generation bump.
 	prefix := lang + ":"

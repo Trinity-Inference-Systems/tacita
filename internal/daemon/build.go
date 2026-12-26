@@ -187,10 +187,12 @@ func finalRefiner(cfg *config.Config, sherpa closingRefiner, logger Logger) clos
 	if err == nil {
 		var v *speech.Vulkan
 		v, err = speech.NewVulkan(speech.VulkanConfig{
-			Model:    gguf,
-			Backend:  cfg.ASR.Engine,
-			Threads:  cfg.ASR.Threads,
-			TrimIdle: vulkanTrimIdle,
+			Model:      gguf,
+			Backend:    cfg.ASR.Engine,
+			Threads:    cfg.ASR.Threads,
+			Language:   cfg.EffectiveLanguage(),
+			CleanStyle: cfg.Polish.Deterministic,
+			TrimIdle:   vulkanTrimIdle,
 		})
 		if err == nil {
 			return &fallbackRefiner{primary: v, backup: sherpa, log: logger}

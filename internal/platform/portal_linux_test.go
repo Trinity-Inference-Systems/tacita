@@ -423,9 +423,9 @@ func TestConfirmedShortcutsAreBoundAgain(t *testing.T) {
 	desktop(t, "wayland", "GNOME")
 	fakeGsettings(t, "[]")
 	portalShortcuts = shortcutPortal{}
-	t.Cleanup(UnregisterHotkeys)
 	bindWait = 50 * time.Millisecond
 	t.Cleanup(func() { bindWait = 2 * time.Second })
+	t.Cleanup(UnregisterHotkeys)
 	f.set(func() { f.bindDelay = 300 * time.Millisecond })
 	keys, _ := config.Default().Hotkeys.Parse()
 	if err := RegisterHotkeys(keys, func(HotkeyAction, bool) {}); err != nil {

@@ -73,4 +73,19 @@ func TestWO04MultilingualModelAndLanguageConfig(t *testing.T) {
 	if RecommendedModelForLanguage("uk") != ModelUltra {
 		t.Fatalf("uk should recommend ModelUltra")
 	}
+	for _, lang := range []string{"zh", "ja", "ko", "vi", "ar", "el", "zh-CN", "ja-JP"} {
+		if got := RecommendedModelForLanguage(lang); got != ModelCohere {
+			t.Fatalf("%s should recommend ModelCohere, got %q", lang, got)
+		}
+	}
+	autoJA, err := Parse("[asr]\nlanguage = \"ja\"\n")
+	if err != nil {
+		t.Fatalf("parse language=ja failed: %v", err)
+	}
+	if !autoJA.IsCohereModel() || !autoJA.IsMultilingualModel() || autoJA.EffectiveLanguage() != "ja" {
+		t.Fatalf("language=ja should auto-route to cohere/ja, got model=%q lang=%q", autoJA.ASR.Model, autoJA.EffectiveLanguage())
+	}
+	if !strings.Contains(autoJA.EffectiveFinalGGUF(), "cohere-transcribe-2.0-nano-UD-MXFP4-Q6-GPTQ.gguf") {
+		t.Fatalf("unexpected cohere GGUF path: %q", autoJA.EffectiveFinalGGUF())
+	}
 }

@@ -127,15 +127,34 @@ func speechGatedLevel(samples []float32, floor *float32) float32 {
 	return float32(v)
 }
 
+type cjkPack struct {
+	valid    *hextm.SortedLineIndex
+	readings *hextm.SortedLineIndex
+}
+
+func (c *cjkPack) close() {
+	if c == nil {
+		return
+	}
+	if c.valid != nil {
+		_ = c.valid.Close()
+	}
+	if c.readings != nil {
+		_ = c.readings.Close()
+	}
+}
+
 type langpackCache struct {
 	mu      sync.RWMutex
 	dir     string
 	readers map[string]*hextm.Reader
+	cjk     map[string]*cjkPack
 	gen     atomic.Uint64
 }
 
 var sharedLangpacks = &langpackCache{
 	readers: map[string]*hextm.Reader{},
+	cjk:     map[string]*cjkPack{},
 }
 
 func setLangpackDir(dir string) {
@@ -150,6 +169,10 @@ func setLangpackDir(dir string) {
 			_ = r.Close()
 		}
 		delete(sharedLangpacks.readers, k)
+	}
+	for k, c := range sharedLangpacks.cjk {
+		c.close()
+		delete(sharedLangpacks.cjk, k)
 	}
 	sharedLangpacks.dir = dir
 	sharedLangpacks.gen.Add(1)
@@ -166,13 +189,75 @@ func evictLangpack(lang string) {
 			}
 			delete(sharedLangpacks.readers, k)
 		}
-	} else if r, ok := sharedLangpacks.readers[lang]; ok {
-		if r != nil {
-			_ = r.Close()
+		for k, c := range sharedLangpacks.cjk {
+			c.close()
+			delete(sharedLangpacks.cjk, k)
 		}
-		delete(sharedLangpacks.readers, lang)
+	} else {
+		if r, ok := sharedLangpacks.readers[lang]; ok {
+			if r != nil {
+				_ = r.Close()
+			}
+			delete(sharedLangpacks.readers, lang)
+		}
+		if c, ok := sharedLangpacks.cjk[lang]; ok {
+			c.close()
+			delete(sharedLangpacks.cjk, lang)
+		}
 	}
 	sharedLangpacks.gen.Add(1)
+}
+
+func openCJKPack(dir, lang string) *cjkPack {
+	sub := dir
+	validName := lang + ".valid"
+	readName := "zh.unihan"
+	if lang == "ja" {
+		readName = "ja.readings"
+	}
+	vp := sub + "/" + validName
+	rp := sub + "/" + readName
+	if _, err := hextm.OpenSortedLineIndex(vp); err != nil {
+		vp = sub + "/" + lang + "/" + validName
+		rp = sub + "/" + lang + "/" + readName
+	}
+	vIdx, vErr := hextm.OpenSortedLineIndex(vp)
+	rIdx, rErr := hextm.OpenSortedLineIndex(rp)
+	if vErr != nil && rErr != nil {
+		return nil
+	}
+	return &cjkPack{valid: vIdx, readings: rIdx}
+}
+
+func getCJKPack(lang string) (*cjkPack, uint64) {
+	lang = strings.ToLower(strings.TrimSpace(lang))
+	sharedLangpacks.mu.RLock()
+	dir := sharedLangpacks.dir
+	p, cached := sharedLangpacks.cjk[lang]
+	gen := sharedLangpacks.gen.Load()
+	sharedLangpacks.mu.RUnlock()
+	if dir == "" {
+		return nil, gen
+	}
+	if cached {
+		return p, gen
+	}
+	loaded := openCJKPack(dir, lang)
+	sharedLangpacks.mu.Lock()
+	if sharedLangpacks.dir != dir {
+		sharedLangpacks.mu.Unlock()
+		loaded.close()
+		return nil, sharedLangpacks.gen.Load()
+	}
+	if existing, ok := sharedLangpacks.cjk[lang]; ok {
+		sharedLangpacks.mu.Unlock()
+		loaded.close()
+		return existing, sharedLangpacks.gen.Load()
+	}
+	sharedLangpacks.cjk[lang] = loaded
+	gen = sharedLangpacks.gen.Load()
+	sharedLangpacks.mu.Unlock()
+	return loaded, gen
 }
 
 func getLangpack(lang string) (*hextm.Reader, uint64) {
@@ -340,6 +425,26 @@ func (f *formatter) formatLang(raw string, flags int32, lang string) string {
 	if flags&fmtPhonetic != 0 {
 		if effectiveLang == "en" {
 			opts.Phonetic = f.known.Matcher()
+		} else if effectiveLang == "zh" || effectiveLang == "ja" {
+			cp, gen := getCJKPack(effectiveLang)
+			var dictLookup func(string) bool
+			var readLookup func(string) []string
+			if cp != nil {
+				if cp.valid != nil {
+					dictLookup = cp.valid.Contains
+				}
+				if cp.readings != nil {
+					rIdx := cp.readings
+					readLookup = func(k string) []string {
+						v, ok := rIdx.LookupValue(k)
+						if !ok || v == "" {
+							return nil
+						}
+						return strings.Split(v, ",")
+					}
+				}
+			}
+			opts.IPAPhonetic = f.known.IPAMatcherWithReadings(effectiveLang, dictLookup, readLookup, gen)
 		} else if effectiveLang != "unknown" {
 			reader, gen := getLangpack(effectiveLang)
 			var lookup func(string) bool
@@ -377,20 +482,24 @@ func (f *formatter) smartInsertLang(beforeCursor, dictated string, isRaw bool, l
 	}
 
 	first, _ := utf8.DecodeRuneInString(dictated)
-	leadingClosingOrPunct := strings.ContainsRune(",.!?;:)]}”’»", first)
+	leadingClosingOrPunct := strings.ContainsRune(",.!?;:)]}”’»，。！？；：、）」』】》〉،؛؟", first)
 
 	beforeTrim := strings.TrimRight(beforeCursor, " \t")
 	needsSpace := false
 	if beforeCursor != "" && !leadingClosingOrPunct {
 		last, _ := utf8.DecodeLastRuneInString(beforeCursor)
-		if !unicode.IsSpace(last) && !strings.ContainsRune("([{\"“‘„«¿¡\n\r", last) {
+		if !unicode.IsSpace(last) &&
+			!strings.ContainsRune("([{\"“‘„«¿¡（「『【《〈\n\r", last) &&
+			!text.IsCJKNoSpaceRune(last) &&
+			!text.IsCJKNoSpaceRune(first) {
 			needsSpace = true
 		}
 	}
 	midSentence := false
-	if !isRaw && beforeTrim != "" {
+	if !isRaw && beforeTrim != "" && !text.IsUncasedLanguage(effectiveLang) {
 		last, _ := utf8.DecodeLastRuneInString(beforeTrim)
-		if !strings.ContainsRune(".!?\n\r([{\"“‘„«¿¡", last) {
+		endsGreekQ := (effectiveLang == "el" && (last == ';' || last == '\u037E'))
+		if !endsGreekQ && !strings.ContainsRune(".!?\n\r([{\"“‘„«¿¡。！？؟（「『【《〈", last) {
 			midSentence = true
 		}
 	}

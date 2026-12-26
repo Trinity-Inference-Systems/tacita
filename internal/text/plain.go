@@ -37,6 +37,7 @@ func PlainForLang(s, lang string) string {
 	var b strings.Builder
 	b.Grow(len(s))
 	space := false
+	var lastOut rune
 	for i, r := range runes {
 		switch {
 		case r == '\'' || r == '’':
@@ -45,22 +46,32 @@ func PlainForLang(s, lang string) string {
 			if decimalComma {
 				// European decimal comma ("3,5", "12,50"): always preserve.
 				b.WriteRune(r)
+				lastOut = r
 			} else if isEnglishThousandsComma(runes, i) {
 				// Join thousands separators ("1,200" -> "1200") instead of splitting.
 				continue
 			} else {
 				// Non-3-digit comma like "3,5" in auto/unknown or EN: preserve so "3,5" never becomes "35".
 				b.WriteRune(r)
+				lastOut = r
 			}
 		case r == '.' && i > 0 && i+1 < len(runes) && unicode.IsDigit(runes[i-1]) && unicode.IsDigit(runes[i+1]):
 			// Keep decimal points / grouped numbers ("99.5", "12.50", "1.000,50") intact.
 			b.WriteRune(r)
+			lastOut = r
 		case unicode.IsLetter(r) || unicode.IsDigit(r):
-			if space && b.Len() > 0 {
+			if space && b.Len() > 0 && !(IsCJKNoSpaceRune(lastOut) && IsCJKNoSpaceRune(r)) {
 				b.WriteByte(' ')
 			}
 			space = false
 			b.WriteRune(r)
+			lastOut = r
+		case unicode.Is(unicode.Mn, r):
+			// Preserve combining marks (e.g. Arabic tanween/harakat U+064B..U+065F)
+			// attached directly to the preceding letter.
+			if !space && b.Len() > 0 {
+				b.WriteRune(r)
+			}
 		default:
 			space = true
 		}
@@ -112,11 +123,14 @@ func prevNumericIsOne(out string) bool {
 
 func expandSpokenSymbolsForLang(s string, sym SymbolWords) string {
 	currencyUnits := map[rune][2]string{
-		'$': sym.Dollar,
-		'€': sym.Euro,
-		'£': sym.Pound,
-		'¥': sym.Yen,
-		'¢': sym.Cent,
+		'$':      sym.Dollar,
+		'€':      sym.Euro,
+		'£':      sym.Pound,
+		'¥':      sym.Yen,
+		'\uFFE5': sym.Yen, // fullwidth ￥
+		'¢':      sym.Cent,
+		'₩':      {"원", "원"},
+		'₫':      {"đồng", "đồng"},
 	}
 	scaleSet := make(map[string]bool, len(sym.Scales))
 	for _, sc := range sym.Scales {
@@ -148,7 +162,7 @@ func expandSpokenSymbolsForLang(s string, sym SymbolWords) string {
 			if j > numStart {
 				numRaw := string(runes[numStart:j])
 				sufStart := j
-				for j < len(runes) && unicode.IsLetter(runes[j]) {
+				for j < len(runes) && runes[j] >= 'a' && runes[j] <= 'z' {
 					j++
 				}
 				suffix := string(runes[sufStart:j])
@@ -199,16 +213,16 @@ func expandSpokenSymbolsForLang(s string, sym SymbolWords) string {
 		}
 
 		switch r {
-		case '%':
+		case '%', '\uFF05':
 			writeWord(sym.Percent)
 			i++
 		case '&':
 			writeWord(sym.And)
 			i++
-		case '+':
+		case '+', '\uFF0B':
 			writeWord(sym.Plus)
 			i++
-		case '=':
+		case '=', '\uFF1D':
 			writeWord(sym.Equals)
 			i++
 		case '°':

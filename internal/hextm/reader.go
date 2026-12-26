@@ -33,9 +33,10 @@ type Reader struct {
 	blobLen     int
 	letterCount int
 
-	codes     map[rune]byte
-	chars     []rune
-	baseCodes []byte
+	codes          map[rune]byte
+	chars          []rune
+	baseCodes      []byte
+	usesHangulJamo bool
 
 	offsetsAt   int
 	unigramAt   int
@@ -161,23 +162,26 @@ func OpenFile(path, lang string) (*Reader, error) {
 		return fail(fmt.Errorf("hextm %s: section layout mismatch (%d != %d)", path, blobAt+blob, size))
 	}
 
+	_, usesHangulJamo := codes[0x1100]
+
 	return &Reader{
-		mmapped:     mmapped,
-		data:        data,
-		lang:        lang,
-		wordCount:   words,
-		bigramCount: bigrams,
-		blobLen:     blob,
-		letterCount: letters,
-		codes:       codes,
-		chars:       chars,
-		baseCodes:   bases,
-		offsetsAt:   offsetsAt,
-		unigramAt:   unigramAt,
-		pairRowsAt:  rowsAt,
-		pairWordsAt: pairWordsAt,
-		pairCostsAt: pairCostsAt,
-		blobAt:      blobAt,
+		mmapped:        mmapped,
+		data:           data,
+		lang:           lang,
+		wordCount:      words,
+		bigramCount:    bigrams,
+		blobLen:        blob,
+		letterCount:    letters,
+		codes:          codes,
+		chars:          chars,
+		baseCodes:      bases,
+		usesHangulJamo: usesHangulJamo,
+		offsetsAt:      offsetsAt,
+		unigramAt:      unigramAt,
+		pairRowsAt:     rowsAt,
+		pairWordsAt:    pairWordsAt,
+		pairCostsAt:    pairCostsAt,
+		blobAt:         blobAt,
 	}, nil
 }
 
@@ -221,7 +225,7 @@ func (r *Reader) start(i int) int {
 	return int(binary.LittleEndian.Uint32(r.data[r.offsetsAt+4*i : r.offsetsAt+4*i+4]))
 }
 
-// Word returns the decoded UTF-8 word at index i.
+// Word returns the decoded UTF-8 word at index i (recomposed to NFC for Hangul Jamo packs).
 func (r *Reader) Word(i int) string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -235,6 +239,46 @@ func (r *Reader) Word(i int) string {
 	}
 	var b strings.Builder
 	b.Grow((e - s) * 2)
+	if r.usesHangulJamo {
+		p := s
+		for p < e {
+			c0 := int(r.data[r.blobAt+p])
+			r0 := rune(0)
+			if c0 >= 1 && c0 < len(r.chars) {
+				r0 = r.chars[c0]
+			}
+			if r0 >= 0x1100 && r0 <= 0x1112 && p+1 < e {
+				c1 := int(r.data[r.blobAt+p+1])
+				r1 := rune(0)
+				if c1 >= 1 && c1 < len(r.chars) {
+					r1 = r.chars[c1]
+				}
+				if r1 >= 0x1161 && r1 <= 0x1175 {
+					tIdx := rune(0)
+					advance := 2
+					if p+2 < e {
+						c2 := int(r.data[r.blobAt+p+2])
+						if c2 >= 1 && c2 < len(r.chars) {
+							r2 := r.chars[c2]
+							if r2 >= 0x11A8 && r2 <= 0x11C2 {
+								tIdx = r2 - 0x11A7
+								advance = 3
+							}
+						}
+					}
+					syl := rune(0xAC00) + (r0-0x1100)*588 + (r1-0x1161)*28 + tIdx
+					b.WriteRune(syl)
+					p += advance
+					continue
+				}
+			}
+			if r0 != 0 {
+				b.WriteRune(r0)
+			}
+			p++
+		}
+		return b.String()
+	}
 	for p := s; p < e; p++ {
 		code := int(r.data[r.blobAt+p])
 		if code >= 1 && code < len(r.chars) {
@@ -246,6 +290,39 @@ func (r *Reader) Word(i int) string {
 
 func (r *Reader) encodeInto(word string, dst []byte) ([]byte, bool) {
 	out := dst[:0]
+	if r.usesHangulJamo {
+		for _, ch := range word {
+			if ch >= 0xAC00 && ch <= 0xD7A3 {
+				idx := ch - 0xAC00
+				l := rune(0x1100) + idx/588
+				v := rune(0x1161) + (idx%588)/28
+				t := idx % 28
+				cl, okL := r.codes[l]
+				cv, okV := r.codes[v]
+				if !okL || !okV {
+					return nil, false
+				}
+				out = append(out, cl, cv)
+				if t != 0 {
+					ct, okT := r.codes[rune(0x11A7)+t]
+					if !okT {
+						return nil, false
+					}
+					out = append(out, ct)
+				}
+				continue
+			}
+			c, ok := r.codes[ch]
+			if !ok {
+				return nil, false
+			}
+			out = append(out, c)
+		}
+		if len(out) == 0 {
+			return nil, false
+		}
+		return out, true
+	}
 	for _, ch := range word {
 		c, ok := r.codes[ch]
 		if !ok {

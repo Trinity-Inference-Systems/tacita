@@ -1,3 +1,15 @@
+diff --git a/docs/extension-kinds.md b/docs/extension-kinds.md
+index c46bf80..6984f59 100644
+--- a/docs/extension-kinds.md
++++ b/docs/extension-kinds.md
+@@ -52,6 +52,7 @@ parameter; existing kinds keep their slot for life.
+ | `0x54534653`   | `SFST` | `RUN`    | retired in 0.4 (was `TRANSCRIBE_EXT_KIND_SORTFORMER_STREAM`); never reuse | sortformer | - |
+ | `0x52444653`   | `SFDR` | `DIARIZE_RUN` | `TRANSCRIBE_EXT_KIND_SORTFORMER_DIARIZE`   | sortformer   | `include/transcribe/sortformer.h` |
+ | `0x4444334E`   | `N3DD` | `DIARIZE_RUN` | `TRANSCRIBE_EXT_KIND_NEMOTRON3_DIAR_DIARIZE` | nemotron3_diar | `include/transcribe/nemotron3_diar.h` |
++| `0x53424843`   | `CHBS` | `STREAM` | `TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM`    | cohere_v2    | `include/transcribe/cohere_v2.h` |
+ 
+ Empty rows reserved for future allocations:
+ 
 diff --git a/ggml/include/ggml-cpu.h b/ggml/include/ggml-cpu.h
 index dc6453c..dcdbb4b 100644
 --- a/ggml/include/ggml-cpu.h
@@ -2551,6 +2563,1377 @@ index 40ffe1e..c2f03e1 100644
  }
  
  static void quantize_row_q6_K_impl(const float * GGML_RESTRICT x, block_q6_K * GGML_RESTRICT y, int64_t n_per_row, const float * quant_weights) {
+diff --git a/include/transcribe/cohere_v2.h b/include/transcribe/cohere_v2.h
+new file mode 100644
+index 0000000..1f9a457
+--- /dev/null
++++ b/include/transcribe/cohere_v2.h
+@@ -0,0 +1,80 @@
++/*
++ * include/transcribe/cohere_v2.h - Cohere Transcribe 2 family public extension surface.
++ *
++ * Includes transcribe.h; safe to include in C or C++ TUs. Holds the
++ * bounded buffered-streaming extension struct, its kind constant, and its
++ * init function.
++ *
++ * Acceptance: all cohere_v2 models (cohere-transcribe-2.0,
++ * cohere-transcribe-2.0-nano) accept TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM
++ * on TRANSCRIBE_EXT_SLOT_STREAM. Probe via transcribe_model_accepts_ext_kind
++ * before pointing transcribe_stream_params::family at this struct.
++ *
++ * FourCC kind is reserved in docs/extension-kinds.md.
++ */
++
++#ifndef TRANSCRIBE_COHERE_V2_H
++#define TRANSCRIBE_COHERE_V2_H
++
++#include "transcribe.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* 'CHBS' little-endian = 0x53424843 */
++#define TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM 0x53424843u
++
++/*
++ * Bounded energy-chunked streaming configuration for Cohere Transcribe 2.
++ *
++ * Incoming PCM is buffered up to `max_chunk_ms`. Once the buffer reaches
++ * `max_chunk_ms`, the stream cuts a finalized chunk at the quietest energy
++ * valley inside the trailing `overlap_ms` search window, transcribes that
++ * chunk, commits its text, and immediately drops the consumed PCM so audio
++ * memory stays strictly O(1) across multi-hour streams. When
++ * `preview_interval_ms > 0`, the unfinalized tail is also periodically
++ * decoded (without timestamp heads) as tentative live preview text.
++ *
++ * Per-field sentinels (each field independently):
++ *
++ *   max_chunk_ms
++ *     -1     use the default (15000 ms).
++ *     < -1   caller bug; transcribe_stream_begin returns
++ *            TRANSCRIBE_ERR_INVALID_ARG.
++ *     1000..35000
++ *            maximum finalized chunk duration in milliseconds. Values
++ *            outside [1000, 35000] return TRANSCRIBE_ERR_INVALID_ARG.
++ *
++ *   overlap_ms
++ *     -1     use the default (min(5000, max_chunk_ms / 2) ms).
++ *     < -1   caller bug; TRANSCRIBE_ERR_INVALID_ARG.
++ *     0      valid: hard-cut at max_chunk_ms without an energy-valley search.
++ *     > 0    trailing energy-valley search window in milliseconds; must be
++ *            strictly smaller than the resolved max_chunk_ms, otherwise
++ *            TRANSCRIBE_ERR_INVALID_ARG.
++ *
++ *   preview_interval_ms
++ *     -1     use the default (0 = disabled; emit finalized chunks only).
++ *     0      disabled (lowest compute / RAM overhead).
++ *     < -1   caller bug; TRANSCRIBE_ERR_INVALID_ARG.
++ *     > 0    re-decode the unfinalized tail as tentative live preview once
++ *            at least this many milliseconds of new audio have arrived
++ *            since the last preview or finalized cut.
++ */
++struct transcribe_cohere_buffered_stream_ext {
++    struct transcribe_ext ext;
++    int32_t               max_chunk_ms;
++    int32_t               overlap_ms;
++    int32_t               preview_interval_ms;
++};
++
++/* Fills ext.size/kind and sets all knobs to -1 (family defaults). */
++TRANSCRIBE_API void transcribe_cohere_buffered_stream_ext_init(
++    struct transcribe_cohere_buffered_stream_ext * ext);
++
++#ifdef __cplusplus
++} /* extern "C" */
++#endif
++
++#endif /* TRANSCRIBE_COHERE_V2_H */
+diff --git a/include/transcribe/extensions.h b/include/transcribe/extensions.h
+index 91cffa8..0a5848a 100644
+--- a/include/transcribe/extensions.h
++++ b/include/transcribe/extensions.h
+@@ -14,6 +14,7 @@
+ #define TRANSCRIBE_EXTENSIONS_H
+ 
+ #include "transcribe.h"
++#include "transcribe/cohere_v2.h"
+ #include "transcribe/diarize.h"
+ #include "transcribe/langid.h"
+ #include "transcribe/moonshine_streaming.h"
+diff --git a/src/arch/cohere_v2/capabilities.cpp b/src/arch/cohere_v2/capabilities.cpp
+index c0e9d5b..b501151 100644
+--- a/src/arch/cohere_v2/capabilities.cpp
++++ b/src/arch/cohere_v2/capabilities.cpp
+@@ -17,9 +17,11 @@ void apply_family_invariants(transcribe_model & model) {
+     // Long audio is chunked (energy chunker), so there is no hard input
+     // length; see model.cpp's input contract.
+     caps.max_audio_ms       = 0;
++    caps.supports_streaming = true;
+ 
+     transcribe::set_feature(&model, TRANSCRIBE_FEATURE_CANCELLATION, true);
+     transcribe::set_feature(&model, TRANSCRIBE_FEATURE_LONG_FORM, true);
++    transcribe::set_feature(&model, TRANSCRIBE_FEATURE_VOCABULARY, true);
+     transcribe::set_feature(&model, TRANSCRIBE_FEATURE_TRANSCRIPT_STYLE, true);
+ }
+ 
+diff --git a/src/arch/cohere_v2/cohere_v2.h b/src/arch/cohere_v2/cohere_v2.h
+index d171208..d5f9222 100644
+--- a/src/arch/cohere_v2/cohere_v2.h
++++ b/src/arch/cohere_v2/cohere_v2.h
+@@ -26,6 +26,7 @@
+ #include "transcribe-load-common.h"
+ #include "transcribe-mel.h"
+ #include "transcribe-model.h"
++#include "transcribe-phrase-boost.h"
+ #include "transcribe-session.h"
+ #include "weights.h"
+ 
+@@ -98,13 +99,62 @@ struct CohereV2Model final : public transcribe_model {
+     ~CohereV2Model() override;
+ };
+ 
++// Per-run configuration shared by offline run(), run_batch(), and streaming.
++struct RunConfig {
++    std::vector<int32_t>      prompt;
++    std::string               language;  // a code, or "auto"
++    transcribe_timestamp_kind ts_kind = TRANSCRIBE_TIMESTAMPS_WORD;
++    DumpLevel                 dump    = DumpLevel::None;
++    int                       cap     = 0;  // total sequence cap (prompt included)
++    ggml_type                 kv_type = GGML_TYPE_F32;
++
++    bool want_words() const { return ts_kind == TRANSCRIBE_TIMESTAMPS_WORD; }
++};
++
++// One decoded piece of audio (the whole input, one long-form chunk, or one
++// finalized/tentative streaming chunk).
++struct PieceResult {
++    std::string              text;   // stripped
++    std::vector<AlignedWord> words;  // frames relative to the piece
++    std::string              align_error;
++    int                      n_mel_valid = 0;
++    bool                     truncated   = false;
++    bool                     repeating   = false;
++};
++
+ struct CohereV2Session final : public transcribe_session {
+     std::vector<float>                    mel_buf;
+     // Decoder caches, reused across runs / chunks (index = batch stream).
+     std::vector<std::unique_ptr<KvCache>> caches;
+ 
++    // Cached vocabulary PhraseBoost automaton (rebuilt only when terms change).
++    transcribe::PhraseBoost  boost;
++    std::vector<std::string> boost_terms;
++
++    // Bounded energy-chunked streaming state (O(1) pending PCM RAM).
++    struct StreamState {
++        bool                            active                   = false;
++        RunConfig                       rc;
++        const transcribe::PhraseBoost * boost                    = nullptr;
++        size_t                          max_chunk_samples        = 0;
++        size_t                          overlap_samples          = 0;
++        size_t                          preview_interval_samples = 0;
++        int64_t                         total_input_samples      = 0;
++        int64_t                         committed_samples        = 0;
++        int64_t                         last_preview_samples     = 0;
++        std::vector<float>              pending_pcm;
++        std::vector<PieceResult>        committed_pieces;
++        PieceResult                     preview_piece;
++        bool                            has_preview              = false;
++        bool                            any_truncated            = false;
++        bool                            any_repeating            = false;
++    } stream;
++
+     CohereV2Session() = default;
+     ~CohereV2Session() override;
++
++  protected:
++    void on_scratch_released() noexcept override;
+ };
+ 
+ }  // namespace transcribe::cohere_v2
+diff --git a/src/arch/cohere_v2/longform.cpp b/src/arch/cohere_v2/longform.cpp
+index 631b73c..83a9389 100644
+--- a/src/arch/cohere_v2/longform.cpp
++++ b/src/arch/cohere_v2/longform.cpp
+@@ -15,6 +15,8 @@ size_t py_round(double v) {
+     return static_cast<size_t>(std::nearbyint(v));
+ }
+ 
++}  // namespace
++
+ // CohereAsrFeatureExtractor._find_split_point_energy.
+ size_t find_split_point_energy(const float * pcm, size_t start_idx, size_t end_idx, size_t window) {
+     const size_t seg_len = end_idx - start_idx;
+@@ -44,8 +46,6 @@ size_t find_split_point_energy(const float * pcm, size_t start_idx, size_t end_i
+     return quietest_idx;
+ }
+ 
+-}  // namespace
+-
+ bool fits_single_pass(size_t n_samples, const ChunkerParams & p) {
+     const double duration_s = static_cast<double>(n_samples) / static_cast<double>(p.sample_rate);
+     const double threshold  = std::max(0.0, static_cast<double>(p.max_audio_clip_s) - static_cast<double>(p.overlap_s));
+diff --git a/src/arch/cohere_v2/longform.h b/src/arch/cohere_v2/longform.h
+index e631151..b9a84b9 100644
+--- a/src/arch/cohere_v2/longform.h
++++ b/src/arch/cohere_v2/longform.h
+@@ -33,6 +33,10 @@ struct ChunkerParams {
+ // max(0, max_audio_clip_s - overlap_s) -> the audio is one unchunked piece.
+ bool fits_single_pass(size_t n_samples, const ChunkerParams & p);
+ 
++// _find_split_point_energy: returns the start index of the quietest RMS window
++// of size `window` inside [start_idx, end_idx).
++size_t find_split_point_energy(const float * pcm, size_t start_idx, size_t end_idx, size_t window);
++
+ // _split_audio_chunks_energy: the piece boundaries of `pcm` (returns one
+ // piece when n_samples <= round(max_audio_clip_s * sample_rate)). Called by
+ // the reference only when fits_single_pass() is false.
+diff --git a/src/arch/cohere_v2/model.cpp b/src/arch/cohere_v2/model.cpp
+index c4386b3..9437daa 100644
+--- a/src/arch/cohere_v2/model.cpp
++++ b/src/arch/cohere_v2/model.cpp
+@@ -26,6 +26,10 @@
+ #include "transcribe-log.h"
+ #include "transcribe-mel.h"
+ #include "transcribe-meta.h"
++#include "transcribe-phrase-boost.h"
++#include "transcribe-prompting.h"
++#include "transcribe-repetition-guard.h"
++#include "transcribe/cohere_v2.h"
+ #include "weights.h"
+ 
+ #include <algorithm>
+@@ -83,8 +87,48 @@ CohereV2Model::~CohereV2Model() {
+     plan.primary_kind = transcribe::BackendKind::Unknown;
+ }
+ 
++namespace {
++
++typedef void (*pfn_cpu_release_work)(ggml_backend_t);
++
++void release_cpu_work_data(const CohereV2Model * m) noexcept {
++    if (m == nullptr) {
++        return;
++    }
++    for (ggml_backend_t be : m->plan.scheduler_list) {
++        if (be == nullptr) {
++            continue;
++        }
++        ggml_backend_dev_t dev = ggml_backend_get_device(be);
++        ggml_backend_reg_t reg = dev != nullptr ? ggml_backend_dev_backend_reg(dev) : nullptr;
++        if (reg == nullptr) {
++            continue;
++        }
++        if (auto fn = reinterpret_cast<pfn_cpu_release_work>(
++                ggml_backend_reg_get_proc_address(reg, "ggml_backend_cpu_release_work_data"))) {
++            fn(be);
++        }
++    }
++}
++
++}  // namespace
++
+ CohereV2Session::~CohereV2Session() {
+     caches.clear();  // frees the KV buffers before the base frees sched / compute_ctx
++    if (model != nullptr) {
++        release_cpu_work_data(static_cast<const CohereV2Model *>(model));
++    }
++}
++
++void CohereV2Session::on_scratch_released() noexcept {
++    caches.clear();
++    if (model != nullptr) {
++        release_cpu_work_data(static_cast<const CohereV2Model *>(model));
++    }
++    constexpr size_t kMaxRetainedFloats = 1024 * 1024;  // 4 MiB
++    if (mel_buf.capacity() > kMaxRetainedFloats) {
++        std::vector<float>().swap(mel_buf);
++    }
+ }
+ 
+ namespace {
+@@ -274,8 +318,8 @@ ggml_tensor * alias_concat(ggml_context * ctx, std::initializer_list<ggml_tensor
+     int64_t    n    = 0;
+     char *     want = static_cast<char *>(first->data);
+     for (ggml_tensor * t : parts) {
+-        if (t == nullptr || t->type != first->type || t->buffer != first->buffer || !ggml_is_contiguous(t) ||
+-            t->ne[2] != 1 || t->ne[3] != 1 || static_cast<char *>(t->data) != want ||
++        if (t == nullptr || t->type != first->type || t->buffer != first->buffer || t->extra != nullptr ||
++            !ggml_is_contiguous(t) || t->ne[2] != 1 || t->ne[3] != 1 || static_cast<char *>(t->data) != want ||
+             (vec ? ggml_n_dims(t) != 1 : t->ne[0] != first->ne[0])) {
+             return nullptr;
+         }
+@@ -297,6 +341,10 @@ ggml_tensor * alias_concat(ggml_context * ctx, std::initializer_list<ggml_tensor
+ // copying load paths keep it). A group laid out otherwise stays unpacked.
+ // Bit-identical: a matmul's rows do not depend on the other rows.
+ transcribe_status pack_weights(CohereV2Model & m) {
++    if (transcribe::env::flag("TRANSCRIBE_COHERE_NO_PACK")) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_INFO, "%s: TRANSCRIBE_COHERE_NO_PACK=1; skipping aliased weight packing", kTag);
++        return TRANSCRIBE_OK;
++    }
+     ggml_init_params ip{};
+     ip.mem_size   = (5 * m.weights.blocks.size() + 2 * m.weights.dec_blocks.size() + 1) * ggml_tensor_overhead();
+     ip.mem_buffer = nullptr;
+@@ -367,6 +415,9 @@ transcribe_status load_header(Loader &                             loader,
+     if (const auto st = read_capability_kv(loader.gguf(), m->caps); st != TRANSCRIBE_OK) {
+         return st;
+     }
++    // Cohere v2 supports bounded energy-chunked streaming natively even when
++    // the GGUF header was converted with stt.capability.streaming = false.
++    m->caps.supports_streaming = true;
+     if (const auto st = read_languages_kv(loader.gguf(), *m); st != TRANSCRIBE_OK) {
+         return st;
+     }
+@@ -482,19 +533,81 @@ transcribe_status init_context(transcribe_model *                model,
+ }
+ 
+ // ---------------------------------------------------------------------------
+-// Per-run configuration
++// Per-run configuration & vocabulary boosting
+ // ---------------------------------------------------------------------------
+ 
+-struct RunConfig {
+-    std::vector<int32_t>      prompt;
+-    std::string               language;  // a code, or "auto"
+-    transcribe_timestamp_kind ts_kind = TRANSCRIBE_TIMESTAMPS_WORD;
+-    DumpLevel                 dump    = DumpLevel::None;
+-    int                       cap     = 0;  // total sequence cap (prompt included)
+-    ggml_type                 kv_type = GGML_TYPE_F32;
++constexpr float kVocabularyBoost = 3.0f;
+ 
+-    bool want_words() const { return ts_kind == TRANSCRIBE_TIMESTAMPS_WORD; }
+-};
++const transcribe::PhraseBoost * vocabulary_boost(CohereV2Session *             s,
++                                                 const CohereV2Model *         m,
++                                                 const transcribe_run_params * params) {
++    std::vector<std::string> terms = transcribe::prompting::terms(params);
++    if (terms.empty()) {
++        return nullptr;
++    }
++    if (terms != s->boost_terms || s->boost.empty()) {
++        std::vector<std::vector<int32_t>> phrases;
++        auto                              try_add = [&](std::vector<int32_t> ids, const char * orig_term, bool warn) {
++            if (ids.empty()) {
++                return false;
++            }
++            for (const int32_t id : ids) {
++                if (m->text.is_special(id)) {
++                    if (warn) {
++                        log_msg(TRANSCRIBE_LOG_LEVEL_WARN,
++                                "%s: vocabulary term '%s' contains special or unknown token; skipped", kTag, orig_term);
++                    }
++                    return false;
++                }
++            }
++            phrases.push_back(std::move(ids));
++            return true;
++        };
++        for (const std::string & raw_term : terms) {
++            const std::string term = transcribe::prompting::strip(raw_term);
++            if (term.empty()) {
++                continue;
++            }
++            std::vector<int32_t> base_ids = m->text.encode(term);
++            if (!try_add(base_ids, term.c_str(), /*warn=*/true)) {
++                continue;
++            }
++            // Mid-sentence CJK terms appear without a leading SentencePiece "▁".
++            if (is_chinese_or_japanese_script(term)) {
++                std::vector<int32_t> cont_ids = m->text.encode_continuation(term);
++                if (!cont_ids.empty() && cont_ids != base_ids) {
++                    try_add(std::move(cont_ids), term.c_str(), /*warn=*/false);
++                }
++            }
++            const std::string flipped = transcribe::flip_first_letter_utf8(term);
++            if (!flipped.empty()) {
++                std::vector<int32_t> flipped_ids = m->text.encode(flipped);
++                if (!flipped_ids.empty() && flipped_ids != base_ids) {
++                    try_add(std::move(flipped_ids), term.c_str(), /*warn=*/false);
++                }
++            }
++        }
++        s->boost.build(phrases, kVocabularyBoost);
++        s->boost_terms = std::move(terms);
++    }
++    return s->boost.empty() ? nullptr : &s->boost;
++}
++
++bool is_digital_silence(const float * pcm, size_t n_samples) {
++    if (transcribe::env::flag("TRANSCRIBE_COHERE_NO_SILENCE_GUARD")) {
++        return false;
++    }
++    // -120 dBFS peak threshold (>40 dB below -78.5 dBFS quiet speech). Pure
++    // digital zeros yield zero-variance per_feature mels that can trigger
++    // autoregressive looping under an explicit language prompt.
++    constexpr float kDigitalSilencePeak = 1e-6f;
++    for (size_t i = 0; i < n_samples; ++i) {
++        if (!(std::fabs(pcm[i]) < kDigitalSilencePeak)) {
++            return false;
++        }
++    }
++    return true;
++}
+ 
+ DumpLevel resolve_dump_level() {
+     if (!transcribe::debug::enabled()) {
+@@ -516,10 +629,11 @@ DumpLevel resolve_dump_level() {
+     return DumpLevel::None;
+ }
+ 
+-transcribe_status make_run_config(CohereV2Session *             s,
+-                                  CohereV2Model *               m,
++transcribe_status make_run_config(const CohereV2Session *       s,
++                                  const CohereV2Model *         m,
+                                   const transcribe_run_params * params,
+-                                  RunConfig &                   rc) {
++                                  RunConfig &                   rc,
++                                  bool                          is_stream = false) {
+     const HParams & hp = m->hparams;
+ 
+     // Prompt: prefix + style + language (P apply_transcription_request).
+@@ -583,7 +697,13 @@ transcribe_status make_run_config(CohereV2Session *             s,
+                 rc.prompt.size());
+         return TRANSCRIBE_ERR_INVALID_ARG;
+     }
+-    rc.kv_type = (s->kv_type == TRANSCRIBE_KV_TYPE_F16) ? GGML_TYPE_F16 : GGML_TYPE_F32;
++    if (is_stream) {
++        // Streaming defaults AUTO to F16 KV (4.0 MiB self-KV + ~2.4 MiB cross-KV)
++        // to stay lean inside constrained extensions; explicit F32 is honored.
++        rc.kv_type = (s->kv_type == TRANSCRIBE_KV_TYPE_F32) ? GGML_TYPE_F32 : GGML_TYPE_F16;
++    } else {
++        rc.kv_type = (s->kv_type == TRANSCRIBE_KV_TYPE_F16) ? GGML_TYPE_F16 : GGML_TYPE_F32;
++    }
+     return TRANSCRIBE_OK;
+ }
+ 
+@@ -818,16 +938,30 @@ struct StreamOut {
+     std::vector<int32_t> generated;  // without eos
+     bool                 eos       = false;
+     bool                 truncated = false;
++    bool                 repeating = false;
+ };
+ 
+ struct DecodeRequest {
+-    const std::vector<int32_t> * prompt    = nullptr;
+-    int                          cap       = 0;
+-    ggml_type                    kv_type   = GGML_TYPE_F32;
+-    DumpLevel                    dump      = DumpLevel::None;  // single stream only
+-    bool                         long_form = false;
++    const std::vector<int32_t> *    prompt    = nullptr;
++    int                             cap       = 0;
++    ggml_type                       kv_type   = GGML_TYPE_F32;
++    DumpLevel                       dump      = DumpLevel::None;  // single stream only
++    bool                            long_form = false;
++    const transcribe::PhraseBoost * boost     = nullptr;
+ };
+ 
++int32_t argmax_f32(const float * row, int n) {
++    int32_t best = 0;
++    float   bv   = row[0];
++    for (int i = 1; i < n; ++i) {
++        if (row[i] > bv) {
++            bv   = row[i];
++            best = i;
++        }
++    }
++    return best;
++}
++
+ KvCache * ensure_cache(CohereV2Session * s, CohereV2Model * m, size_t idx, int n_ctx, int T, ggml_type type) {
+     if (s->caches.size() <= idx) {
+         s->caches.resize(idx + 1);
+@@ -903,6 +1037,9 @@ transcribe_status decode_streams(CohereV2Session *                    s,
+     };
+ 
+     // ---- prefill (step 0) ----
++    const bool           use_boost = req.boost != nullptr && !req.boost->empty();
++    std::vector<int>     boost_state(B, transcribe::PhraseBoost::root);
++    std::vector<float>   boost_logits;
+     std::vector<int32_t> next(B, 0);
+     {
+         DecodeOptions opt;
+@@ -928,11 +1065,26 @@ transcribe_status decode_streams(CohereV2Session *                    s,
+         if (single && req.long_form && req.dump != DumpLevel::None) {
+             transcribe::debug::dump_tensor("dec.logits_raw", dg.logits, kTag);
+         }
+-        std::vector<int32_t> am(static_cast<size_t>(P) * B);
+-        ggml_backend_tensor_get(dg.argmax, am.data(), 0, am.size() * sizeof(int32_t));
+-        for (int b = 0; b < B; ++b) {
+-            next[b]           = am[static_cast<size_t>(b) * P + (P - 1)];
+-            streams[b].n_past = P;
++        if (!use_boost) {
++            std::vector<int32_t> am(static_cast<size_t>(P) * B);
++            ggml_backend_tensor_get(dg.argmax, am.data(), 0, am.size() * sizeof(int32_t));
++            for (int b = 0; b < B; ++b) {
++                next[b]           = am[static_cast<size_t>(b) * P + (P - 1)];
++                streams[b].n_past = P;
++            }
++        } else {
++            const int V = hp.vocab_size;
++            boost_logits.resize(static_cast<size_t>(V) * P * B);
++            ggml_backend_tensor_get(dg.logits, boost_logits.data(), 0, boost_logits.size() * sizeof(float));
++            for (int b = 0; b < B; ++b) {
++                float * row = boost_logits.data() + (static_cast<size_t>(b) * P + (P - 1)) * static_cast<size_t>(V);
++                req.boost->apply(boost_state[b], row, V, eos);
++                next[b]           = argmax_f32(row, V);
++                streams[b].n_past = P;
++                if (next[b] != eos) {
++                    boost_state[b] = req.boost->next(boost_state[b], next[b]);
++                }
++            }
+         }
+     }
+ 
+@@ -1047,7 +1199,19 @@ transcribe_status decode_streams(CohereV2Session *                    s,
+                                              2, kTag);
+         }
+         std::vector<int32_t> am(static_cast<size_t>(nb));
+-        ggml_backend_tensor_get(dg.argmax, am.data(), 0, am.size() * sizeof(int32_t));
++        if (!use_boost) {
++            ggml_backend_tensor_get(dg.argmax, am.data(), 0, am.size() * sizeof(int32_t));
++        } else {
++            const int V = hp.vocab_size;
++            boost_logits.resize(static_cast<size_t>(V) * nb);
++            ggml_backend_tensor_get(dg.logits, boost_logits.data(), 0, boost_logits.size() * sizeof(float));
++            for (int i = 0; i < nb; ++i) {
++                const int b   = active[i];
++                float *   row = boost_logits.data() + static_cast<size_t>(i) * static_cast<size_t>(V);
++                req.boost->apply(boost_state[b], row, V, eos);
++                am[i] = argmax_f32(row, V);
++            }
++        }
+         std::vector<int> still;
+         for (int i = 0; i < nb; ++i) {
+             const int b = active[i];
+@@ -1057,8 +1221,16 @@ transcribe_status decode_streams(CohereV2Session *                    s,
+                 outs[b].eos = true;
+                 continue;
+             }
++            if (use_boost) {
++                boost_state[b] = req.boost->next(boost_state[b], am[i]);
++            }
+             outs[b].generated.push_back(am[i]);
++            if (transcribe::stop_on_repetition(outs[b].generated, kTag)) {
++                outs[b].repeating = true;
++                continue;
++            }
+             if (cur_len >= req.cap) {
++                transcribe::trim_repetition_at_budget_stop(outs[b].generated, kTag);
+                 outs[b].truncated = true;
+                 continue;
+             }
+@@ -1099,15 +1271,6 @@ transcribe_status decode_streams(CohereV2Session *                    s,
+ // Results
+ // ---------------------------------------------------------------------------
+ 
+-// One decoded piece of audio (the whole input, or one long-form chunk).
+-struct PieceResult {
+-    std::string              text;   // stripped
+-    std::vector<AlignedWord> words;  // frames relative to the piece
+-    std::string              align_error;
+-    int                      n_mel_valid = 0;
+-    bool                     truncated   = false;
+-};
+-
+ void align_piece(CohereV2Model * m, const RunConfig & rc, const Encoded & e, bool dump, PieceResult & pr) {
+     const HParams &      hp = m->hparams;
+     std::vector<CtcWord> words;
+@@ -1134,7 +1297,11 @@ void align_piece(CohereV2Model * m, const RunConfig & rc, const Encoded & e, boo
+ // names): P decode(audio_chunk_index) / _reassemble_chunk_texts and
+ // align_word_timestamps(audio_chunk_index).
+ template <typename Result>
+-void assemble_result(CohereV2Model * m, const RunConfig & rc, const std::vector<PieceResult> & pieces, Result & out) {
++void assemble_result(CohereV2Model *                  m,
++                     const RunConfig &                rc,
++                     const std::vector<PieceResult> & pieces,
++                     Result &                         out,
++                     bool                             keep_piece_segments = false) {
+     const HParams &          hp = m->hparams;
+     std::vector<std::string> texts;
+     std::string              concat;
+@@ -1144,17 +1311,28 @@ void assemble_result(CohereV2Model * m, const RunConfig & rc, const std::vector<
+             concat += p.text;
+         }
+     }
+-    bool no_space = false;
++    bool explicit_no_space = false;
+     for (const auto & l : hp.no_space_languages) {
+-        no_space = no_space || l == rc.language;
++        explicit_no_space = explicit_no_space || l == rc.language;
+     }
+-    if (rc.language == "auto") {
++    bool no_space = explicit_no_space;
++    if (rc.language == "auto" && !keep_piece_segments) {
+         no_space = is_chinese_or_japanese_script(concat);
+     }
+     std::string full;
+     for (size_t i = 0; i < texts.size(); ++i) {
+-        if (i != 0 && !no_space) {
+-            full.push_back(' ');
++        if (i != 0) {
++            bool omit_space = no_space;
++            if (keep_piece_segments && rc.language == "auto") {
++                // Streaming auto-mode decides each join locally from its two
++                // neighbors so appending a later chunk never mutates an
++                // already-committed prefix.
++                omit_space =
++                    is_chinese_or_japanese_script(texts[i - 1]) || is_chinese_or_japanese_script(texts[i]);
++            }
++            if (!omit_space) {
++                full.push_back(' ');
++            }
+         }
+         full += texts[i];
+     }
+@@ -1167,7 +1345,7 @@ void assemble_result(CohereV2Model * m, const RunConfig & rc, const std::vector<
+     out.tokens.clear();
+ 
+     const int64_t ms_per_frame = static_cast<int64_t>(hp.fe_hop_length) * 1000 / hp.fe_sample_rate;
+-    if (rc.ts_kind == TRANSCRIBE_TIMESTAMPS_NONE) {
++    if (rc.ts_kind == TRANSCRIBE_TIMESTAMPS_NONE && !keep_piece_segments) {
+         if (!full.empty()) {
+             transcribe_session::SegmentEntry seg{};
+             seg.text = full;
+@@ -1177,8 +1355,8 @@ void assemble_result(CohereV2Model * m, const RunConfig & rc, const std::vector<
+     }
+     int64_t offset_frames = 0;
+     for (const auto & p : pieces) {
+-        const int64_t t0 = offset_frames * ms_per_frame;
+-        const int64_t t1 = (offset_frames + p.n_mel_valid) * ms_per_frame;
++        const int64_t t0 = rc.ts_kind == TRANSCRIBE_TIMESTAMPS_NONE ? 0 : offset_frames * ms_per_frame;
++        const int64_t t1 = rc.ts_kind == TRANSCRIBE_TIMESTAMPS_NONE ? 0 : (offset_frames + p.n_mel_valid) * ms_per_frame;
+         if (!p.text.empty()) {
+             transcribe_session::SegmentEntry seg{};
+             seg.text       = p.text;
+@@ -1218,12 +1396,13 @@ void log_alignment_errors(const std::vector<PieceResult> & pieces) {
+ // Transcribes one recording (chunked when long) into the session's result
+ // slot. Returns OK, ABORTED (partial result kept), OUTPUT_TRUNCATED (result
+ // kept), or an error.
+-transcribe_status transcribe_one(CohereV2Session * s,
+-                                 CohereV2Model *   m,
+-                                 const float *     pcm,
+-                                 size_t            n_samples,
+-                                 const RunConfig & rc,
+-                                 bool              allow_dumps) {
++transcribe_status transcribe_one(CohereV2Session *               s,
++                                 CohereV2Model *                 m,
++                                 const float *                   pcm,
++                                 size_t                          n_samples,
++                                 const RunConfig &               rc,
++                                 const transcribe::PhraseBoost * boost,
++                                 bool                            allow_dumps) {
+     const HParams & hp = m->hparams;
+     ChunkerParams   cp;
+     cp.sample_rate      = hp.fe_sample_rate;
+@@ -1256,9 +1435,15 @@ transcribe_status transcribe_one(CohereV2Session * s,
+             aborted = true;
+             break;
+         }
+-        const ChunkSpan & sp = spans[ci];
++        const ChunkSpan & sp        = spans[ci];
++        const size_t      piece_len = sp.end - sp.start;
+         PieceResult       pr;
+-        pr.n_mel_valid = static_cast<int>((sp.end - sp.start) / static_cast<size_t>(hp.fe_hop_length));
++        pr.n_mel_valid = static_cast<int>(piece_len / static_cast<size_t>(hp.fe_hop_length));
++        if (piece_len >= static_cast<size_t>(2 * hp.fe_hop_length) && dump == DumpLevel::None &&
++            is_digital_silence(pcm + sp.start, piece_len)) {
++            pieces.push_back(std::move(pr));
++            continue;
++        }
+         if (long_form && dump != DumpLevel::None) {
+             const std::string pfx = "chunk." + std::to_string(ci) + ".";
+             transcribe::debug::push_name_prefix(pfx.c_str());
+@@ -1269,12 +1454,12 @@ transcribe_status transcribe_one(CohereV2Session * s,
+         eo.dump              = dump;
+         eo.long_form         = long_form;
+         eo.parity_suffix     = (!long_form && dump != DumpLevel::None) ? "" : nullptr;
+-        transcribe_status st = encode_piece(s, m, pcm + sp.start, sp.end - sp.start, eo, enc);
++        transcribe_status st = encode_piece(s, m, pcm + sp.start, piece_len, eo, enc);
+         if (st == TRANSCRIBE_ERR_INVALID_ARG && long_form && pieces.size() > 0) {
+             // A trailing sliver shorter than two mel frames: nothing to
+             // transcribe (the reference would feed NaN features).
+             log_msg(TRANSCRIBE_LOG_LEVEL_WARN, "%s: skipping %zu-sample long-form piece %zu (too short)", kTag,
+-                    static_cast<size_t>(sp.end - sp.start), ci);
++                    piece_len, ci);
+             pieces.push_back(pr);
+             if (long_form && dump != DumpLevel::None) {
+                 transcribe::debug::pop_name_prefix();
+@@ -1299,10 +1484,12 @@ transcribe_status transcribe_one(CohereV2Session * s,
+         dr.kv_type   = rc.kv_type;
+         dr.dump      = dump;
+         dr.long_form = long_form;
++        dr.boost     = boost;
+         st           = decode_streams(s, m, { &enc }, dr, outs);
+         if (!outs.empty()) {
+             pr.text      = m->text.decode(outs[0].generated.data(), outs[0].generated.size());
+             pr.truncated = outs[0].truncated;
++            pr.repeating = outs[0].repeating;
+         }
+         if (st == TRANSCRIBE_OK && rc.want_words()) {
+             align_piece(m, rc, enc, !long_form && dump >= DumpLevel::Light, pr);
+@@ -1328,7 +1515,9 @@ transcribe_status transcribe_one(CohereV2Session * s,
+         return err;
+     }
+     for (const auto & p : pieces) {
+-        if (p.truncated) {
++        if (p.repeating) {
++            s->mark_repetition_stop();
++        } else if (p.truncated) {
+             s->was_truncated = true;
+             log_msg(TRANSCRIBE_LOG_LEVEL_WARN,
+                     "%s: output truncated at the %d-token sequence cap before end-of-text; transcript may be "
+@@ -1367,8 +1556,9 @@ transcribe_status run(transcribe_session *          session,
+     if (const auto st = make_run_config(s, m, params, rc); st != TRANSCRIBE_OK) {
+         return st;
+     }
++    const transcribe::PhraseBoost * boost = vocabulary_boost(s, m, params);
+     s->clear_result();
+-    return transcribe_one(s, m, pcm, static_cast<size_t>(n_samples), rc, /*allow_dumps=*/true);
++    return transcribe_one(s, m, pcm, static_cast<size_t>(n_samples), rc, boost, /*allow_dumps=*/true);
+ }
+ 
+ // ---------------------------------------------------------------------------
+@@ -1397,8 +1587,9 @@ transcribe_status run_batch(transcribe_session *          session,
+     if (const auto st = make_run_config(s, m, params, rc); st != TRANSCRIBE_OK) {
+         return st;
+     }
+-    const HParams & hp = m->hparams;
+-    ChunkerParams   cp;
++    const transcribe::PhraseBoost * boost = vocabulary_boost(s, m, params);
++    const HParams &                 hp    = m->hparams;
++    ChunkerParams                   cp;
+     cp.sample_rate      = hp.fe_sample_rate;
+     cp.max_audio_clip_s = hp.chunk_max_audio_clip_s;
+     cp.overlap_s        = hp.chunk_overlap_s;
+@@ -1408,6 +1599,7 @@ transcribe_status run_batch(transcribe_session *          session,
+     std::vector<char>                          done(n, 0);
+     std::vector<int>                           short_idx;
+     bool                                       any_trunc = false;
++    bool                                       any_rep   = false;
+ 
+     auto finish = [&](int upto_inclusive_count) {
+         for (int i = 0; i < upto_inclusive_count; ++i) {
+@@ -1424,7 +1616,8 @@ transcribe_status run_batch(transcribe_session *          session,
+             s->has_result        = r0.has_result;
+             s->detected_language = r0.detected_language;
+         }
+-        s->was_truncated = any_trunc;
++        s->was_truncated         = any_trunc;
++        s->stopped_on_repetition = any_rep;
+     };
+ 
+     // Pass 1: classify; long recordings go through the long-form path.
+@@ -1437,6 +1630,16 @@ transcribe_status run_batch(transcribe_session *          session,
+         if (!fits_single_pass(static_cast<size_t>(n_samples[b]), cp)) {
+             continue;  // long form, below
+         }
++        if (static_cast<size_t>(n_samples[b]) >= static_cast<size_t>(2 * hp.fe_hop_length) &&
++            !transcribe::debug::enabled() && is_digital_silence(pcm[b], static_cast<size_t>(n_samples[b]))) {
++            PieceResult pr;
++            pr.n_mel_valid = static_cast<int>(static_cast<size_t>(n_samples[b]) / static_cast<size_t>(hp.fe_hop_length));
++            std::vector<PieceResult> pieces{ std::move(pr) };
++            assemble_result(m, rc, pieces, results[b]);
++            results[b].status = TRANSCRIBE_OK;
++            done[b]           = 1;
++            continue;
++        }
+         short_idx.push_back(b);
+     }
+ 
+@@ -1473,6 +1676,7 @@ transcribe_status run_batch(transcribe_session *          session,
+         dr.prompt          = &rc.prompt;
+         dr.cap             = rc.cap;
+         dr.kv_type         = rc.kv_type;
++        dr.boost           = boost;
+         const auto    st   = decode_streams(s, m, ep, dr, outs);
+         const int64_t dt   = ggml_time_us() - t_dec0;
+         const int64_t dper = dt / static_cast<int64_t>(ok_idx.size());
+@@ -1485,6 +1689,7 @@ transcribe_status run_batch(transcribe_session *          session,
+             pr.n_mel_valid = encs[b].n_mel_valid;
+             pr.text        = m->text.decode(outs[i].generated.data(), outs[i].generated.size());
+             pr.truncated   = outs[i].truncated;
++            pr.repeating   = outs[i].repeating;
+             if (st == TRANSCRIBE_OK && rc.want_words()) {
+                 align_piece(m, rc, encs[b], false, pr);
+             }
+@@ -1500,6 +1705,10 @@ transcribe_status run_batch(transcribe_session *          session,
+             } else if (st != TRANSCRIBE_OK) {
+                 rs.status     = st;
+                 rs.has_result = false;
++            } else if (pieces[0].repeating) {
++                rs.status = TRANSCRIBE_ERR_OUTPUT_REPETITION;
++                any_rep   = true;
++                any_trunc = true;
+             } else if (pieces[0].truncated) {
+                 rs.status = TRANSCRIBE_ERR_OUTPUT_TRUNCATED;
+                 any_trunc = true;
+@@ -1539,8 +1748,10 @@ transcribe_status run_batch(transcribe_session *          session,
+         s->clear_result();
+         s->was_truncated         = false;
+         s->stopped_on_repetition = false;
+-        const auto st = transcribe_one(s, m, pcm[b], static_cast<size_t>(n_samples[b]), rc, /*allow_dumps=*/false);
+-        any_trunc     = any_trunc || st == TRANSCRIBE_ERR_OUTPUT_TRUNCATED;
++        const auto st =
++            transcribe_one(s, m, pcm[b], static_cast<size_t>(n_samples[b]), rc, boost, /*allow_dumps=*/false);
++        any_trunc = any_trunc || st == TRANSCRIBE_ERR_OUTPUT_TRUNCATED || st == TRANSCRIBE_ERR_OUTPUT_REPETITION;
++        any_rep   = any_rep || st == TRANSCRIBE_ERR_OUTPUT_REPETITION;
+         if (st == TRANSCRIBE_OK || s->has_result) {
+             results[b] = s->capture_result(st);
+         } else {
+@@ -1561,6 +1772,406 @@ transcribe_status run_batch(transcribe_session *          session,
+     return TRANSCRIBE_OK;
+ }
+ 
++// ---------------------------------------------------------------------------
++// Bounded energy-chunked streaming (O(1) pending PCM RAM + optional live tail)
++// ---------------------------------------------------------------------------
++
++constexpr int32_t kDefaultStreamMaxChunkMs = 15000;
++constexpr int32_t kDefaultStreamOverlapMs  = 5000;
++constexpr int32_t kMinStreamMaxChunkMs     = 1000;
++constexpr int32_t kMaxStreamMaxChunkMs     = 35000;
++
++int64_t samples_to_us(int64_t n_samples, int sample_rate) {
++    return sample_rate > 0 ? (n_samples * 1000000LL) / sample_rate : 0;
++}
++
++int64_t us_to_ms(int64_t us) {
++    return us / 1000LL;
++}
++
++bool accepts_ext_kind(const transcribe_model * model, transcribe_ext_slot slot, uint32_t kind) {
++    (void) model;
++    return slot == TRANSCRIBE_EXT_SLOT_STREAM && kind == TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM;
++}
++
++transcribe_status resolve_cohere_stream_ext(const transcribe_stream_params * stream_params,
++                                            int32_t &                        max_chunk_ms,
++                                            int32_t &                        overlap_ms,
++                                            int32_t &                        preview_interval_ms) {
++    int32_t req_chunk   = -1;
++    int32_t req_overlap = -1;
++    int32_t req_preview = -1;
++
++    if (stream_params != nullptr && stream_params->family != nullptr) {
++        const transcribe_ext * fam = stream_params->family;
++        if (fam->kind != TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM) {
++            return TRANSCRIBE_ERR_INVALID_ARG;
++        }
++        if (fam->size < sizeof(struct transcribe_cohere_buffered_stream_ext)) {
++            return TRANSCRIBE_ERR_BAD_STRUCT_SIZE;
++        }
++        const auto * ext = reinterpret_cast<const transcribe_cohere_buffered_stream_ext *>(fam);
++        req_chunk        = ext->max_chunk_ms;
++        req_overlap      = ext->overlap_ms;
++        req_preview      = ext->preview_interval_ms;
++    }
++
++    if (req_chunk < -1 || req_overlap < -1 || req_preview < -1) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    max_chunk_ms = (req_chunk == -1) ? kDefaultStreamMaxChunkMs : req_chunk;
++    if (max_chunk_ms < kMinStreamMaxChunkMs || max_chunk_ms > kMaxStreamMaxChunkMs) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: stream max_chunk_ms=%d outside [%d, %d]", kTag, max_chunk_ms,
++                kMinStreamMaxChunkMs, kMaxStreamMaxChunkMs);
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    if (req_overlap == -1) {
++        overlap_ms = std::min<int32_t>(kDefaultStreamOverlapMs, max_chunk_ms / 2);
++    } else {
++        overlap_ms = req_overlap;
++    }
++    if (overlap_ms < 0 || overlap_ms >= max_chunk_ms) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "%s: stream overlap_ms=%d must be in [0, %d)", kTag, overlap_ms,
++                max_chunk_ms);
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    preview_interval_ms = (req_preview == -1) ? 0 : req_preview;
++    return TRANSCRIBE_OK;
++}
++
++transcribe_status decode_stream_piece(CohereV2Session *               s,
++                                      CohereV2Model *                 m,
++                                      const float *                   pcm,
++                                      size_t                          n_samples,
++                                      const RunConfig &               rc,
++                                      const transcribe::PhraseBoost * boost,
++                                      bool                            want_words,
++                                      PieceResult &                   pr) {
++    const HParams & hp = m->hparams;
++    pr                 = PieceResult{};
++    pr.n_mel_valid     = static_cast<int>(n_samples / static_cast<size_t>(hp.fe_hop_length));
++    if (n_samples < static_cast<size_t>(2 * hp.fe_hop_length)) {
++        return TRANSCRIBE_OK;
++    }
++    if (is_digital_silence(pcm, n_samples)) {
++        return TRANSCRIBE_OK;
++    }
++    Encoded       enc;
++    EncodeOptions eo;
++    eo.heads     = want_words;
++    eo.dump      = DumpLevel::None;
++    eo.long_form = true;
++    if (const auto st = encode_piece(s, m, pcm, n_samples, eo, enc); st != TRANSCRIBE_OK) {
++        return st;
++    }
++    s->t_mel_us += enc.mel_us;
++    s->t_encode_us += enc.enc_us;
++
++    const int64_t          t_dec0 = ggml_time_us();
++    std::vector<StreamOut> outs;
++    DecodeRequest          dr;
++    dr.prompt    = &rc.prompt;
++    dr.cap       = rc.cap;
++    dr.kv_type   = rc.kv_type;
++    dr.dump      = DumpLevel::None;
++    dr.long_form = true;
++    dr.boost     = boost;
++    const auto st = decode_streams(s, m, { &enc }, dr, outs);
++    if (!outs.empty()) {
++        pr.text      = m->text.decode(outs[0].generated.data(), outs[0].generated.size());
++        pr.truncated = outs[0].truncated;
++        pr.repeating = outs[0].repeating;
++    }
++    if (st == TRANSCRIBE_OK && want_words && !pr.text.empty()) {
++        align_piece(m, rc, enc, false, pr);
++    }
++    s->t_decode_us += ggml_time_us() - t_dec0;
++    return st;
++}
++
++void rebuild_stream_snapshot(CohereV2Session * s, CohereV2Model * m, bool finalized) {
++    auto &                   st = s->stream;
++    std::vector<PieceResult> combined;
++    combined.reserve(st.committed_pieces.size() + 1);
++    int n_committed_non_empty = 0;
++    int n_committed_words     = 0;
++    for (const auto & p : st.committed_pieces) {
++        combined.push_back(p);
++        if (!p.text.empty()) {
++            ++n_committed_non_empty;
++            if (st.rc.ts_kind == TRANSCRIBE_TIMESTAMPS_WORD) {
++                n_committed_words += static_cast<int>(p.words.size());
++            }
++        }
++    }
++    if (!finalized && st.has_preview && !st.preview_piece.text.empty()) {
++        combined.push_back(st.preview_piece);
++    }
++    assemble_result(m, st.rc, combined, *s, /*keep_piece_segments=*/true);
++    s->n_committed_segments = finalized ? static_cast<int>(s->segments.size()) : n_committed_non_empty;
++    s->n_committed_words    = finalized ? static_cast<int>(s->words.size()) : n_committed_words;
++    s->n_committed_tokens   = 0;
++}
++
++transcribe_status stream_validate(const transcribe_session *       session,
++                                  const transcribe_run_params *    run_params,
++                                  const transcribe_stream_params * stream_params) {
++    if (session == nullptr) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    const auto * s = static_cast<const CohereV2Session *>(session);
++    const auto * m = static_cast<const CohereV2Model *>(s->model);
++    if (m == nullptr || m->plan.scheduler_list.empty() || !m->mel.has_value()) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    int32_t max_chunk_ms = 0, overlap_ms = 0, preview_interval_ms = 0;
++    if (const auto st = resolve_cohere_stream_ext(stream_params, max_chunk_ms, overlap_ms, preview_interval_ms);
++        st != TRANSCRIBE_OK) {
++        return st;
++    }
++    RunConfig rc;
++    return make_run_config(s, m, run_params, rc, /*is_stream=*/true);
++}
++
++transcribe_status stream_begin(transcribe_session *             session,
++                               const transcribe_run_params *    run_params,
++                               const transcribe_stream_params * stream_params) {
++    auto * s = static_cast<CohereV2Session *>(session);
++    auto * m = static_cast<CohereV2Model *>(s->model);
++    if (m == nullptr || m->plan.scheduler_list.empty() || !m->mel.has_value()) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    transcribe::debug::init();
++
++    int32_t max_chunk_ms = 0, overlap_ms = 0, preview_interval_ms = 0;
++    if (const auto st = resolve_cohere_stream_ext(stream_params, max_chunk_ms, overlap_ms, preview_interval_ms);
++        st != TRANSCRIBE_OK) {
++        return st;
++    }
++    RunConfig rc;
++    if (const auto st = make_run_config(s, m, run_params, rc, /*is_stream=*/true); st != TRANSCRIBE_OK) {
++        return st;
++    }
++
++    const int64_t sr = m->hparams.fe_sample_rate;
++    auto &        st = s->stream;
++    st.active        = true;
++    st.rc            = std::move(rc);
++    st.boost         = vocabulary_boost(s, m, run_params);
++    st.max_chunk_samples =
++        static_cast<size_t>((static_cast<int64_t>(max_chunk_ms) * sr) / 1000LL);
++    st.overlap_samples =
++        static_cast<size_t>((static_cast<int64_t>(overlap_ms) * sr) / 1000LL);
++    st.preview_interval_samples =
++        static_cast<size_t>((static_cast<int64_t>(preview_interval_ms) * sr) / 1000LL);
++    st.total_input_samples  = 0;
++    st.committed_samples    = 0;
++    st.last_preview_samples = 0;
++    st.pending_pcm.clear();
++    st.committed_pieces.clear();
++    st.preview_piece = PieceResult{};
++    st.has_preview   = false;
++    st.any_truncated = false;
++    st.any_repeating = false;
++    return TRANSCRIBE_OK;
++}
++
++transcribe_status stream_feed(transcribe_session *       session,
++                              const float *              pcm,
++                              int                        n_samples,
++                              transcribe_stream_update * update) {
++    auto * s = static_cast<CohereV2Session *>(session);
++    auto * m = static_cast<CohereV2Model *>(s->model);
++    if (m == nullptr || m->plan.scheduler_list.empty() || !m->mel.has_value() || !s->stream.active) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    if (s->poll_abort()) {
++        return TRANSCRIBE_ERR_ABORTED;
++    }
++
++    const HParams & hp        = m->hparams;
++    const size_t    min_piece = static_cast<size_t>(2 * hp.fe_hop_length);
++    auto &          st        = s->stream;
++
++    if (pcm != nullptr && n_samples > 0) {
++        st.pending_pcm.insert(st.pending_pcm.end(), pcm, pcm + n_samples);
++        st.total_input_samples += n_samples;
++    }
++    s->stream_audio_input_us = samples_to_us(st.total_input_samples, hp.fe_sample_rate);
++
++    const std::string prev_text = s->full_text;
++    bool              changed   = false;
++
++    while (st.pending_pcm.size() >= st.max_chunk_samples) {
++        if (s->poll_abort()) {
++            return TRANSCRIBE_ERR_ABORTED;
++        }
++        size_t split = st.max_chunk_samples;
++        if (st.overlap_samples > 0 && st.max_chunk_samples > st.overlap_samples) {
++            const size_t search_start = st.max_chunk_samples - st.overlap_samples;
++            const size_t window       = static_cast<size_t>(std::max(1, hp.chunk_energy_window));
++            split = find_split_point_energy(st.pending_pcm.data(), search_start, st.max_chunk_samples, window);
++            split = std::max(min_piece, std::min(split, st.max_chunk_samples));
++        }
++
++        PieceResult pr;
++        const auto  ds =
++            decode_stream_piece(s, m, st.pending_pcm.data(), split, st.rc, st.boost, st.rc.want_words(), pr);
++        if (ds != TRANSCRIBE_OK) {
++            return ds;
++        }
++        if (pr.repeating) {
++            st.any_repeating = true;
++            s->mark_repetition_stop();
++        } else if (pr.truncated) {
++            st.any_truncated = true;
++            s->was_truncated = true;
++        }
++        st.committed_pieces.push_back(std::move(pr));
++        st.pending_pcm.erase(st.pending_pcm.begin(), st.pending_pcm.begin() + static_cast<ptrdiff_t>(split));
++        st.committed_samples += static_cast<int64_t>(split);
++        st.last_preview_samples = st.total_input_samples;
++        st.has_preview          = false;
++        st.preview_piece        = PieceResult{};
++        changed                 = true;
++    }
++
++    if (st.preview_interval_samples > 0 && st.pending_pcm.size() >= min_piece &&
++        (st.total_input_samples - st.last_preview_samples) >= static_cast<int64_t>(st.preview_interval_samples)) {
++        if (s->poll_abort()) {
++            return TRANSCRIBE_ERR_ABORTED;
++        }
++        PieceResult prev_pr;
++        const auto  ds = decode_stream_piece(s, m, st.pending_pcm.data(), st.pending_pcm.size(), st.rc, st.boost,
++                                             /*want_words=*/false, prev_pr);
++        if (ds != TRANSCRIBE_OK) {
++            return ds;
++        }
++        st.preview_piece        = std::move(prev_pr);
++        st.has_preview          = true;
++        st.last_preview_samples = st.total_input_samples;
++        changed                 = true;
++    }
++
++    s->stream_audio_committed_us = samples_to_us(st.committed_samples, hp.fe_sample_rate);
++    if (changed) {
++        rebuild_stream_snapshot(s, m, /*finalized=*/false);
++    }
++    const bool text_changed = s->full_text != prev_text;
++    if (text_changed) {
++        s->stream_revision += 1;
++    }
++    if (update != nullptr) {
++        update->result_changed     = text_changed;
++        update->revision           = s->stream_revision;
++        update->input_received_ms  = us_to_ms(s->stream_audio_input_us);
++        update->audio_committed_ms = us_to_ms(s->stream_audio_committed_us);
++        update->buffered_ms        = us_to_ms(s->stream_audio_input_us - s->stream_audio_committed_us);
++    }
++    return TRANSCRIBE_OK;
++}
++
++transcribe_status stream_finalize(transcribe_session * session, transcribe_stream_update * update) {
++    auto * s = static_cast<CohereV2Session *>(session);
++    auto * m = static_cast<CohereV2Model *>(s->model);
++    if (m == nullptr || m->plan.scheduler_list.empty() || !m->mel.has_value() || !s->stream.active) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++
++    // Release ggml scheduler + compute_ctx + KV caches + CPU work_data + oversized
++    // pending_pcm on scope exit (success, abort, error, or throw) so constrained
++    // extensions never pin scratch buffers after finalization.
++    struct StreamFinalizeCleanupGuard {
++        CohereV2Session * s;
++        ~StreamFinalizeCleanupGuard() {
++            if (s != nullptr) {
++                s->stream.active      = false;
++                s->stream.has_preview = false;
++                s->stream.preview_piece = PieceResult{};
++                s->stream.pending_pcm.clear();
++                if (s->stream.pending_pcm.capacity() > 64 * 1024) {
++                    std::vector<float>().swap(s->stream.pending_pcm);
++                }
++                s->release_scratch();
++            }
++        }
++    } cleanup{ s };
++
++    const HParams & hp        = m->hparams;
++    const size_t    min_piece = static_cast<size_t>(2 * hp.fe_hop_length);
++    auto &          st        = s->stream;
++    const std::string prev_text = s->full_text;
++
++    st.has_preview   = false;
++    st.preview_piece = PieceResult{};
++
++    if (!st.pending_pcm.empty()) {
++        if (s->poll_abort()) {
++            return TRANSCRIBE_ERR_ABORTED;
++        }
++        if (st.pending_pcm.size() >= min_piece) {
++            PieceResult pr;
++            const auto  ds = decode_stream_piece(s, m, st.pending_pcm.data(), st.pending_pcm.size(), st.rc, st.boost,
++                                                 st.rc.want_words(), pr);
++            if (ds != TRANSCRIBE_OK) {
++                return ds;
++            }
++            if (pr.repeating) {
++                st.any_repeating = true;
++                s->mark_repetition_stop();
++            } else if (pr.truncated) {
++                st.any_truncated = true;
++                s->was_truncated = true;
++            }
++            st.committed_pieces.push_back(std::move(pr));
++        } else {
++            PieceResult pr;
++            pr.n_mel_valid = static_cast<int>(st.pending_pcm.size() / static_cast<size_t>(hp.fe_hop_length));
++            st.committed_pieces.push_back(std::move(pr));
++        }
++        st.committed_samples += static_cast<int64_t>(st.pending_pcm.size());
++        st.pending_pcm.clear();
++    }
++
++    log_alignment_errors(st.committed_pieces);
++    rebuild_stream_snapshot(s, m, /*finalized=*/true);
++    s->stream_audio_committed_us = s->stream_audio_input_us;
++    if (s->full_text != prev_text || s->stream_revision == 0) {
++        s->stream_revision += 1;
++    }
++
++    if (update != nullptr) {
++        update->result_changed     = (s->full_text != prev_text) || s->has_result;
++        update->revision           = s->stream_revision;
++        update->input_received_ms  = us_to_ms(s->stream_audio_input_us);
++        update->audio_committed_ms = us_to_ms(s->stream_audio_committed_us);
++        update->buffered_ms        = 0;
++    }
++    return TRANSCRIBE_OK;
++}
++
++void stream_reset(transcribe_session * session) {
++    if (session == nullptr) {
++        return;
++    }
++    auto * s = static_cast<CohereV2Session *>(session);
++    s->stream.active               = false;
++    s->stream.boost                = nullptr;
++    s->stream.total_input_samples  = 0;
++    s->stream.committed_samples    = 0;
++    s->stream.last_preview_samples = 0;
++    s->stream.has_preview          = false;
++    s->stream.any_truncated        = false;
++    s->stream.any_repeating        = false;
++    s->stream.pending_pcm.clear();
++    if (s->stream.pending_pcm.capacity() > 64 * 1024) {
++        std::vector<float>().swap(s->stream.pending_pcm);
++    }
++    s->stream.committed_pieces.clear();
++    s->stream.preview_piece = PieceResult{};
++    s->release_scratch();
++}
++
+ }  // namespace
+ 
+ extern const Arch arch = {
+@@ -1570,12 +2181,23 @@ extern const Arch arch = {
+     /* .init_context     = */ init_context,
+     /* .run              = */ run,
+     /* .run_batch        = */ run_batch,
+-    /* .stream_validate  = */ nullptr,
+-    /* .stream_begin     = */ nullptr,
+-    /* .stream_feed      = */ nullptr,
+-    /* .stream_finalize  = */ nullptr,
+-    /* .stream_reset     = */ nullptr,
+-    /* .accepts_ext_kind = */ nullptr,
++    /* .stream_validate  = */ stream_validate,
++    /* .stream_begin     = */ stream_begin,
++    /* .stream_feed      = */ stream_feed,
++    /* .stream_finalize  = */ stream_finalize,
++    /* .stream_reset     = */ stream_reset,
++    /* .accepts_ext_kind = */ accepts_ext_kind,
+ };
+ 
+ }  // namespace transcribe::cohere_v2
++
++extern "C" void transcribe_cohere_buffered_stream_ext_init(struct transcribe_cohere_buffered_stream_ext * ext) {
++    if (ext == nullptr) {
++        return;
++    }
++    ext->ext.size            = sizeof(*ext);
++    ext->ext.kind            = TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM;
++    ext->max_chunk_ms        = -1;
++    ext->overlap_ms          = -1;
++    ext->preview_interval_ms = -1;
++}
+diff --git a/src/arch/cohere_v2/text.cpp b/src/arch/cohere_v2/text.cpp
+index 9aa13ea..81501bf 100644
+--- a/src/arch/cohere_v2/text.cpp
++++ b/src/arch/cohere_v2/text.cpp
+@@ -841,7 +841,7 @@ bool TextProcessor::charsmap_transform(const char * s, size_t n, const char *& o
+     return false;
+ }
+ 
+-std::string TextProcessor::normalize(const std::string & segment) const {
++std::string TextProcessor::normalize(const std::string & segment, bool prepend_word_start) const {
+     // Precompiled (tokenizers normalizers/precompiled.rs): per extended
+     // grapheme cluster, a cluster shorter than 6 bytes with a charsmap match
+     // is replaced WHOLE by the match's normalization; otherwise each char is
+@@ -875,8 +875,8 @@ std::string TextProcessor::normalize(const std::string & segment) const {
+     if (out.empty()) {
+         return out;  // Prepend only touches a non-empty string
+     }
+-    // Prepend("▁"), Replace(" ", "▁")
+-    std::string res = kWordStartUtf8;
++    // Prepend("▁") (optional for mid-utterance continuation terms), Replace(" ", "▁")
++    std::string res = prepend_word_start ? std::string(kWordStartUtf8) : std::string();
+     res.reserve(out.size() * 2 + 3);
+     for (char c : out) {
+         if (c == ' ') {
+@@ -1024,7 +1024,7 @@ std::vector<int32_t> TextProcessor::encode(const std::string & text) const {
+         if (a >= b) {
+             return;
+         }
+-        const std::string norm = normalize(text.substr(a, b - a));
++        const std::string norm = normalize(text.substr(a, b - a), true);
+         if (!norm.empty()) {
+             bpe(norm, ids);
+         }
+@@ -1062,6 +1062,54 @@ std::vector<int32_t> TextProcessor::encode(const std::string & text) const {
+     return ids;
+ }
+ 
++std::vector<int32_t> TextProcessor::encode_continuation(const std::string & text) const {
++    std::vector<int32_t> ids;
++    ids.reserve(text.size() / 3 + 4);
++    bool first_seg = true;
++    auto encode_segment = [&](size_t a, size_t b) {
++        if (a >= b) {
++            return;
++        }
++        const std::string norm = normalize(text.substr(a, b - a), !first_seg);
++        first_seg              = false;
++        if (!norm.empty()) {
++            bpe(norm, ids);
++        }
++    };
++    size_t seg_start = 0;
++    for (size_t i = 0; i < text.size();) {
++        int32_t node = 0, match_id = -1;
++        size_t  match_end = 0;
++        for (size_t k = i; k < text.size(); ++k) {
++            int32_t next = -1;
++            for (const auto & e : added_nodes_[node].next) {
++                if (e.first == static_cast<uint8_t>(text[k])) {
++                    next = e.second;
++                    break;
++                }
++            }
++            if (next < 0) {
++                break;
++            }
++            node = next;
++            if (added_nodes_[node].id >= 0) {
++                match_id  = added_nodes_[node].id;
++                match_end = k + 1;
++            }
++        }
++        if (match_id < 0) {
++            ++i;
++            continue;
++        }
++        encode_segment(seg_start, i);
++        ids.push_back(match_id);
++        first_seg = false;
++        i = seg_start = match_end;
++    }
++    encode_segment(seg_start, text.size());
++    return ids;
++}
++
+ std::string TextProcessor::tokens_to_string(const int32_t * ids, size_t n) const {
+     std::vector<const std::string *> toks;
+     toks.reserve(n);
+diff --git a/src/arch/cohere_v2/text.h b/src/arch/cohere_v2/text.h
+index d6fcd76..d1ad79b 100644
+--- a/src/arch/cohere_v2/text.h
++++ b/src/arch/cohere_v2/text.h
+@@ -53,6 +53,11 @@ class TextProcessor {
+     // the ids of `tokenizer.tokenize(text)`).
+     std::vector<int32_t> encode(const std::string & text) const;
+ 
++    // Same as encode(), but omits the leading Prepend("▁") on the first
++    // non-special segment so mid-utterance CJK/no-space vocabulary terms match
++    // PhraseBoost even without a preceding space.
++    std::vector<int32_t> encode_continuation(const std::string & text) const;
++
+     // `processor.decode(ids, skip_special_tokens=True)` of one sequence: the
+     // tokenizer decode without special tokens, then Python str.strip().
+     std::string decode(const int32_t * ids, size_t n) const;
+@@ -77,8 +82,9 @@ class TextProcessor {
+ 
+     // The normalizer of one segment between added tokens (HF
+     // `tokenizer.backend_tokenizer.normalizer.normalize_str(segment)`):
+-    // Precompiled, then Prepend("▁") when non-empty, Replace(" ", "▁").
+-    std::string normalize(const std::string & segment) const;
++    // Precompiled, then Prepend("▁") when non-empty (if prepend_word_start),
++    // Replace(" ", "▁").
++    std::string normalize(const std::string & segment, bool prepend_word_start = true) const;
+ 
+   private:
+     // Slot of the merge hash table (open addressing, linear probing).
 diff --git a/src/arch/parakeet/decoder.cpp b/src/arch/parakeet/decoder.cpp
 index d711bf3..e4caaa0 100644
 --- a/src/arch/parakeet/decoder.cpp
@@ -4363,6 +5746,66 @@ index fda5a19..5631b06 100644
      ParakeetSession() = default;
      ~ParakeetSession() override;
      void on_scratch_released() noexcept override;
+diff --git a/src/transcribe-asr.cpp b/src/transcribe-asr.cpp
+index 179914d..7264700 100644
+--- a/src/transcribe-asr.cpp
++++ b/src/transcribe-asr.cpp
+@@ -430,6 +430,9 @@ static StreamStablePrefixImpl stream_stable_prefix_impl_for_arch(const transcrib
+         // Parakeet publishes native committed chunks; agreement_n does not
+         // add useful evidence on top of the family-provided boundary.
+         { "parakeet",            StreamStablePrefixImpl::FamilyNativeCommit   },
++        // Cohere v2 commits finalized energy-valley chunks natively and keeps
++        // any live preview tail as a separate uncommitted trailing segment.
++        { "cohere_v2",           StreamStablePrefixImpl::FamilyNativeCommit   },
+         // Moonshine re-decodes the full prefix and its family boundary is
+         // token-id agreement; the family applies stable_prefix_agreement_n.
+         { "moonshine_streaming", StreamStablePrefixImpl::FamilyTokenAgreement },
+@@ -490,6 +493,33 @@ static size_t token_prefix_raw_bytes(const transcribe_session * session, int n_t
+     return common_prefix_bytes(session->full_text, prefix);
+ }
+ 
++static size_t segment_prefix_raw_bytes(const transcribe_session * session, int n_segments) {
++    if (session == nullptr || n_segments <= 0 || session->segments.empty()) {
++        return 0;
++    }
++    const int capped = std::min<int>(n_segments, static_cast<int>(session->segments.size()));
++    if (capped >= static_cast<int>(session->segments.size())) {
++        return session->full_text.size();
++    }
++    const std::string & full = session->full_text;
++    size_t              pos  = 0;
++    for (int i = 0; i < capped; ++i) {
++        const std::string & seg_text = session->segments[static_cast<size_t>(i)].text;
++        if (seg_text.empty()) {
++            continue;
++        }
++        if (pos > 0 && pos < full.size() && full[pos] == ' ' &&
++            full.compare(pos + 1, seg_text.size(), seg_text) == 0) {
++            pos += 1;
++        }
++        if (pos + seg_text.size() > full.size() || full.compare(pos, seg_text.size(), seg_text) != 0) {
++            return pos;
++        }
++        pos += seg_text.size();
++    }
++    return pos;
++}
++
+ static size_t family_candidate_raw_prefix_bytes(const transcribe_session * session) {
+     if (session == nullptr || !session->has_result) {
+         return 0;
+@@ -500,9 +530,8 @@ static size_t family_candidate_raw_prefix_bytes(const transcribe_session * sessi
+     if (session->n_committed_words > 0 && session->n_committed_words >= static_cast<int>(session->words.size())) {
+         return session->full_text.size();
+     }
+-    if (session->n_committed_segments > 0 &&
+-        session->n_committed_segments >= static_cast<int>(session->segments.size())) {
+-        return session->full_text.size();
++    if (session->n_committed_segments > 0) {
++        return segment_prefix_raw_bytes(session, session->n_committed_segments);
+     }
+     return 0;
+ }
 diff --git a/src/transcribe-load-common.cpp b/src/transcribe-load-common.cpp
 index d6330d4..941feb9 100644
 --- a/src/transcribe-load-common.cpp
@@ -4667,10 +6110,10 @@ index 8600250..0486bad 100644
  
  // Whether a load may memory-map weights: false when params->no_mmap is set
 diff --git a/src/transcribe-phrase-boost.cpp b/src/transcribe-phrase-boost.cpp
-index c173365..6f77048 100644
+index c173365..6f91e27 100644
 --- a/src/transcribe-phrase-boost.cpp
 +++ b/src/transcribe-phrase-boost.cpp
-@@ -136,4 +136,78 @@ void PhraseBoost::apply(int state, float * logits, int n, int32_t blank) const {
+@@ -136,4 +136,99 @@ void PhraseBoost::apply(int state, float * logits, int n, int32_t blank) const {
      }
  }
  
@@ -4692,6 +6135,27 @@ index c173365..6f77048 100644
 +    // Latin Extended-A odd-aligned pairs (Ĺ-Ň, Ź-Ž: odd=UPPER, even=lower)
 +    if ((cp >= 0x139u && cp <= 0x148u) || (cp >= 0x179u && cp <= 0x17Eu)) {
 +        return (cp & 1u) ? (cp + 1u) : (cp - 1u);
++    }
++    // Greek monotonic (Α-Ρ <-> α-ρ, Σ-Ω <-> σ-ω, ς -> Σ, Ϊ-Ϋ <-> ϊ-ϋ, ΆΈΉΊΌΎΏ <-> άέήίόύώ)
++    if ((cp >= 0x391u && cp <= 0x3A1u) || (cp >= 0x3A3u && cp <= 0x3ABu)) { return cp + 0x20u; }
++    if ((cp >= 0x3B1u && cp <= 0x3C1u) || (cp >= 0x3C3u && cp <= 0x3CBu)) { return cp - 0x20u; }
++    if (cp == 0x3C2u) { return 0x3A3u; }  // final sigma ς -> Σ
++    switch (cp) {
++        case 0x386u: return 0x3ACu;  // Ά -> ά
++        case 0x3ACu: return 0x386u;  // ά -> Ά
++        case 0x388u: return 0x3ADu;  // Έ -> έ
++        case 0x3ADu: return 0x388u;  // έ -> Έ
++        case 0x389u: return 0x3AEu;  // Ή -> ή
++        case 0x3AEu: return 0x389u;  // ή -> Ή
++        case 0x38Au: return 0x3AFu;  // Ί -> ί
++        case 0x3AFu: return 0x38Au;  // ί -> Ί
++        case 0x38Cu: return 0x3CCu;  // Ό -> ό
++        case 0x3CCu: return 0x38Cu;  // ό -> Ό
++        case 0x38Eu: return 0x3CDu;  // Ύ -> ύ
++        case 0x3CDu: return 0x38Eu;  // ύ -> Ύ
++        case 0x38Fu: return 0x3CEu;  // Ώ -> ώ
++        case 0x3CEu: return 0x38Fu;  // ώ -> Ώ
++        default: break;
 +    }
 +    // Cyrillic (Ѐ-Џ <-> ѐ-џ, А-Я <-> а-я, Ґ <-> ґ)
 +    if (cp >= 0x400u && cp <= 0x40Fu) { return cp + 0x50u; }
@@ -4750,7 +6214,7 @@ index c173365..6f77048 100644
 +
  }  // namespace transcribe
 diff --git a/src/transcribe-phrase-boost.h b/src/transcribe-phrase-boost.h
-index 3759117..fb0e0ca 100644
+index 3759117..4608c61 100644
 --- a/src/transcribe-phrase-boost.h
 +++ b/src/transcribe-phrase-boost.h
 @@ -21,6 +21,7 @@
@@ -4761,12 +6225,13 @@ index 3759117..fb0e0ca 100644
  #include <utility>
  #include <vector>
  
-@@ -70,4 +71,10 @@ class PhraseBoost {
+@@ -70,4 +71,11 @@ class PhraseBoost {
      float                          score_ = 0.0f;
  };
  
 +// Returns `term` with the case of its first Unicode letter flipped across
 +// ASCII, Latin-1 Supplement, Latin Extended-A, Romanian S/T-comma (U+0218..U+021B),
++// Greek (U+0386..U+03CE, including monotonic tonos, dialytika, and final sigma),
 +// and Cyrillic (U+0400..U+045F, U+0490..U+0491), or "" if `term` is empty,
 +// starts with malformed UTF-8, or does not begin with a supported 1:1 case-pair letter.
 +std::string flip_first_letter_utf8(const std::string & term);
@@ -4788,7 +6253,7 @@ index 50f3c1e..b90e694 100644
  #define TRANSCRIBE_QUANT_CONV_TYPES GGML_TYPE_F32, GGML_TYPE_F16
  
 diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
-index 49dd214..0f862e9 100644
+index 49dd214..4d669bf 100644
 --- a/tests/CMakeLists.txt
 +++ b/tests/CMakeLists.txt
 @@ -218,6 +218,13 @@ target_include_directories(transcribe_parakeet_longform_unit PRIVATE ${CMAKE_SOU
@@ -4805,6 +6270,330 @@ index 49dd214..0f862e9 100644
  # -----------------------------------------------------------------------------
  # Variable-length batch mask and causal subsampling unit test
  # -----------------------------------------------------------------------------
+@@ -791,6 +798,18 @@ if(TRANSCRIBE_UV)
+     add_executable(transcribe_stream_capability_unit
+         stream_capability_unit.cpp)
+ 
++    # Cohere v2 bounded streaming, extension validation, PhraseBoost & teardown unit test
++    add_executable(transcribe_cohere_v2_stream_unit
++        cohere_v2_stream_unit.cpp)
++    target_link_libraries(transcribe_cohere_v2_stream_unit PRIVATE transcribe ggml)
++    target_include_directories(transcribe_cohere_v2_stream_unit PRIVATE ${CMAKE_SOURCE_DIR}/src)
++    target_compile_definitions(transcribe_cohere_v2_stream_unit PRIVATE
++        "TRANSCRIBE_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"")
++    transcribe_apply_warnings(transcribe_cohere_v2_stream_unit)
++    add_dependencies(transcribe_cohere_v2_stream_unit fixtures)
++    add_test(NAME transcribe_cohere_v2_stream_unit COMMAND transcribe_cohere_v2_stream_unit)
++    set_tests_properties(transcribe_cohere_v2_stream_unit PROPERTIES SKIP_RETURN_CODE 77)
++
+     target_link_libraries(transcribe_stream_capability_unit PRIVATE transcribe)
+ 
+     target_compile_definitions(transcribe_stream_capability_unit PRIVATE
+diff --git a/tests/cohere_v2_stream_unit.cpp b/tests/cohere_v2_stream_unit.cpp
+new file mode 100644
+index 0000000..ca101df
+--- /dev/null
++++ b/tests/cohere_v2_stream_unit.cpp
+@@ -0,0 +1,299 @@
++// cohere_v2_stream_unit.cpp - unit tests for Cohere Transcribe 2 streaming,
++// extension validation, PhraseBoost capability/CJK continuation encoding,
++// digital-silence guard, and energy-valley chunk splitting (runs on the
++// synthetic arch_cohere_v2_minimal.gguf fixture, zero external model needed).
++
++#include "arch/cohere_v2/cohere_v2.h"
++#include "arch/cohere_v2/longform.h"
++#include "transcribe.h"
++#include "transcribe/cohere_v2.h"
++#include "transcribe/parakeet.h"
++
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <string>
++#include <vector>
++
++namespace {
++
++int g_failures = 0;
++
++#define CHECK(cond)                                                              \
++    do {                                                                         \
++        if (!(cond)) {                                                           \
++            std::fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
++            ++g_failures;                                                        \
++        }                                                                        \
++    } while (0)
++
++std::string fixture_path() {
++    return std::string(TRANSCRIBE_TEST_FIXTURES_DIR) + "/arch_cohere_v2_minimal.gguf";
++}
++
++// Non-silent synthetic tone so the digital-silence guard does not short-circuit.
++std::vector<float> make_tone(size_t n_samples, float amp = 0.05f) {
++    std::vector<float> pcm(n_samples);
++    for (size_t i = 0; i < n_samples; ++i) {
++        pcm[i] = amp * std::sin(2.0f * 3.14159265f * 440.0f * static_cast<float>(i) / 16000.0f);
++    }
++    return pcm;
++}
++
++void test_energy_split_valley() {
++    // 2.0 s at 16 kHz = 32000 samples. Loud everywhere except a quiet valley
++    // around [24000, 26000).
++    std::vector<float> pcm = make_tone(32000, 0.25f);
++    for (size_t i = 24000; i < 26000; ++i) {
++        pcm[i] = 0.0f;
++    }
++    const size_t split = transcribe::cohere_v2::find_split_point_energy(pcm.data(), 16000, 32000, 1600);
++    CHECK(split >= 24000 && split < 26000);
++}
++
++void test_capabilities_and_ext_acceptance(transcribe_model * m) {
++    transcribe_capabilities caps;
++    transcribe_capabilities_init(&caps);
++    CHECK(transcribe_model_get_capabilities(m, &caps) == TRANSCRIBE_OK);
++    CHECK(caps.supports_streaming == true);
++    CHECK(transcribe_model_supports(m, TRANSCRIBE_FEATURE_VOCABULARY) == true);
++    CHECK(transcribe_model_supports(m, TRANSCRIBE_FEATURE_TRANSCRIPT_STYLE) == true);
++
++    CHECK(transcribe_model_accepts_ext_kind(m, TRANSCRIBE_EXT_SLOT_STREAM,
++                                            TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM) == true);
++    CHECK(transcribe_model_accepts_ext_kind(m, TRANSCRIBE_EXT_SLOT_RUN,
++                                            TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM) == false);
++    CHECK(transcribe_model_accepts_ext_kind(m, TRANSCRIBE_EXT_SLOT_STREAM,
++                                            TRANSCRIBE_EXT_KIND_PARAKEET_BUFFERED_STREAM) == false);
++
++    // Init macro/function defaults
++    transcribe_cohere_buffered_stream_ext ext{};
++    transcribe_cohere_buffered_stream_ext_init(&ext);
++    CHECK(ext.ext.size == sizeof(ext));
++    CHECK(ext.ext.kind == TRANSCRIBE_EXT_KIND_COHERE_BUFFERED_STREAM);
++    CHECK(ext.max_chunk_ms == -1);
++    CHECK(ext.overlap_ms == -1);
++    CHECK(ext.preview_interval_ms == -1);
++}
++
++void test_text_continuation_encoding(transcribe_model * m) {
++    const auto * cm = static_cast<const transcribe::cohere_v2::CohereV2Model *>(m);
++    const std::string norm_word = cm->text.normalize("lo", true);
++    const std::string norm_cont = cm->text.normalize("lo", false);
++    CHECK(norm_word.compare(0, 3, "\xE2\x96\x81") == 0);
++    CHECK(norm_cont == "lo");
++    const auto ids_word = cm->text.encode("lo");
++    const auto ids_cont = cm->text.encode_continuation("lo");
++    CHECK(!ids_word.empty());
++    CHECK(!ids_cont.empty());
++    CHECK(ids_word != ids_cont);
++}
++
++void test_stream_validation_and_snapshot_preservation(transcribe_session * s) {
++    // Establish a clean prior snapshot with an offline run first.
++    const std::vector<float> zeros(4800, 0.0f);
++    transcribe_run_params    rp;
++    transcribe_run_params_init(&rp);
++    rp.language   = "en";
++    rp.timestamps = TRANSCRIBE_TIMESTAMPS_NONE;
++    CHECK(transcribe_run(s, zeros.data(), static_cast<int>(zeros.size()), &rp) == TRANSCRIBE_OK);
++    CHECK(std::strcmp(transcribe_full_text(s), "") == 0);
++
++    auto begin_with = [&](int32_t max_chunk_ms, int32_t overlap_ms, int32_t preview_ms, const char * lang) {
++        transcribe_run_params run_p;
++        transcribe_run_params_init(&run_p);
++        run_p.language   = lang;
++        run_p.timestamps = TRANSCRIBE_TIMESTAMPS_NONE;
++
++        transcribe_cohere_buffered_stream_ext ext;
++        transcribe_cohere_buffered_stream_ext_init(&ext);
++        ext.max_chunk_ms        = max_chunk_ms;
++        ext.overlap_ms          = overlap_ms;
++        ext.preview_interval_ms = preview_ms;
++
++        transcribe_stream_params sp;
++        transcribe_stream_params_init(&sp);
++        sp.family = &ext.ext;
++        return transcribe_stream_begin(s, &run_p, &sp);
++    };
++
++    // Reject invalid knobs without entering FAILED or clobbering state.
++    CHECK(begin_with(-2, -1, -1, "en") == TRANSCRIBE_ERR_INVALID_ARG);
++    CHECK(begin_with(0, -1, -1, "en") == TRANSCRIBE_ERR_INVALID_ARG);
++    CHECK(begin_with(500, -1, -1, "en") == TRANSCRIBE_ERR_INVALID_ARG);
++    CHECK(begin_with(36000, -1, -1, "en") == TRANSCRIBE_ERR_INVALID_ARG);
++    CHECK(begin_with(2000, -2, -1, "en") == TRANSCRIBE_ERR_INVALID_ARG);
++    CHECK(begin_with(2000, 2000, -1, "en") == TRANSCRIBE_ERR_INVALID_ARG);
++    CHECK(begin_with(2000, 2500, -1, "en") == TRANSCRIBE_ERR_INVALID_ARG);
++    CHECK(begin_with(2000, 500, -2, "en") == TRANSCRIBE_ERR_INVALID_ARG);
++    CHECK(begin_with(2000, 500, 0, "xx_invalid_lang") == TRANSCRIBE_ERR_UNSUPPORTED_LANGUAGE);
++    CHECK(transcribe_stream_get_state(s) == TRANSCRIBE_STREAM_IDLE);
++
++    // Reject truncated ext size.
++    {
++        transcribe_cohere_buffered_stream_ext ext;
++        transcribe_cohere_buffered_stream_ext_init(&ext);
++        ext.ext.size = sizeof(transcribe_ext);
++        transcribe_stream_params sp;
++        transcribe_stream_params_init(&sp);
++        sp.family = &ext.ext;
++        CHECK(transcribe_stream_begin(s, &rp, &sp) == TRANSCRIBE_ERR_BAD_STRUCT_SIZE);
++        CHECK(transcribe_stream_get_state(s) == TRANSCRIBE_STREAM_IDLE);
++    }
++
++    // Reject wrong family kind.
++    {
++        transcribe_parakeet_buffered_stream_ext pext;
++        transcribe_parakeet_buffered_stream_ext_init(&pext);
++        transcribe_stream_params sp;
++        transcribe_stream_params_init(&sp);
++        sp.family = &pext.ext;
++        CHECK(transcribe_stream_begin(s, &rp, &sp) == TRANSCRIBE_ERR_INVALID_ARG);
++        CHECK(transcribe_stream_get_state(s) == TRANSCRIBE_STREAM_IDLE);
++    }
++}
++
++void test_stream_lifecycle_o1_buffer_and_interleave(transcribe_session * s) {
++    auto * cs = static_cast<transcribe::cohere_v2::CohereV2Session *>(s);
++
++    transcribe_run_params rp;
++    transcribe_run_params_init(&rp);
++    rp.language          = "en";
++    rp.timestamps        = TRANSCRIBE_TIMESTAMPS_NONE;
++    const char * vocab[] = { "hello", "lo", "<|endoftext|>", "Αθήνα", "北京" };
++    rp.vocabulary        = vocab;
++    rp.n_vocabulary      = 5;
++
++    transcribe_cohere_buffered_stream_ext ext;
++    transcribe_cohere_buffered_stream_ext_init(&ext);
++    ext.max_chunk_ms        = 1000;  // 16000 samples
++    ext.overlap_ms          = 250;   // 4000 samples
++    ext.preview_interval_ms = 250;   // 4000 samples
++
++    transcribe_stream_params sp;
++    transcribe_stream_params_init(&sp);
++    sp.family = &ext.ext;
++
++    CHECK(transcribe_stream_begin(s, &rp, &sp) == TRANSCRIBE_OK);
++    CHECK(transcribe_stream_get_state(s) == TRANSCRIBE_STREAM_ACTIVE);
++    CHECK(cs->stream.rc.kv_type == GGML_TYPE_F16);  // AUTO defaults to F16 on stream
++
++    // Feed 3.2 s in small 0.25 s slices -> must trigger >= 3 finalized cuts
++    // and keep pending_pcm strictly < max_chunk_samples (O(1) RAM!).
++    const std::vector<float> slice = make_tone(4000, 0.05f);
++    for (int i = 0; i < 13; ++i) {
++        transcribe_stream_update upd;
++        transcribe_stream_update_init(&upd);
++        CHECK(transcribe_stream_feed(s, slice.data(), static_cast<int>(slice.size()), &upd) == TRANSCRIBE_OK);
++        CHECK(upd.input_received_ms == (i + 1) * 250);
++        CHECK(cs->stream.pending_pcm.size() < cs->stream.max_chunk_samples);
++    }
++    CHECK(cs->stream.committed_pieces.size() >= 3);
++
++    // Feed a tiny 100-sample trailing sliver (< 2 mel frames) then finalize: must succeed cleanly.
++    const std::vector<float> sliver(100, 0.01f);
++    CHECK(transcribe_stream_feed(s, sliver.data(), static_cast<int>(sliver.size()), nullptr) == TRANSCRIBE_OK);
++
++    transcribe_stream_update fin_upd;
++    transcribe_stream_update_init(&fin_upd);
++    CHECK(transcribe_stream_finalize(s, &fin_upd) == TRANSCRIBE_OK);
++    CHECK(fin_upd.is_final == true);
++    CHECK(fin_upd.buffered_ms == 0);
++    CHECK(transcribe_stream_get_state(s) == TRANSCRIBE_STREAM_FINISHED);
++    // Scratch & KV caches must be released on finalize!
++    CHECK(cs->sched == nullptr);
++    CHECK(cs->compute_ctx == nullptr);
++    CHECK(cs->caches.empty());
++    CHECK(cs->stream.pending_pcm.empty());
++
++    transcribe_stream_text stxt;
++    transcribe_stream_text_init(&stxt);
++    CHECK(transcribe_stream_get_text(s, &stxt) == TRANSCRIBE_OK);
++    CHECK(std::strcmp(stxt.committed_text, stxt.full_text) == 0);
++    CHECK(std::strcmp(stxt.tentative_text, "") == 0);
++
++    // Reset -> offline run -> second stream interleave.
++    transcribe_stream_reset(s);
++    CHECK(transcribe_stream_get_state(s) == TRANSCRIBE_STREAM_IDLE);
++
++    const std::vector<float> tone = make_tone(8000, 0.05f);
++    const auto               run_st = transcribe_run(s, tone.data(), static_cast<int>(tone.size()), &rp);
++    CHECK(run_st == TRANSCRIBE_OK || run_st == TRANSCRIBE_ERR_OUTPUT_TRUNCATED);
++    CHECK(cs->caches.empty());  // on_scratch_released cleared caches after offline run
++
++    // Pure digital silence stream (explicit lang=en) -> empty text, 0 errors.
++    const std::vector<float> silence(24000, 0.0f);
++    CHECK(transcribe_stream_begin(s, &rp, &sp) == TRANSCRIBE_OK);
++    CHECK(transcribe_stream_feed(s, silence.data(), static_cast<int>(silence.size()), nullptr) == TRANSCRIBE_OK);
++    CHECK(transcribe_stream_finalize(s, nullptr) == TRANSCRIBE_OK);
++    transcribe_stream_text sil_txt;
++    transcribe_stream_text_init(&sil_txt);
++    CHECK(transcribe_stream_get_text(s, &sil_txt) == TRANSCRIBE_OK);
++    CHECK(std::strcmp(sil_txt.full_text, "") == 0);
++    transcribe_stream_reset(s);
++}
++
++void test_batch_with_silence_and_vocab(transcribe_session * s) {
++    const std::vector<float> sil  = std::vector<float>(8000, 0.0f);
++    const std::vector<float> tone = make_tone(8000, 0.05f);
++    const float *            ptrs[2] = { sil.data(), tone.data() };
++    const int                lens[2] = { static_cast<int>(sil.size()), static_cast<int>(tone.size()) };
++
++    transcribe_run_params rp;
++    transcribe_run_params_init(&rp);
++    rp.language          = "en";
++    rp.timestamps        = TRANSCRIBE_TIMESTAMPS_NONE;
++    const char * vocab[] = { "hello", "Αθήνα" };
++    rp.vocabulary        = vocab;
++    rp.n_vocabulary      = 2;
++
++    CHECK(transcribe_run_batch(s, ptrs, lens, 2, &rp) == TRANSCRIBE_OK);
++    CHECK(transcribe_batch_n_results(s) == 2);
++    CHECK(transcribe_batch_status(s, 0) == TRANSCRIBE_OK);
++    CHECK(std::strcmp(transcribe_batch_full_text(s, 0), "") == 0);
++    const auto b1_st = transcribe_batch_status(s, 1);
++    CHECK(b1_st == TRANSCRIBE_OK || b1_st == TRANSCRIBE_ERR_OUTPUT_TRUNCATED);
++}
++
++}  // namespace
++
++int main() {
++    test_energy_split_valley();
++
++    transcribe_model_load_params mp;
++    transcribe_model_load_params_init(&mp);
++    mp.backend = TRANSCRIBE_BACKEND_CPU;
++
++    transcribe_model * m = nullptr;
++    const auto         st = transcribe_model_load_file(fixture_path().c_str(), &mp, &m);
++    if (st == TRANSCRIBE_ERR_FILE_NOT_FOUND) {
++        std::fprintf(stderr, "SKIP: fixture missing at %s\n", fixture_path().c_str());
++        return 77;
++    }
++    CHECK(st == TRANSCRIBE_OK && m != nullptr);
++    if (m == nullptr) {
++        return 1;
++    }
++
++    test_capabilities_and_ext_acceptance(m);
++    test_text_continuation_encoding(m);
++
++    transcribe_session_params sp;
++    transcribe_session_params_init(&sp);
++    sp.n_threads = 2;
++    transcribe_session * s = nullptr;
++    CHECK(transcribe_session_init(m, &sp, &s) == TRANSCRIBE_OK && s != nullptr);
++    if (s != nullptr) {
++        test_stream_validation_and_snapshot_preservation(s);
++        test_stream_lifecycle_o1_buffer_and_interleave(s);
++        test_batch_with_silence_and_vocab(s);
++        transcribe_session_free(s);
++    }
++    transcribe_model_free(m);
++
++    if (g_failures == 0) {
++        std::printf("cohere_v2_stream_unit: ok\n");
++    }
++    return g_failures == 0 ? 0 : 1;
++}
 diff --git a/tests/parakeet_tdt_buffered_stream_unit.cpp b/tests/parakeet_tdt_buffered_stream_unit.cpp
 new file mode 100644
 index 0000000..e823ae9
@@ -5283,10 +7072,10 @@ index 0000000..e823ae9
 +    return EXIT_SUCCESS;
 +}
 diff --git a/tests/phrase_boost_unit.cpp b/tests/phrase_boost_unit.cpp
-index 62bbf26..3434491 100644
+index 62bbf26..70d5541 100644
 --- a/tests/phrase_boost_unit.cpp
 +++ b/tests/phrase_boost_unit.cpp
-@@ -97,6 +97,50 @@ int main(void) {
+@@ -97,6 +97,74 @@ int main(void) {
      }
      expect("empty automaton", none.delta(transcribe::PhraseBoost::root, 1), 0.0f);
  
@@ -5321,6 +7110,30 @@ index 62bbf26..3434491 100644
 +    expect_flip("cyrillic uk Ye", "Європа", "європа");
 +    expect_flip("cyrillic uk Yi", "Їжак", "їжак");
 +    expect_flip("cyrillic uk Ghe", "Ґрунт", "ґрунт");
++    // Greek monotonic (unaccented, tonos, dialytika, final sigma)
++    expect_flip("greek Alpha", "Αθήνα", "αθήνα");
++    expect_flip("greek alpha", "αθήνα", "Αθήνα");
++    expect_flip("greek Theta", "Θεσσαλονίκη", "θεσσαλονίκη");
++    expect_flip("greek Sigma", "Σπάρτη", "σπάρτη");
++    expect_flip("greek sigma", "σπάρτη", "Σπάρτη");
++    expect_flip("greek final sigma", "ςtest", "Σtest");
++    expect_flip("greek Omega", "Ωμέγα", "ωμέγα");
++    expect_flip("greek tonos Alpha", "Άλφα", "άλφα");
++    expect_flip("greek tonos alpha", "άλφα", "Άλφα");
++    expect_flip("greek tonos Epsilon", "Έλλαδα", "έλλαδα");
++    expect_flip("greek tonos Eta", "Ήλιος", "ήλιος");
++    expect_flip("greek tonos Iota", "Ίκαρος", "ίκαρος");
++    expect_flip("greek tonos Omicron", "Όλυμπος", "όλυμπος");
++    expect_flip("greek tonos Upsilon", "Ύδρα", "ύδρα");
++    expect_flip("greek tonos Omega", "Ώρα", "ώρα");
++    expect_flip("greek tonos omega", "ώρα", "Ώρα");
++    expect_flip("greek dialytika Iota", "Ϊώτα", "ϊώτα");
++    expect_flip("greek dialytika Upsilon", "Ϋπνος", "ϋπνος");
++    // Uncased scripts (CJK, Arabic, Hangul) return ""
++    expect_flip("cjk han", "北京", "");
++    expect_flip("japanese kana", "東京", "");
++    expect_flip("korean hangul", "서울", "");
++    expect_flip("arabic", "القاهرة", "");
 +    // Non-letters & multi-byte emoji return ""
 +    expect_flip("empty", "", "");
 +    expect_flip("digit", "42ms", "");

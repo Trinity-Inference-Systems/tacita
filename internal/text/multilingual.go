@@ -201,7 +201,61 @@ func NormalizeLanguageCode(lang string) string {
 	return "auto"
 }
 
-// DetectLanguage identifies which of the 24 EU languages `text` is written in,
+// IsKanaRune reports whether r is Hiragana, Katakana, or halfwidth Katakana.
+func IsKanaRune(r rune) bool {
+	return (r >= 0x3040 && r <= 0x30FF) || (r >= 0x31F0 && r <= 0x31FF) || (r >= 0xFF66 && r <= 0xFF9D)
+}
+
+// IsHanRune reports whether r is a CJK Unified Ideograph.
+func IsHanRune(r rune) bool {
+	return (r >= 0x4E00 && r <= 0x9FFF) || (r >= 0x3400 && r <= 0x4DBF) || (r >= 0xF900 && r <= 0xFAFF) || (r >= 0x20000 && r <= 0x2A6DF)
+}
+
+// IsHangulRune reports whether r is a Korean Hangul syllable or Jamo.
+func IsHangulRune(r rune) bool {
+	return (r >= 0xAC00 && r <= 0xD7A3) || (r >= 0x1100 && r <= 0x11FF) || (r >= 0x3130 && r <= 0x318F)
+}
+
+// IsArabicRune reports whether r is in Arabic script blocks.
+func IsArabicRune(r rune) bool {
+	return (r >= 0x0600 && r <= 0x06FF) || (r >= 0x0750 && r <= 0x077F) || (r >= 0x08A0 && r <= 0x08FF) || (r >= 0xFB50 && r <= 0xFDFF) || (r >= 0xFE70 && r <= 0xFEFF)
+}
+
+// IsGreekRune reports whether r is in Greek or Greek Extended blocks.
+func IsGreekRune(r rune) bool {
+	return (r >= 0x0370 && r <= 0x03FF) || (r >= 0x1F00 && r <= 0x1FFF)
+}
+
+// IsVietnameseUniqueRune reports whether r is a Vietnamese-exclusive Latin letter
+// (ơ, ư, or stacked tone vowels U+1EA0..U+1EF9; 0 occurrences across all 24 EU languages).
+func IsVietnameseUniqueRune(r rune) bool {
+	return (r >= 0x1EA0 && r <= 0x1EF9) || r == 0x01A1 || r == 0x01B0
+}
+
+// IsCJKWordRune reports whether r is a Han or Kana character (Chinese/Japanese
+// unspaced script letters, excluding Korean Hangul which uses spaces).
+func IsCJKWordRune(r rune) bool {
+	return IsHanRune(r) || IsKanaRune(r)
+}
+
+// IsCJKNoSpaceRune reports whether r belongs to unspaced Chinese/Japanese text or CJK punctuation.
+// Korean Hangul uses word spacing and is intentionally excluded.
+func IsCJKNoSpaceRune(r rune) bool {
+	return IsHanRune(r) || IsKanaRune(r) || (r >= 0x3000 && r <= 0x303F) || (r >= 0xFF01 && r <= 0xFF60)
+}
+
+// IsUncasedLanguage reports whether lang uses a caseless script where mid-sentence
+// lowercasing must be skipped (preserving any embedded Latin brand/proper names).
+func IsUncasedLanguage(lang string) bool {
+	switch lang {
+	case "zh", "ja", "ko", "ar":
+		return true
+	default:
+		return false
+	}
+}
+
+// DetectLanguage identifies which of the 30 supported languages `text` is written in,
 // or returns "unknown" when input is too short or ambiguous (preventing false
 // English filler/ITN rewrites on short non-English snippets).
 // Identical algorithm to Swift MultilingualRules.detectLanguage & Kotlin MultilingualRules.detectLanguage.
@@ -235,35 +289,76 @@ func DetectLanguage(text string) string {
 	var words []string
 	var cur []rune
 	cyrCount, latCount, otherCount := 0, 0, 0
+	kanaCount, hanCount, hangulCount, arabicCount, greekCount, viUniqueCount := 0, 0, 0, 0, 0, 0
 	var nonASCII []rune
+	flushWord := func() {
+		if len(cur) > 0 {
+			words = append(words, string(cur))
+			cur = cur[:0]
+		}
+	}
 	for _, r := range ns {
 		if unicode.IsLetter(r) {
-			if r >= 0x0400 && r <= 0x04FF {
+			if IsKanaRune(r) {
+				kanaCount++
+				flushWord()
+			} else if IsHanRune(r) {
+				hanCount++
+				flushWord()
+			} else if IsHangulRune(r) {
+				hangulCount++
+				flushWord()
+			} else if IsArabicRune(r) {
+				arabicCount++
+				flushWord()
+			} else if IsGreekRune(r) {
+				greekCount++
+				flushWord()
+			} else if r >= 0x0400 && r <= 0x04FF {
 				cyrCount++
 				cur = append(cur, r)
 				nonASCII = append(nonASCII, r)
 			} else if r <= 0x024F || (r >= 0x1E00 && r <= 0x1EFF) {
 				latCount++
+				if IsVietnameseUniqueRune(r) {
+					viUniqueCount++
+				}
 				cur = append(cur, r)
 				if r > 127 {
 					nonASCII = append(nonASCII, r)
 				}
 			} else {
 				otherCount++
-				if len(cur) > 0 {
-					words = append(words, string(cur))
-					cur = cur[:0]
-				}
+				flushWord()
 			}
-		} else if len(cur) > 0 {
-			words = append(words, string(cur))
-			cur = cur[:0]
+		} else {
+			flushWord()
 		}
 	}
-	if len(cur) > 0 {
-		words = append(words, string(cur))
+	flushWord()
+
+	// Deterministic Unicode-script fast path (handles CJK/Arabic/Greek/Korean/Vietnamese + code-switching).
+	cjkCount := kanaCount + hanCount
+	if kanaCount >= 1 && cjkCount >= hangulCount && (hanCount*3+kanaCount*2) >= (latCount+cyrCount) {
+		return "ja"
 	}
-	if len(words) == 0 || (cyrCount == 0 && latCount == 0) || otherCount > latCount+cyrCount {
+	if hangulCount >= 1 && hangulCount >= cjkCount && (hangulCount*2) >= (latCount+cyrCount) {
+		return "ko"
+	}
+	if hanCount >= 1 && (hanCount*3) >= (latCount+cyrCount) {
+		return "zh"
+	}
+	if arabicCount >= 2 && arabicCount >= (latCount+cyrCount) {
+		return "ar"
+	}
+	if greekCount >= 2 && greekCount >= (latCount+cyrCount) {
+		return "el"
+	}
+	if viUniqueCount >= 1 && latCount >= cyrCount && latCount >= (cjkCount+hangulCount+arabicCount+greekCount) {
+		return "vi"
+	}
+
+	if len(words) == 0 || (cyrCount == 0 && latCount == 0) || (otherCount+cjkCount+hangulCount+arabicCount+greekCount) > latCount+cyrCount {
 		return "unknown"
 	}
 

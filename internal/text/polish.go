@@ -136,6 +136,10 @@ func PolishKeeps(cleaned, polished string, terms []string) (string, bool) {
 func wholeMatches(s, term string, fold bool) [][]int {
 	s = norm.NFC.String(s)
 	term = norm.NFC.String(term)
+	firstT, _ := utf8.DecodeRuneInString(term)
+	lastT, _ := utf8.DecodeLastRuneInString(term)
+	cjkStart := IsHanRune(firstT) || IsKanaRune(firstT)
+	cjkEnd := IsHanRune(lastT) || IsKanaRune(lastT)
 	expr := regexp.QuoteMeta(term)
 	if fold {
 		expr = "(?i)" + expr
@@ -144,7 +148,8 @@ func wholeMatches(s, term string, fold bool) [][]int {
 	for _, loc := range regexp.MustCompile(expr).FindAllStringIndex(s, -1) {
 		before, _ := utf8.DecodeLastRuneInString(s[:loc[0]])
 		after, _ := utf8.DecodeRuneInString(s[loc[1]:])
-		if (loc[0] > 0 && isWordRune(before)) || (loc[1] < len(s) && isWordRune(after)) {
+		if (!cjkStart && loc[0] > 0 && isWordRune(before) && !IsCJKWordRune(before)) ||
+			(!cjkEnd && loc[1] < len(s) && isWordRune(after) && !IsCJKWordRune(after)) {
 			continue
 		}
 		out = append(out, loc)

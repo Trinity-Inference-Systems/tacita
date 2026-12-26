@@ -16,10 +16,10 @@ import (
 
 func TestMultilingualBundleIntegrity(t *testing.T) {
 	b := Multilingual()
-	if len(b.Languages) != 24 {
-		t.Fatalf("expected 24 EU languages, got %d", len(b.Languages))
+	if len(b.Languages) != 30 {
+		t.Fatalf("expected 30 languages, got %d", len(b.Languages))
 	}
-	if b.SHA256 != "db65abb2e4f802cc61686d01a756685c1235831d912fa86f5b65e410b443725a" {
+	if b.SHA256 != "55af2e9709c7aedcef2d68c311f0fbb95f6dd2d0544202cb3bc0b441cedf4005" {
 		t.Fatalf("canonical SHA-256 drift: got %s", b.SHA256)
 	}
 	for _, info := range b.Languages {
@@ -81,14 +81,24 @@ func TestDetectLanguageGolden24EU(t *testing.T) {
 		{"Ich habe das neue Feature heute Morgen auf GitHub gepusht und getestet.", "de"},
 		{"J'ai push le nouveau PR sur GitHub ce matin avant la réunion.", "fr"},
 		{"Мы задеплоили новый release на production сегодня утром.", "ru"},
-		// Adversarial red-team cases: non-EU scripts, mixed CJK/Greek+Latin, ZWJ, decimal commas, short snippets
+		// 6 new Cohere Asia & MENA scripts (WO-03)
+		{"今天天气真好，我们去公园散步吧。", "zh"},
+		{"今天天气真好 GitHub", "zh"},
+		{"我买了 iPhone 17 和 MacBook，非常满意。", "zh"},
+		{"今日は東京駅で友達と会ってラーメンを食べました。", "ja"},
+		{"東京のカフェでコーヒーを飲みました。", "ja"},
+		{"안녕하세요, 오늘 서울 날씨가 정말 좋습니다.", "ko"},
+		{"오늘은 GitHub에서 새 PR을 리뷰했습니다.", "ko"},
+		{"Hôm nay thời tiết ở Hà Nội rất đẹp và mát mẻ.", "vi"},
+		{norm.NFD.String("Tiếng Việt có nhiều thanh điệu phong phú."), "vi"},
+		{"مرحبا بالعالم هذا اختبار GitHub", "ar"},
+		{"الاجتماع الساعة 10:30 في الرياض اليوم.", "ar"},
+		{"Καλημέρα κόσμε, πώς είσαι σήμερα;", "el"},
+		{"Ο Κώστας ήρθε στην Αθήνα για το συνέδριο.", "el"},
+		// Adversarial red-team cases: short snippets, ZWJ, invalid UTF-8, huge string
 		{"si", "unknown"},
 		{"oui", "unknown"},
 		{"12,50 €", "unknown"},
-		{"Καλημέρα κόσμε, πώς είσαι σήμερα;", "unknown"},
-		{"今天天气真好，我们去公园散步吧。", "unknown"},
-		{"今天天气真好 GitHub", "unknown"},
-		{"مرحبا بالعالم هذا اختبار GitHub", "unknown"},
 		{"Für\u200d die\u200b besten Aussichten auf Hongkong sollten Sie die Insel verlassen.", "de"},
 		{string([]byte{0xff, 0xfe, 'u', 'm'}), "unknown"},
 		{strings.Repeat("Für die besten Aussichten auf Hongkong sollten Sie die Insel verlassen. ", 1500), "de"},
@@ -284,7 +294,7 @@ func TestWO03AuditFixesAndRedTeam(t *testing.T) {
 		t.Errorf("PolishKeeps Cyrillic failed: ok=%v got=%q", ok, polRU)
 	}
 
-	// 3. Localized clipboard triggers across major EU languages
+	// 3. Localized clipboard triggers across major EU + Core-6 languages
 	clipCases := []struct{ lang, in, want string }{
 		{"de", "Hier ist meine Zwischenablage bitte.", "Hier ist CLIP bitte."},
 		{"fr", "Voici mon presse-papiers merci.", "Voici CLIP merci."},
@@ -292,6 +302,12 @@ func TestWO03AuditFixesAndRedTeam(t *testing.T) {
 		{"ru", "Вставь мой буфер обмена сюда.", "Вставь CLIP сюда."},
 		{"uk", "Додай мій буфер обміну сюди.", "Додай CLIP сюди."},
 		{"pl", "Wklej mój schowek tutaj.", "CLIP tutaj."},
+		{"zh", "请在这里粘贴剪贴板谢谢。", "请在这里CLIP谢谢。"},
+		{"ja", "ここにクリップボードを貼り付けお願いします。", "ここにCLIPお願いします。"},
+		{"ko", "여기에 내 클립보드 넣어주세요.", "여기에 CLIP 넣어주세요."},
+		{"vi", "Hãy dán bảng nhớ tạm vào đây.", "Hãy CLIP vào đây."},
+		{"ar", "يرجى لصق الحافظة هنا.", "يرجى CLIP هنا."},
+		{"el", "Παρακαλώ επικόλληση προχείρου εδώ.", "Παρακαλώ CLIP εδώ."},
 	}
 	for _, tc := range clipCases {
 		reads := 0
@@ -300,5 +316,64 @@ func TestWO03AuditFixesAndRedTeam(t *testing.T) {
 			t.Errorf("SpliceClipboardForLang(%q, %q) = (%q, %v, reads=%d), want (%q, true, 1)",
 				tc.in, tc.lang, got, ok, reads, tc.want)
 		}
+	}
+
+	// 4. PolishKeeps on unspaced CJK, code-switched Latin inside CJK, Arabic, and Greek
+	if out, ok := PolishKeeps("我去申根出差。", "我去申根出差。", []string{"申根"}); !ok || out != "我去申根出差。" {
+		t.Errorf("PolishKeeps CJK failed: ok=%v out=%q", ok, out)
+	}
+	if out, ok := PolishKeeps("我买了iPhone手机。", "我买了iphone手机。", []string{"iPhone"}); !ok || out != "我买了iPhone手机。" {
+		t.Errorf("PolishKeeps code-switched CJK+Latin failed: ok=%v out=%q", ok, out)
+	}
+	if out, ok := PolishKeeps("Ο Κώστας στην Αθήνα.", "Ο κώστας στην Αθήνα.", []string{"Κώστας"}); !ok || out != "Ο Κώστας στην Αθήνα." {
+		t.Errorf("PolishKeeps Greek failed: ok=%v out=%q", ok, out)
+	}
+	if _, ok := PolishKeeps("الاجتماع في الرياض.", "الاجتماع في جدة.", []string{"الرياض"}); ok {
+		t.Errorf("PolishKeeps Arabic should reject dropped term")
+	}
+}
+
+func TestDetectLanguageAndFillersCore6FleursCorpus(t *testing.T) {
+	dir := "/home/waffle/foundry/tacita-lab/data/cohere-nano/fleurs-core6-test"
+	langs := []string{"zh", "ja", "ko", "vi", "ar", "el"}
+	if _, err := os.Stat(filepath.Join(dir, "zh.json")); err != nil {
+		t.Skipf("Core-6 FLEURS corpus not present locally (%v)", err)
+	}
+	type row struct {
+		Reference string `json:"reference"`
+	}
+	total, ok, fillerDiffs := 0, 0, 0
+	for _, lang := range langs {
+		data, err := os.ReadFile(filepath.Join(dir, lang+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rows []row
+		if err := json.Unmarshal(data, &rows); err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range rows {
+			total++
+			if DetectLanguage(r.Reference) == lang {
+				ok++
+			}
+			base := Cleanup(r.Reference, Options{Filler: false, Lang: lang})
+			withFillers := Cleanup(r.Reference, Options{Filler: true, Lang: lang})
+			if strings.Join(words(base), " ") != strings.Join(words(withFillers), " ") {
+				fillerDiffs++
+				if fillerDiffs <= 5 {
+					t.Errorf("Core-6 false filler deletion in %s: base=%q vs fillers=%q", lang, base, withFillers)
+				}
+			}
+		}
+	}
+	acc := 100.0 * float64(ok) / float64(total)
+	t.Logf("Core-6 held-out FLEURS (%d utts): lang-ID=%.2f%% (%d/%d), false_filler_deletions=%d",
+		total, acc, ok, total, fillerDiffs)
+	if acc < 99.5 {
+		t.Errorf("Core-6 lang-ID %.2f%% < 99.5%%", acc)
+	}
+	if fillerDiffs > 0 {
+		t.Errorf("Core-6 false filler deletions = %d, want 0", fillerDiffs)
 	}
 }

@@ -119,15 +119,19 @@ func SpliceClipboardForLang(s, lang string, read func() string) (string, bool) {
 }
 
 func isWholeWordSpan(s string, start, end int) bool {
-	if start > 0 {
+	firstM, _ := utf8.DecodeRuneInString(s[start:end])
+	lastM, _ := utf8.DecodeLastRuneInString(s[start:end])
+	cjkStart := IsCJKWordRune(firstM)
+	cjkEnd := IsCJKWordRune(lastM)
+	if !cjkStart && start > 0 {
 		before, _ := utf8.DecodeLastRuneInString(s[:start])
-		if isWordRune(before) {
+		if isWordRune(before) && !IsCJKWordRune(before) {
 			return false
 		}
 	}
-	if end < len(s) {
+	if !cjkEnd && end < len(s) {
 		after, _ := utf8.DecodeRuneInString(s[end:])
-		if isWordRune(after) {
+		if isWordRune(after) && !IsCJKWordRune(after) {
 			return false
 		}
 	}

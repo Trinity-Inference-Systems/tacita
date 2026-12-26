@@ -44,6 +44,9 @@ type Options struct {
 	// When nil (language pack not downloaded yet), Matcher runs in conservative
 	// fallback mode: only explicit SoundsLike hints match (at conservativeHintThreshold).
 	DictLookup func(word string) bool
+	// ReadingLookup maps a Chinese Hanzi char (zh.unihan) or Japanese surface/Kanji
+	// (ja.readings) to its readings (tone-stripped Pinyin for zh, Hiragana for ja).
+	ReadingLookup func(key string) []string
 }
 
 // DefaultOptions returns the calibrated thresholds verified on 18,849 non-EN EU FLEURS utterances.
@@ -116,10 +119,40 @@ const (
 )
 
 var (
-	vowelRunes = runeSet("aeiouyáàâäåāăąæéèêëēėęěíìîïīįóòôöøőõœúùûüűūůųýаеёєиіїоуюяыэъ")
-	frontRunes = runeSet("eiyéèêëēėęěíìîïīįýäöüæøеиіїє")
-	backRunes  = runeSet("aouáàâāăąóòôúùûūůųаоуы")
+	vowelRunes = runeSet("aeiouyáàâäåāăąæéèêëēėęěíìîïīįóòôöøőõœúùûüűūůųýаеёєиіїоуюяыэъαεηιουωάέήίόύώϊϋΐΰảãạăằắẳẵặầấẩẫậẻẽẹềếểễệỉĩịỏõọồốổỗộơờớởỡợủũụưừứửữựỳỷỹỵ")
+	frontRunes = runeSet("eiyéèêëēėęěíìîïīįýäöüæøеиіїєεηιυέήίύϊϋΐΰ")
+	backRunes  = runeSet("aouáàâāăąóòôúùûūůųаоуыαοωάόώ")
 )
+
+func stripArabicMarks(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if (r >= 0x064B && r <= 0x065F) || r == 0x0640 || r == 0x0670 {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+func decomposeHangul(s string) string {
+	var b strings.Builder
+	b.Grow(len(s) * 2)
+	for _, r := range s {
+		if r >= 0xAC00 && r <= 0xD7A3 {
+			idx := r - 0xAC00
+			b.WriteRune(0x1100 + idx/588)
+			b.WriteRune(0x1161 + (idx%588)/28)
+			if t := idx % 28; t != 0 {
+				b.WriteRune(0x11A7 + t)
+			}
+		} else {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
 
 func runeSet(s string) map[rune]bool {
 	m := make(map[rune]bool, utf8.RuneCountInString(s))
@@ -266,8 +299,13 @@ func matchClass(r rune, hasRune bool, cls string) bool {
 func PronounceWord(lang, word string) []byte {
 	e := data()
 	w := strings.ToLower(norm.NFC.String(word))
-	if lang == "ro" {
+	switch lang {
+	case "ro":
 		w = strings.NewReplacer("\u015f", "\u0219", "\u0163", "\u021b").Replace(w)
+	case "ar":
+		w = stripArabicMarks(w)
+	case "ko":
+		w = decomposeHangul(w)
 	}
 	rules, ok := e.rules[lang]
 	if !ok {
@@ -430,26 +468,36 @@ type target struct {
 }
 
 func wordScript(s string) uint8 {
-	var lat, cyr bool
+	var script uint8
 	for _, r := range s {
-		if unicode.In(r, unicode.Cyrillic) {
-			cyr = true
-		} else if unicode.In(r, unicode.Latin) {
-			lat = true
+		var cur uint8
+		switch {
+		case unicode.In(r, unicode.Cyrillic):
+			cur = 2
+		case unicode.In(r, unicode.Greek):
+			cur = 3
+		case unicode.In(r, unicode.Arabic):
+			cur = 4
+		case (r >= 0xAC00 && r <= 0xD7A3) || (r >= 0x1100 && r <= 0x11FF):
+			cur = 5
+		case (r >= 0x3040 && r <= 0x30FF) || (r >= 0x4E00 && r <= 0x9FFF):
+			cur = 6
+		case unicode.In(r, unicode.Latin):
+			cur = 1
+		default:
+			continue
+		}
+		if script == 0 {
+			script = cur
+		} else if script != cur {
+			return 0
 		}
 	}
-	switch {
-	case cyr && !lat:
-		return 2
-	case lat && !cyr:
-		return 1
-	default:
-		return 0
-	}
+	return script
 }
 
-// Matcher replaces transcript spans in an EU language that phonetically match
-// custom vocabulary entries, strictly guarded by <lang>.hextm dictionary membership.
+// Matcher replaces transcript spans in an EU or Core-6 language that phonetically
+// or homophonically match custom vocabulary entries, strictly guarded by dictionary packs.
 type Matcher struct {
 	lang         string
 	opts         Options
@@ -458,9 +506,11 @@ type Matcher struct {
 	groups       [2][][]int // groups[hint][firstPhone] -> byLen
 	known        map[string]bool
 	hints        bool
+	zh           *zhHomophoneMatcher
+	ja           *jaHomophoneMatcher
 }
 
-// NewMatcher builds a concurrency-safe IPA phonetic matcher for lang.
+// NewMatcher builds a concurrency-safe IPA / CJK homophone phonetic matcher for lang.
 func NewMatcher(lang string, entries []Entry, opts Options) *Matcher {
 	lang = strings.ToLower(strings.TrimSpace(lang))
 	if opts.MinPhones < 1 {
@@ -473,6 +523,14 @@ func NewMatcher(lang string, entries []Entry, opts Options) *Matcher {
 		conservative: opts.DictLookup == nil,
 		known:        map[string]bool{},
 	}
+	if lang == "zh" {
+		m.zh = newZhHomophoneMatcher(entries, opts)
+		return m
+	}
+	if lang == "ja" {
+		m.ja = newJaHomophoneMatcher(entries, opts)
+		return m
+	}
 	for h := 0; h < 2; h++ {
 		m.groups[h] = make([][]int, e.numPhones)
 	}
@@ -481,8 +539,9 @@ func NewMatcher(lang string, entries []Entry, opts Options) *Matcher {
 		if written == "" {
 			continue
 		}
-		for _, tok := range tokenize(written) {
-			m.known[tok.lower] = true
+		wToks := tokenize(written)
+		if len(wToks) == 1 {
+			m.known[wToks[0].lower] = true
 		}
 		seen := map[string]int{}
 		add := func(p []byte, hint bool, src string) {
@@ -557,6 +616,12 @@ func (m *Matcher) Len() int {
 	if m == nil {
 		return 0
 	}
+	if m.zh != nil {
+		return len(m.zh.targets)
+	}
+	if m.ja != nil {
+		return len(m.ja.targets)
+	}
 	return len(m.targets)
 }
 
@@ -622,14 +687,72 @@ type candidate struct {
 	first, last int
 	target      int
 	dist        float64
+	suffix      string
+}
+
+var koreanParticles = []string{
+	"에서", "에게", "으로", "까지", "부터", "처럼", "보다", "하고",
+	"은", "는", "이", "가", "을", "를", "에", "로", "와", "과", "도", "만", "의",
+}
+
+func splitKoreanParticle(word string) (stem, suffix string) {
+	runes := []rune(word)
+	for _, p := range koreanParticles {
+		pr := []rune(p)
+		if len(runes) >= len(pr)+2 && strings.HasSuffix(word, p) {
+			return word[:len(word)-len(p)], p
+		}
+	}
+	return "", ""
+}
+
+func arabicDictMatch(word string, lookup func(string) bool) bool {
+	if lookup == nil {
+		return true
+	}
+	clean := stripArabicMarks(word)
+	if lookup(clean) {
+		return true
+	}
+	runes := []rune(clean)
+	// Strip single-letter Arabic proclitics (و ف ب ل ك) and optional definite article الـ.
+	if len(runes) >= 4 {
+		switch runes[0] {
+		case 'و', 'ف', 'ب', 'ل', 'ك':
+			rest := string(runes[1:])
+			if lookup(rest) {
+				return true
+			}
+			if len(runes) >= 6 && runes[1] == 'ا' && runes[2] == 'ل' {
+				if lookup(string(runes[3:])) {
+					return true
+				}
+			}
+		}
+	}
+	if len(runes) >= 5 && runes[0] == 'ا' && runes[1] == 'ل' {
+		if lookup(string(runes[2:])) {
+			return true
+		}
+	}
+	return false
 }
 
 // Apply rewrites phonetically matched spans in text and returns the updated text and fixes.
 func (m *Matcher) Apply(text string) (string, []Fix) {
-	if m == nil || len(m.targets) == 0 || text == "" {
+	if m == nil || text == "" {
 		return text, nil
 	}
 	text = norm.NFC.String(text)
+	if m.zh != nil {
+		return m.zh.apply(text)
+	}
+	if m.ja != nil {
+		return m.ja.apply(text)
+	}
+	if len(m.targets) == 0 {
+		return text, nil
+	}
 	if m.conservative && !m.hints {
 		// Without a language dictionary pack, never blindly rewrite unhinted words.
 		return text, nil
@@ -639,7 +762,15 @@ func (m *Matcher) Apply(text string) (string, []Fix) {
 	toks := tokenize(text)
 	for k := range toks {
 		t := &toks[k]
+		if m.lang == "ar" {
+			t.lower = stripArabicMarks(t.lower)
+		}
 		t.known = m.known[t.lower]
+		if !t.known && m.lang == "ko" {
+			if stem, _ := splitKoreanParticle(t.lower); stem != "" && m.known[stem] {
+				t.known = true
+			}
+		}
 		t.function = funcSet[t.lower]
 		if strings.ContainsAny(t.lower, "0123456789") {
 			continue
@@ -649,7 +780,19 @@ func (m *Matcher) Apply(text string) (string, []Fix) {
 		if rc := utf8.RuneCountInString(rawWord); rc >= 2 && rc <= 5 && strings.ToUpper(rawWord) == rawWord && strings.ToLower(rawWord) != rawWord {
 			t.dict = true
 		} else if m.opts.DictLookup != nil {
-			t.dict = m.opts.DictLookup(t.lower)
+			switch m.lang {
+			case "ar":
+				t.dict = arabicDictMatch(t.lower, m.opts.DictLookup)
+			case "ko":
+				t.dict = m.opts.DictLookup(t.lower)
+				if !t.dict {
+					if stem, _ := splitKoreanParticle(t.lower); stem != "" && m.opts.DictLookup(stem) {
+						t.dict = true
+					}
+				}
+			default:
+				t.dict = m.opts.DictLookup(t.lower)
+			}
 		} else {
 			// Conservative fallback when no .hextm pack is installed: treat every word as dict
 			// so only explicit user SoundsLike hints can match tightly.
@@ -668,6 +811,26 @@ func (m *Matcher) Apply(text string) (string, []Fix) {
 			}
 			if c, ok := m.bestFor(toks, first, last, row); ok {
 				cands = append(cands, c)
+			} else if m.lang == "ko" && first == last && !t.dict {
+				// Korean stem+particle matching: match bare stem and preserve trailing particle!
+				if stem, suf := splitKoreanParticle(t.lower); stem != "" {
+					stemTok := []token{{
+						start:    t.start,
+						end:      t.end,
+						lower:    stem,
+						sentence: t.sentence,
+						phones:   PronounceWord("ko", stem),
+						dict:     false,
+						function: funcSet[stem],
+						known:    m.known[stem],
+					}}
+					if len(stemTok[0].phones) >= m.opts.MinPhones && !stemTok[0].known {
+						if cs, ok2 := m.bestFor(stemTok, 0, 0, row); ok2 {
+							cs.first, cs.last, cs.suffix = first, last, suf
+							cands = append(cands, cs)
+						}
+					}
+				}
 			}
 		}
 	}
@@ -712,7 +875,7 @@ func (m *Matcher) Apply(text string) (string, []Fix) {
 	last := 0
 	for _, c := range chosen {
 		start, end := toks[c.first].start, toks[c.last].end
-		to := m.targets[c.target].written
+		to := m.targets[c.target].written + c.suffix
 		from := text[start:end]
 		if toks[c.first].sentence {
 			to = capitalizeLike(to, from)

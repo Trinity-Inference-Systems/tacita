@@ -167,8 +167,8 @@ func TestCrossPlatformGolden139Vectors(t *testing.T) {
 	if err := json.Unmarshal(rawBytes, &suite); err != nil {
 		t.Fatalf("parse shared golden vectors: %v", err)
 	}
-	if len(suite.Cases) < 120 {
-		t.Fatalf("expected >= 120 golden vectors, got %d", len(suite.Cases))
+	if len(suite.Cases) < 200 {
+		t.Fatalf("expected >= 200 golden vectors, got %d", len(suite.Cases))
 	}
 	for _, tc := range suite.Cases {
 		vj, _ := json.Marshal(tc.Words)
@@ -450,4 +450,43 @@ func TestWO06LangpackIPAPhoneticAndCapitalsGuard(t *testing.T) {
 	if ins := fm.smartInsertLang("Ich sehe das", "Projekt heute", false, "de"); ins != " Projekt heute" {
 		t.Fatalf("DE noun smartInsert after evict got %q", ins)
 	}
+
+	// 6. Core-6 (zh, ja, ko, ar, el, vi) phonetic & homophone end-to-end verification in libtacita_core!
+	fmC6 := newFormatter(`{}`, `{
+		"黄根诚": "",
+		"申根": "",
+		"北": "",
+		"Tacita": "tashita",
+		"木": "",
+		"타시타": "",
+		"تاشيتا": "",
+		"Θεσσαλονίκη": "",
+		"Thăng Long": ""
+	}`, `{}`)
+	if got := fmC6.formatLang("请把合同发给黄根成先生，下周去深根出差。", fmtPhonetic, "zh"); got != "请把合同发给黄根诚先生，下周去申根出差。" {
+		t.Fatalf("ZH homophone format got %q", got)
+	}
+	if got := fmC6.formatLang("请把杯子给我。", fmtPhonetic, "zh"); got != "请把杯子给我。" {
+		t.Fatalf("ZH 1-char guard failed: %q", got)
+	}
+	if got := fmC6.formatLang("私はタシタを使っています。", fmtPhonetic, "ja"); got != "私はTacitaを使っています。" {
+		t.Fatalf("JA homophone format got %q", got)
+	}
+	if got := fmC6.formatLang("오늘 도서관에서 타시토는 사용합니다.", fmtPhonetic, "ko"); got != "오늘 도서관에서 타시타는 사용합니다." {
+		t.Fatalf("KO particle-preserving format got %q", got)
+	}
+	if got := fmC6.formatLang("نستخدم تاشيتة اليوم في والرياض.", fmtPhonetic, "ar"); got != "نستخدم تاشيتا اليوم في والرياض." {
+		t.Fatalf("AR format got %q", got)
+	}
+	if got := fmC6.formatLang("Πάω στη Θεσαλονικι αύριο.", fmtPhonetic, "el"); got != "Πάω στη Θεσσαλονίκη αύριο." {
+		t.Fatalf("EL format got %q", got)
+	}
+	if got := fmC6.formatLang("Tôi dùng Takita hôm nay.", fmtPhonetic, "vi"); got != "Tôi dùng Tacita hôm nay." {
+		t.Fatalf("VI OOV format got %q", got)
+	}
+	if got := fmC6.formatLang("Tôi đến Thang Long hôm nay.", fmtPhonetic, "vi"); got != "Tôi đến Thang Long hôm nay." {
+		t.Fatalf("VI dict guard should protect real syllables 'thang' + 'long' without hint, got %q", got)
+	}
+	evictLangpack("zh")
+	evictLangpack("ja")
 }

@@ -7,11 +7,13 @@ import (
 	"testing"
 )
 
-var eu24Anchors = map[string][]string{
+var all28HXTMAnchors = map[string][]string{
+	"ar": {"العربية", "اليوم", "شكرا", "المشروع", "مدرسة"},
 	"bg": {"българия", "среща", "вчера", "проект"},
 	"cs": {"město", "česká", "příští", "včera"},
 	"da": {"også", "vigtige", "detaljer", "sammen"},
 	"de": {"straße", "für", "projekt", "münchen"},
+	"el": {"ελλάδα", "σήμερα", "είναι", "ευχαριστώ", "λόγος"},
 	"en": {"the", "project", "don't", "london"},
 	"es": {"español", "informe", "año", "mañana"},
 	"et": {"täna", "kõik", "eesti", "projekti"},
@@ -20,6 +22,7 @@ var eu24Anchors = map[string][]string{
 	"hr": {"hrvatska", "ćemo", "zagreba", "muzej"},
 	"hu": {"magyar", "új", "budapest", "év"},
 	"it": {"città", "perché", "mattina", "progetto"},
+	"ko": {"한국", "오늘", "감사합니다", "서울", "시간"},
 	"lt": {"šiandien", "lietuvos", "projekto", "visus"},
 	"lv": {"šodien", "latvijas", "rīta", "projektu"},
 	"mt": {"malta", "għal", "ġdid", "proġett"},
@@ -32,17 +35,18 @@ var eu24Anchors = map[string][]string{
 	"sl": {"slovenija", "ljubljane", "jutri", "človek"},
 	"sv": {"sverige", "också", "tillsammans", "viktiga"},
 	"uk": {"україни", "сьогодні", "новий", "деталі"},
+	"vi": {"việt", "tiếng", "không", "ngày", "người"},
 }
 
 const defaultLangpacksDir = "/home/waffle/foundry/tacita-lab/data/parakeet-ultra/langpacks"
 
-func TestOpenAll24EULangpacksAndRaceSafety(t *testing.T) {
+func TestOpenAll28HXTMLangpacksAndRaceSafety(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(defaultLangpacksDir, "manifest.json")); err != nil {
 		t.Skipf("langpacks not built at %s: %v", defaultLangpacksDir, err)
 	}
 
-	readers := make(map[string]*Reader, len(eu24Anchors))
-	for lang, anchors := range eu24Anchors {
+	readers := make(map[string]*Reader, len(all28HXTMAnchors))
+	for lang, anchors := range all28HXTMAnchors {
 		r, err := OpenDir(defaultLangpacksDir, lang)
 		if err != nil {
 			t.Fatalf("[%s] OpenDir failed: %v", lang, err)
@@ -92,13 +96,13 @@ func TestOpenAll24EULangpacksAndRaceSafety(t *testing.T) {
 		t.Errorf("de.Canonical(\"und\") = %q, want \"und\"", got)
 	}
 
-	// Concurrent -race stress across all 24 packs.
+	// Concurrent -race stress across all 28 packs (including NFD-Jamo Korean).
 	var wg sync.WaitGroup
 	for g := 0; g < 8; g++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for lang, anchors := range eu24Anchors {
+			for lang, anchors := range all28HXTMAnchors {
 				r := readers[lang]
 				for _, w := range anchors {
 					if !r.Contains(w) {
@@ -110,6 +114,14 @@ func TestOpenAll24EULangpacksAndRaceSafety(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+
+	// Verify Korean NFD-Jamo flag and bigram NextWords return recomposed NFC Hangul.
+	if !readers["ko"].usesHangulJamo {
+		t.Errorf("expected ko reader to auto-detect usesHangulJamo=true")
+	}
+	if nxt := readers["ko"].NextWords("오늘", 3); len(nxt) == 0 {
+		t.Errorf("ko.NextWords(\"오늘\") returned empty")
+	}
 
 	// Verify idempotent Close().
 	for lang, r := range readers {
@@ -145,5 +157,36 @@ func TestOpenFileRejectsCorruptInputs(t *testing.T) {
 			_ = r.Close()
 			t.Errorf("%s: expected error opening corrupt hextm", tc.name)
 		}
+	}
+}
+
+func TestSortedLineIndexCJKPacks(t *testing.T) {
+	zhPinyinPath := filepath.Join(defaultLangpacksDir, "zh", "zh.pinyin")
+	jaKanaPath := filepath.Join(defaultLangpacksDir, "ja", "ja.kana")
+	if _, err := os.Stat(zhPinyinPath); err != nil {
+		t.Skipf("CJK packs not built yet: %v", err)
+	}
+	zhIdx, err := OpenSortedLineIndex(zhPinyinPath)
+	if err != nil {
+		t.Fatalf("OpenSortedLineIndex(zh.pinyin): %v", err)
+	}
+	defer zhIdx.Close()
+	if val, ok := zhIdx.LookupValue("beijing"); !ok || val == "" {
+		t.Fatalf("zh.pinyin LookupValue(\"beijing\") = (%q, %v)", val, ok)
+	}
+	if pref := zhIdx.PrefixEntries("beij", 5); len(pref) == 0 {
+		t.Fatalf("zh.pinyin PrefixEntries(\"beij\") empty")
+	}
+
+	jaIdx, err := OpenSortedLineIndex(jaKanaPath)
+	if err != nil {
+		t.Fatalf("OpenSortedLineIndex(ja.kana): %v", err)
+	}
+	defer jaIdx.Close()
+	if val, ok := jaIdx.LookupValue("とうきょう"); !ok || val == "" {
+		t.Fatalf("ja.kana LookupValue(\"とうきょう\") = (%q, %v)", val, ok)
+	}
+	if pref := jaIdx.PrefixEntries("とうき", 5); len(pref) == 0 {
+		t.Fatalf("ja.kana PrefixEntries(\"とうき\") empty")
 	}
 }

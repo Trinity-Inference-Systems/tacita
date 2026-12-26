@@ -74,10 +74,13 @@ const (
 	finalName  = "parakeet-unified-en-0.6b-ud-mxfp4-q6-gptq"
 	finalFile  = "parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ-d10.gguf"
 	finalRepo  = "Trinity-Inference/parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ-GGUF"
-	ultraName  = "parakeet-ultra-ud-mxfp4-q6-gptq"
-	ultraFile  = "parakeet-ultra-UD-MXFP4-Q6-GPTQ-d10.gguf"
-	ultraRepo  = "Trinity-Inference/parakeet-ultra-UD-MXFP4-Q6-GPTQ-GGUF"
-	tacitaCDN  = "https://cdn.tacita-stt.com/models/"
+	ultraName   = "parakeet-ultra-ud-mxfp4-q6-gptq"
+	ultraFile   = "parakeet-ultra-UD-MXFP4-Q6-GPTQ-d10.gguf"
+	ultraRepo   = "Trinity-Inference/parakeet-ultra-UD-MXFP4-Q6-GPTQ-GGUF"
+	cohereName  = "cohere-transcribe-2.0-nano-ud-mxfp4-q6-gptq"
+	cohereFile  = "cohere-transcribe-2.0-nano-UD-MXFP4-Q6-GPTQ.gguf"
+	cohereRepo  = "Trinity-Inference/cohere-transcribe-2.0-nano-UD-MXFP4-Q6-GPTQ-GGUF"
+	tacitaCDN   = "https://cdn.tacita-stt.com/models/"
 	segName    = "sherpa-onnx-pyannote-segmentation-3-0"
 	embedName  = "nemo_en_titanet_small.onnx"
 	// The echo canceller: DTLN-aec (128 units) as exported to ONNX by
@@ -180,6 +183,16 @@ var Catalog = []Model{
 				hfURL(ultraRepo, "main", ultraFile)),
 		},
 		License: "CC-BY-4.0 (quantized derivative of moondream/parakeet-ultra, derived from nvidia/parakeet-tdt-0.6b-v3)", LicenseURL: "https://creativecommons.org/licenses/by/4.0/",
+	},
+	{
+		ID: "final_cohere", Title: "Cohere Asia & MENA (14 languages)", Detail: "Cohere Transcribe 2.0 Nano (GGUF)", Group: Multilingual,
+		Relative: cohereName,
+		Required: []string{cohereFile},
+		Artifacts: []Artifact{
+			cdnArtifact(cohereFile, cohereFile, "8e7e78c3399fcd399d4a2fed7edfdd0501557a8ee62907adc085db276c8e1948", 369259552,
+				hfURL(cohereRepo, "main", cohereFile)),
+		},
+		License: "Apache-2.0 (quantized derivative of CohereLabs/cohere-transcribe-03-2026)", LicenseURL: "https://www.apache.org/licenses/LICENSE-2.0",
 	},
 	{
 		ID: "segmentation", Title: "Speaker turns", Detail: "pyannote segmentation 3.0", Group: Meeting,

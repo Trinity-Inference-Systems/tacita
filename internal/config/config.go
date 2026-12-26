@@ -220,36 +220,62 @@ const (
 	legacyFinalENModel   = "models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
 	defaultFinalGGUF     = "models/parakeet-unified-en-0.6b-ud-mxfp4-q6-gptq/parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ-d10.gguf"
 	defaultUltraGGUF     = "models/parakeet-ultra-ud-mxfp4-q6-gptq/parakeet-ultra-UD-MXFP4-Q6-GPTQ-d10.gguf"
+	defaultCohereGGUF    = "models/cohere-transcribe-2.0-nano-ud-mxfp4-q6-gptq/cohere-transcribe-2.0-nano-UD-MXFP4-Q6-GPTQ.gguf"
 	previousFinalGGUF    = "models/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf"
 )
 
 // Speech model profile identifiers (asr.model).
 const (
-	ModelEN    = "en"
-	ModelUltra = "ultra"
+	ModelEN     = "en"
+	ModelUltra  = "ultra"
+	ModelCohere = "cohere"
 )
 
+func isCoherePrimaryLanguage(lang string) bool {
+	switch lang {
+	case "zh", "ja", "ko", "vi", "ar", "el":
+		return true
+	default:
+		return false
+	}
+}
+
 // RecommendedModelForLanguage maps a chosen dictation language to the best speech model:
-// "en" (including en-US/en-GB/etc.) -> ModelEN (Parakeet English);
-// "auto" or any other European language -> ModelUltra (Parakeet European).
+// - "en" (including en-US/en-GB/etc.) -> ModelEN (Parakeet English)
+// - "zh", "ja", "ko", "vi", "ar", "el" -> ModelCohere (Cohere Asia & MENA)
+// - "auto" or any of the 23 non-EN European languages -> ModelUltra (Parakeet European)
 func RecommendedModelForLanguage(lang string) string {
 	norm := text.NormalizeLanguageCode(lang)
 	if norm == "en" {
 		return ModelEN
 	}
+	if isCoherePrimaryLanguage(norm) {
+		return ModelCohere
+	}
 	return ModelUltra
 }
 
-// IsMultilingualModel reports whether the configured ASR model covers the 24 European languages.
+// IsCohereModel reports whether the configured ASR model is Cohere Asia & MENA.
+func (c *Config) IsCohereModel() bool {
+	return c.ASR.Model == ModelCohere || strings.Contains(strings.ToLower(c.ASR.FinalGGUF), "cohere")
+}
+
+// IsMultilingualModel reports whether the configured ASR model is multilingual
+// (Parakeet European or Cohere Asia & MENA).
 func (c *Config) IsMultilingualModel() bool {
-	return c.ASR.Model == ModelUltra || strings.Contains(strings.ToLower(c.ASR.FinalGGUF), "ultra")
+	return c.ASR.Model == ModelUltra || c.IsCohereModel() || strings.Contains(strings.ToLower(c.ASR.FinalGGUF), "ultra")
 }
 
 // EffectiveFinalGGUF returns the configured GGUF path, resolving asr.model="ultra"
-// to the default Parakeet Ultra path when asr.final_gguf was not explicitly overridden.
+// or "cohere" to their default GGUF paths when asr.final_gguf was not explicitly overridden.
 func (c *Config) EffectiveFinalGGUF() string {
-	if c.ASR.Model == ModelUltra && (c.ASR.FinalGGUF == "" || c.ASR.FinalGGUF == defaultFinalGGUF) {
-		return defaultUltraGGUF
+	if c.ASR.FinalGGUF == "" || c.ASR.FinalGGUF == defaultFinalGGUF {
+		switch c.ASR.Model {
+		case ModelUltra:
+			return defaultUltraGGUF
+		case ModelCohere:
+			return defaultCohereGGUF
+		}
 	}
 	return c.ASR.FinalGGUF
 }
@@ -456,13 +482,13 @@ func (c *Config) Validate() error {
 		add(fmt.Errorf("asr.engine must be %q, %q, %q, %q or %q", EngineAuto, EngineMetal, EngineVulkan, EngineCPU, EngineSherpa))
 	}
 	switch c.ASR.Model {
-	case "", ModelEN, ModelUltra:
+	case "", ModelEN, ModelUltra, ModelCohere:
 	default:
-		add(fmt.Errorf("asr.model must be %q or %q", ModelEN, ModelUltra))
+		add(fmt.Errorf("asr.model must be %q, %q or %q", ModelEN, ModelUltra, ModelCohere))
 	}
 	if lang := strings.ToLower(strings.TrimSpace(c.ASR.Language)); lang != "" && lang != "auto" {
 		if _, ok := text.Multilingual().LangByCode[lang]; !ok {
-			add(fmt.Errorf("asr.language %q is not \"auto\" or a supported EU language code", c.ASR.Language))
+			add(fmt.Errorf("asr.language %q is not \"auto\" or a supported language code", c.ASR.Language))
 		}
 	}
 	add(inRange("asr.blank_penalty", c.ASR.BlankPenalty, 0, 5))

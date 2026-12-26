@@ -1,6 +1,7 @@
 package text
 
 import (
+	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -55,7 +56,8 @@ var commands = []command{
 }
 
 // modelPunct is punctuation the recognizer adds around a command word.
-const modelPunct = ",.;:!?"
+const modelPunct = ",.;:!?，。！？；：、،؛؟\u037E"
+const sentenceEndPunct = ".!?。！？؟\u037E"
 
 // lowerAfterClause lists words the recognizer capitalizes only because it
 // ended a sentence where the speaker said a mid-sentence command ("Hello
@@ -108,6 +110,8 @@ var localizedLowerAfterClause = map[string]map[string]bool{
 	"pl": {"i": true, "lub": true, "ale": true, "jak": true, "co": true, "kto": true, "gdzie": true, "kiedy": true, "dlaczego": true, "ja": true, "ty": true, "on": true, "ona": true, "my": true, "wy": true, "tak": true, "nie": true, "to": true, "że": true, "w": true, "na": true, "z": true, "do": true, "jest": true, "są": true, "dziękuję": true},
 	"ru": {"и": true, "или": true, "но": true, "а": true, "как": true, "что": true, "кто": true, "где": true, "когда": true, "почему": true, "я": true, "ты": true, "он": true, "она": true, "мы": true, "вы": true, "они": true, "да": true, "нет": true, "не": true, "это": true, "в": true, "на": true, "с": true, "для": true, "спасибо": true},
 	"uk": {"і": true, "та": true, "або": true, "але": true, "як": true, "що": true, "хто": true, "де": true, "коли": true, "чому": true, "я": true, "ти": true, "він": true, "вона": true, "ми": true, "ви": true, "вони": true, "так": true, "ні": true, "не": true, "це": true, "в": true, "у": true, "на": true, "з": true, "для": true, "дякую": true},
+	"vi": {"và": true, "hoặc": true, "nhưng": true, "tôi": true, "bạn": true, "anh": true, "chị": true, "em": true, "là": true, "của": true, "trong": true, "với": true, "cho": true, "không": true, "có": true, "này": true, "đó": true, "khi": true, "vì": true, "nếu": true, "cảm": true},
+	"el": {"και": true, "ή": true, "αλλά": true, "όμως": true, "εγώ": true, "εσύ": true, "αυτός": true, "αυτή": true, "εμείς": true, "εσείς": true, "είναι": true, "να": true, "θα": true, "με": true, "σε": true, "για": true, "από": true, "στο": true, "στη": true, "ότι": true, "πως": true, "ναι": true, "όχι": true, "δεν": true},
 }
 
 // matchCommandIn returns the command spoken at word i from cmds and how many
@@ -176,7 +180,11 @@ func ApplyCommandsForLang(s, lang string) string {
 	if len(cmds) == 0 {
 		return s
 	}
+	if lang == "zh" || lang == "ja" {
+		return applyCJKCommands(s, cmds, literalWord)
+	}
 
+	literalWords := strings.Fields(literalWord)
 	spans := wordSpan.FindAllStringIndex(s, -1)
 	var b strings.Builder
 	b.Grow(len(s))
@@ -186,10 +194,25 @@ func ApplyCommandsForLang(s, lang string) string {
 	lowerNext := false // the recognizer ended a sentence the speaker did not
 	for i := 0; i < len(spans); {
 		literal := false
+		litLen := 0
 		c, n := command{}, 0
-		if literalWord != "" && strings.EqualFold(s[spans[i][0]:spans[i][1]], literalWord) && i+1 < len(spans) {
-			if _, m := matchCommandIn(s, spans, i+1, cmds); m > 0 {
-				literal, n = true, m
+		if len(literalWords) > 0 && i+len(literalWords) < len(spans) {
+			litOK := true
+			for k, lw := range literalWords {
+				sp := spans[i+k]
+				if !strings.EqualFold(s[sp[0]:sp[1]], lw) {
+					litOK = false
+					break
+				}
+				if k > 0 && strings.Trim(s[spans[i+k-1][1]:sp[0]], " -") != "" {
+					litOK = false
+					break
+				}
+			}
+			if litOK {
+				if _, m := matchCommandIn(s, spans, i+len(literalWords), cmds); m > 0 {
+					literal, litLen, n = true, len(literalWords), m
+				}
 			}
 		}
 		if !literal {
@@ -198,7 +221,7 @@ func ApplyCommandsForLang(s, lang string) string {
 		if n == 0 || literal {
 			first := i
 			if literal {
-				first = i + 1
+				first = i + litLen
 			}
 			end := spans[first+max(n, 1)-1][1]
 			gap := s[last:spans[i][0]]
@@ -255,7 +278,7 @@ func ApplyCommandsForLang(s, lang string) string {
 			if r != ' ' && !strings.ContainsRune(modelPunct, r) {
 				break
 			}
-			if strings.ContainsRune(".!?", r) {
+			if strings.ContainsRune(sentenceEndPunct, r) {
 				sentence = true
 			}
 			after += size
@@ -266,6 +289,116 @@ func ApplyCommandsForLang(s, lang string) string {
 		i += n
 	}
 	b.WriteString(s[last:])
+	out := strings.ReplaceAll(b.String(), " \n", "\n")
+	for strings.Contains(out, "\n ") {
+		out = strings.ReplaceAll(out, "\n ", "\n")
+	}
+	return multiSpace.ReplaceAllString(out, " ")
+}
+
+// applyCJKCommands replaces spoken punctuation/layout commands inside unspaced
+// Chinese and Japanese dictation without requiring spaces around command tokens.
+func applyCJKCommands(s string, cmds []command, literalWord string) string {
+	type cjkCmd struct {
+		phrase string
+		cmd    command
+	}
+	var list []cjkCmd
+	for _, c := range cmds {
+		if len(c.words) == 1 && c.words[0] != "" {
+			list = append(list, cjkCmd{phrase: c.words[0], cmd: c})
+		}
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if len(list[i].phrase) != len(list[j].phrase) {
+			return len(list[i].phrase) > len(list[j].phrase)
+		}
+		return list[i].phrase < list[j].phrase
+	})
+
+	trimTrailing := func(cur string, stripPunct bool) string {
+		for cur != "" {
+			r, sz := utf8.DecodeLastRuneInString(cur)
+			if r == ' ' || (stripPunct && strings.ContainsRune(modelPunct, r)) {
+				cur = cur[:len(cur)-sz]
+			} else {
+				break
+			}
+		}
+		return cur
+	}
+	skipLeading := func(pos int, skipPunct bool) int {
+		for pos < len(s) {
+			r, sz := utf8.DecodeRuneInString(s[pos:])
+			if r == ' ' || (skipPunct && strings.ContainsRune(modelPunct, r)) {
+				pos += sz
+			} else {
+				break
+			}
+		}
+		return pos
+	}
+
+	var b strings.Builder
+	b.Grow(len(s))
+	pos := 0
+	for pos < len(s) {
+		if literalWord != "" && strings.HasPrefix(s[pos:], literalWord) {
+			afterLit := skipLeading(pos+len(literalWord), false)
+			matchedLit := false
+			for _, item := range list {
+				if strings.HasPrefix(s[afterLit:], item.phrase) {
+					b.WriteString(item.phrase)
+					pos = afterLit + len(item.phrase)
+					matchedLit = true
+					break
+				}
+			}
+			if matchedLit {
+				continue
+			}
+		}
+		matched := false
+		for _, item := range list {
+			if !strings.HasPrefix(s[pos:], item.phrase) {
+				continue
+			}
+			c := item.cmd
+			after := pos + len(item.phrase)
+			switch c.kind {
+			case opening:
+				trimmed := trimTrailing(b.String(), false)
+				b.Reset()
+				b.WriteString(trimmed)
+				b.WriteString(c.out)
+				pos = skipLeading(after, false)
+			case newline:
+				trimmed := trimTrailing(b.String(), false)
+				b.Reset()
+				b.WriteString(trimmed)
+				b.WriteString(c.out)
+				pos = skipLeading(after, true)
+			default:
+				isBracket := !strings.ContainsAny(c.out, modelPunct)
+				trimmed := trimTrailing(b.String(), !isBracket)
+				b.Reset()
+				b.WriteString(trimmed)
+				b.WriteString(c.out)
+				if isBracket {
+					pos = after
+				} else {
+					pos = skipLeading(after, true)
+				}
+			}
+			matched = true
+			break
+		}
+		if !matched {
+			r, sz := utf8.DecodeRuneInString(s[pos:])
+			b.WriteRune(r)
+			pos += sz
+		}
+	}
 	out := strings.ReplaceAll(b.String(), " \n", "\n")
 	for strings.Contains(out, "\n ") {
 		out = strings.ReplaceAll(out, "\n ", "\n")

@@ -167,6 +167,10 @@ func ApplyCustomWords(text string, words map[string]string) string {
 		if strings.TrimSpace(wrong) == "" {
 			continue
 		}
+		firstK, _ := utf8.DecodeRuneInString(wrong)
+		lastK, _ := utf8.DecodeLastRuneInString(wrong)
+		cjkStart := IsCJKWordRune(firstK)
+		cjkEnd := IsCJKWordRune(lastK)
 		re := vocabPattern(wrong)
 		next := make([]piece, 0, len(pieces)+2)
 		for i, p := range pieces {
@@ -183,7 +187,8 @@ func ApplyCustomWords(text string, words map[string]string) string {
 				if loc[1] < len(p.s) {
 					after, _ = utf8.DecodeRuneInString(p.s[loc[1]:])
 				}
-				if isWordRune(before) || isWordRune(after) {
+				if (!cjkStart && isWordRune(before) && !IsCJKWordRune(before)) ||
+					(!cjkEnd && isWordRune(after) && !IsCJKWordRune(after)) {
 					continue
 				}
 				if loc[0] > last {
@@ -207,12 +212,17 @@ func ApplyCustomWords(text string, words map[string]string) string {
 }
 
 // replaceWholePhraseUnicode replaces every case-insensitive, Unicode-word-boundary
-// occurrence of phrase in s with rep (avoiding ASCII-only \b bugs on non-ASCII letters).
+// occurrence of phrase in s with rep (avoiding ASCII-only \b bugs on non-ASCII letters,
+// while allowing CJK/Kana phrases inside unspaced Chinese/Japanese text).
 func replaceWholePhraseUnicode(s, phrase, rep string) string {
 	phrase = norm.NFC.String(phrase)
 	if phrase == "" {
 		return s
 	}
+	firstP, _ := utf8.DecodeRuneInString(phrase)
+	lastP, _ := utf8.DecodeLastRuneInString(phrase)
+	cjkStart := IsCJKWordRune(firstP)
+	cjkEnd := IsCJKWordRune(lastP)
 	re := regexp.MustCompile(`(?i)` + regexp.QuoteMeta(phrase))
 	locs := re.FindAllStringIndex(s, -1)
 	if len(locs) == 0 {
@@ -222,15 +232,15 @@ func replaceWholePhraseUnicode(s, phrase, rep string) string {
 	b.Grow(len(s))
 	last := 0
 	for _, loc := range locs {
-		if loc[0] > 0 {
+		if !cjkStart && loc[0] > 0 {
 			before, _ := utf8.DecodeLastRuneInString(s[:loc[0]])
-			if isWordRune(before) {
+			if isWordRune(before) && !IsCJKWordRune(before) {
 				continue
 			}
 		}
-		if loc[1] < len(s) {
+		if !cjkEnd && loc[1] < len(s) {
 			after, _ := utf8.DecodeRuneInString(s[loc[1]:])
-			if isWordRune(after) {
+			if isWordRune(after) && !IsCJKWordRune(after) {
 				continue
 			}
 		}
@@ -432,10 +442,10 @@ func RespaceJoins(text string, vocab map[string]string) string {
 
 var (
 	multiSpace = regexp.MustCompile(` {2,}`)
-	doubled    = regexp.MustCompile(`[,;:]([.!?,])`)
+	doubled    = regexp.MustCompile(`[,;:，；：、،؛]([.!?,。！？，、،؟])`)
 )
 
-const clausePunct = ",.;:!?-–—"
+const clausePunct = ",.;:!?-–—，。！？；：、،؛؟"
 
 // tidyAfterFillers repairs punctuation orphaned by removed fillers: a
 // punctuation-only token is dropped at the start, after a word that already
@@ -554,7 +564,7 @@ func SnippetMatch(text string, snippets map[string]string) (string, bool) {
 				continue
 			}
 		}
-		rest := strings.TrimSpace(strings.TrimLeft(tail, ".,!?;:"))
+		rest := strings.TrimSpace(strings.TrimLeft(tail, ".,!?;:。！？，、؛؟"))
 		if len(strings.Fields(rest)) <= 2 {
 			return normSnips[kw], true
 		}
