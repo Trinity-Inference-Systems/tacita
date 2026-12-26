@@ -487,7 +487,8 @@ func (c *Config) Validate() error {
 		add(fmt.Errorf("asr.model must be %q, %q or %q", ModelEN, ModelUltra, ModelCohere))
 	}
 	if lang := strings.ToLower(strings.TrimSpace(c.ASR.Language)); lang != "" && lang != "auto" {
-		if _, ok := text.Multilingual().LangByCode[lang]; !ok {
+		base := strings.SplitN(strings.ReplaceAll(lang, "_", "-"), "-", 2)[0]
+		if _, ok := text.Multilingual().LangByCode[base]; !ok {
 			add(fmt.Errorf("asr.language %q is not \"auto\" or a supported language code", c.ASR.Language))
 		}
 	}
