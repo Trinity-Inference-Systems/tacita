@@ -477,8 +477,8 @@ func TestCJKHomophoneUnitAndRedTeamGuards(t *testing.T) {
 
 // TestCore6FLEURSControlAndRecallGate verifies WO-06 on ALL 6 held-out Core-6
 // FLEURS test sets (ar, el, ko, vi, zh, ja = 3,912 real Cohere-Nano utterances):
-//   1) 300-term adversarial control vocab (< 0.05% false fires per word / < 0.25% per utt, 0 cross-script hijacks)
-//   2) Positive Oracle Rare-Word / Homophone Recall across ALL 6 languages!
+//  1. 300-term adversarial control vocab (< 0.05% false fires per word / < 0.25% per utt, 0 cross-script hijacks)
+//  2. Positive Oracle Rare-Word / Homophone Recall across ALL 6 languages!
 func TestCore6FLEURSControlAndRecallGate(t *testing.T) {
 	langpacksDir := "/home/waffle/foundry/tacita-lab/data/parakeet-ultra/langpacks"
 	fleursDir := "/home/waffle/foundry/tacita-lab/data/cohere-nano/fleurs-core6-test"
