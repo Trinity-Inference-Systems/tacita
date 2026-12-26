@@ -997,6 +997,7 @@ function modelsPage() {
       p && p.phase === "download" ? h("div", { class: "progress", style: { gridColumn: "1 / -1" } }, h("i", { style: { width: (100 * p.done / Math.max(1, p.total)).toFixed(1) + "%" } })) : null);
   });
   const coreMissing = all.some((m) => m.group === "core" && !m.installed);
+  const multilingualMissing = all.some((m) => m.group === "multilingual" && !m.installed);
   const meetingMissing = all.some((m) => m.group === "meeting" && !m.installed);
   const overall = Object.values(S.progress).find((p) => p.total_bytes);
   return page("Models", "Speech recognition runs entirely on this computer. Models download once from their pinned sources and are checked with SHA-256.",
@@ -1010,6 +1011,10 @@ function modelsPage() {
       h("h3", { class: "section-title", style: { margin: "0 0 0 2px" } }, "Dictation"), h("span", { class: "spacer" }),
       coreMissing ? button("Download", () => installModels("core"), { kind: "primary", small: true, icon: "download", disabled: S.installing }) : null),
       h("div", { class: "group" }, groupRows("core"))),
+    h("section", { class: "section" }, h("div", { style: { display: "flex", alignItems: "center", marginBottom: "8px" } },
+      h("h3", { class: "section-title", style: { margin: "0 0 0 2px" } }, "Multilingual (optional, 30 languages)"), h("span", { class: "spacer" }),
+      multilingualMissing ? button("Download", () => installModels("multilingual"), { kind: "primary", small: true, icon: "download", disabled: S.installing }) : null),
+      h("div", { class: "group" }, groupRows("multilingual"))),
     h("section", { class: "section" }, h("div", { style: { display: "flex", alignItems: "center", marginBottom: "8px" } },
       h("h3", { class: "section-title", style: { margin: "0 0 0 2px" } }, "Meetings and collaborative drafts"), h("span", { class: "spacer" }),
       meetingMissing ? button("Download", () => installModels("meeting"), { kind: "primary", small: true, icon: "download", disabled: S.installing }) : null),
@@ -1114,7 +1119,7 @@ function system() {
       h("span", { class: "path selectable" }, S.boot.paths[k]), button("Show", () => reveal(k), { kind: "plain", small: true })))),
     group("About", [
       row("Tacita", "Version " + S.boot.version + " · " + (isMac() ? "macOS" : (S.boot.platform === "windows" ? "Windows" : "Linux")), null),
-      row("Speech engine", "transcribe.cpp with NVIDIA Parakeet Unified English 0.6B (Metal, Vulkan, or CPU) alongside sherpa-onnx for X-ASR live preview, Silero VAD, wake words, and meeting speakers.", null),
+      row("Speech engine", "transcribe.cpp with Parakeet English, Parakeet European (24 languages), and Cohere Asia & MENA (14 languages) on Metal, Vulkan, or CPU, alongside sherpa-onnx for live preview, Silero VAD, wake words, and meeting speakers.", null),
     ]));
 }
 

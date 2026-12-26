@@ -366,15 +366,17 @@ func (a *App) apiSystemDevices(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) apiInstallModels(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Group string `json:"group"` // core | meeting | all
+		Group string `json:"group"` // core | multilingual | meeting | all
 	}
 	_ = decode(r, &req)
 	groups := []models.Group{models.Core}
 	switch req.Group {
+	case "multilingual":
+		groups = []models.Group{models.Multilingual}
 	case "meeting":
 		groups = []models.Group{models.Meeting}
 	case "all":
-		groups = []models.Group{models.Core, models.Meeting}
+		groups = []models.Group{models.Core, models.Multilingual, models.Meeting}
 	}
 	a.installMu.Lock()
 	if a.installing != nil {

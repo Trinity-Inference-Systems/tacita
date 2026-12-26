@@ -21,11 +21,15 @@ func cmdModels(args []string) error {
 	action := args[0]
 	fs := flag.NewFlagSet("models "+action, flag.ContinueOnError)
 	meeting := fs.Bool("meeting", false, "include the optional speaker-labelling models")
+	multilingual := fs.Bool("multilingual", false, "include the optional multilingual models (Parakeet European and Cohere Asia & MENA)")
 	vulkan := fs.Bool("vulkan", false, "accepted for compatibility; the unified GGUF final model is now included in the default install")
 	if err := fs.Parse(args[1:]); err != nil {
 		return exitCode(2)
 	}
 	groups := []models.Group{models.Core}
+	if *multilingual {
+		groups = append(groups, models.Multilingual)
+	}
 	if *meeting {
 		groups = append(groups, models.Meeting)
 	}

@@ -2,7 +2,7 @@
 
 **Talk instead of typing, on your own computer.** Tacita is a free, open-source dictation app for macOS, Windows and Linux (Wayland). Hold a key, speak, let go: the text appears wherever your cursor is. It can also take meeting notes with the speakers labelled.
 
-Speech recognition runs on your machine with [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (NVIDIA's [Parakeet Unified English](https://huggingface.co/nvidia/parakeet-unified-en-0.6b) 0.6B model) and [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (live preview, voice activity, wake words and meeting speakers). Your voice never leaves the computer. There is no account, subscription or usage limit. If you like the hold-a-key-and-talk workflow of apps such as [Wispr Flow](https://wisprflow.ai) but want it free, open source and self-hosted, this is that.
+Speech recognition runs on your machine with [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) across three offline speech models (NVIDIA's [Parakeet Unified English](https://huggingface.co/nvidia/parakeet-unified-en-0.6b) 0.6B, Parakeet European across 24 European languages, and Cohere Transcribe 2.0 Nano across Arabic, Chinese, Greek, Japanese, Korean, Vietnamese, and 8 European languages) and [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (live preview, voice activity, wake words and meeting speakers). Your voice never leaves the computer. There is no account, subscription or usage limit. If you like the hold-a-key-and-talk workflow of apps such as [Wispr Flow](https://wisprflow.ai) but want it free, open source and self-hosted, this is that.
 
 ![The Tacita pill: resting, hovered, dictating, recording a meeting, and after pasting](docs/images/overlay.png)
 
@@ -29,7 +29,7 @@ Speech recognition runs on your machine with [transcribe.cpp](https://github.com
 - **Scriptable & local MCP.** `tacita ctl stop --print` hands the finished text to a script instead of pasting it, so window managers, launchers and desktop setups such as Omarchy can drive Tacita. `tacita mcp` starts a read-only local MCP server over stdio for searching and reading your dictation history and meeting notes.
 - **Private.** Audio and transcripts stay on your computer. Models are downloaded once from their publishers and checked against pinned SHA-256 hashes.
 
-Tacita understands English only.
+Tacita supports 30 languages across three offline speech models: **Parakeet English** (default), **Parakeet European** (24 European languages with automatic language detection), and **Cohere Asia & MENA** (Arabic, Chinese, Greek, Japanese, Korean, and Vietnamese, plus 8 European languages). Set `language` under `[asr]` in `config.toml` and Tacita routes to the matching model automatically.
 
 ## Requirements
 
@@ -38,7 +38,7 @@ Tacita understands English only.
 | System | macOS 13 Ventura or later. Built and used on Apple silicon; Intel Macs should work but are untested. | Windows 10 or 11, x64. Tested on Windows Server 2022. | Wayland with GNOME 45 or later, KDE Plasma, Hyprland, Sway or niri. X11 sessions are untested. |
 | To build from source | Go 1.24 or later, CMake and the Xcode Command Line Tools | Go 1.24 or later, CMake, mingw-w64 (gcc, g++ and windres) and zip. On Windows, MSYS2 provides them. | Go 1.24 or later, gcc, g++, CMake, pkg-config and the GTK 3 headers (plus glslc, spirv-headers and libvulkan-dev for Vulkan) |
 | To run | Nothing else | Nothing else | wl-clipboard and XWayland, plus wtype on Hyprland, Sway and niri |
-| Disk | About 520 MB of speech models, plus 52 MB for meeting notes | Same | Same |
+| Disk | About 520 MB for English core models; optional multilingual models add 720 MB, and meeting notes add 52 MB | Same | Same |
 
 While it runs, Tacita uses about 480 MB of idle RAM on GPU backends (around 560 MB peak, plus ~360 MB of GPU memory for the quantized weights) or around 800 MB peak on CPU-only machines, measured on Linux x86_64. The models stay loaded so dictation starts right away, and compute scratch is freed between dictations.
 
@@ -70,8 +70,9 @@ macOS is the main platform. Windows and Linux support is newer and has had less 
 2. Download the speech models. You only need to do this once.
 
    ```sh
-   tacita models install            # about 520 MB
-   tacita models install --meeting  # also the speaker and echo models for meeting notes (52 MB more)
+   tacita models install                # English core models (about 520 MB)
+   tacita models install --multilingual # optional European + Asia & MENA models (30 languages, 720 MB)
+   tacita models install --meeting      # optional speaker and echo models for meeting notes (52 MB)
    ```
 
 3. Start it.
@@ -116,8 +117,9 @@ To dictate by holding **fn**, open System Settings › Keyboard and set **Press 
 3. Download the speech models. Open a terminal in that folder and run:
 
    ```powershell
-   .\tacita.exe models install            # about 520 MB
-   .\tacita.exe models install --meeting  # also the speaker models for meeting notes
+   .\tacita.exe models install                # English core models (about 520 MB)
+   .\tacita.exe models install --multilingual # optional European + Asia & MENA models (30 languages)
+   .\tacita.exe models install --meeting      # optional speaker models for meeting notes
    ```
 
 4. Double-click **Tacita App.exe**. The pill appears on the right edge of the screen, and an icon appears in the notification area. Windows may first put the icon in the overflow behind **^**; you can drag it onto the taskbar.
@@ -180,7 +182,7 @@ Tacita runs on Wayland desktops: GNOME 45 or later, KDE Plasma, Hyprland (includ
 3. Download the models and start Tacita.
 
    ```sh
-   tacita models install            # add --meeting for meeting notes
+   tacita models install            # add --multilingual for 30 languages, --meeting for meeting notes
    tacita start
    ```
 
@@ -230,7 +232,7 @@ Tacita runs on Wayland desktops: GNOME 45 or later, KDE Plasma, Hyprland (includ
 
 Apps can't see the fn key on Linux. To dictate, press the shortcut once to start and again to finish, hold it where your desktop reports key releases (GNOME 48 or later, KDE Plasma, Hyprland global binds, or `ptt`/`ptt-stop` binds), or click the microphone on the pill.
 
-**Final recognizer backend (`transcribe.cpp` v0.6.0).** Release builds and `scripts/install` bundle [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) v0.6.0 with our `CPU_REPACK` `MXFP4` and `Q6_K` SIMD patch and install the 356 MB mixed-precision Parakeet Unified 0.6B model (`UD-MXFP4-Q6` Hessian GPTQ). By default (`asr.engine = "auto"`), Tacita runs it on Metal (Apple Silicon), Vulkan (Linux when a Vulkan driver is present; the module loads dynamically so systems without `libvulkan.so.1` still start cleanly), or AVX2/AVX-512/NEON `CPU_REPACK` SIMD (Windows, Intel Macs and Linux without Vulkan). On a Ryzen 7 8845H + Radeon 780M across 3 to 15 s dictations, `UD-MXFP4-Q6-GPTQ` runs at ~0.041 RTF on 4-thread CPU and ~0.020 RTF on Vulkan while cutting idle RAM well below the old `sherpa-onnx` int8 build. Set `engine = "metal"`, `"vulkan"`, `"cpu"`, or `"sherpa"` under `[asr]` in `config.toml` to force a specific backend; if `transcribe.cpp` or the GGUF model is unavailable, Tacita falls back to `sherpa-onnx`. Building from source on Linux needs `git`, `cmake`, `g++` (plus `glslc`, `spirv-headers` and `libvulkan-dev` for Vulkan support; pass `scripts/install --no-vulkan` for CPU-only).
+**Final recognizer backend (`transcribe.cpp` v0.6.0).** Release builds and `scripts/install` bundle [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) v0.6.0 and install the 356 MB quantized Parakeet Unified English 0.6B model by default, with optional multilingual GGUF models for 30 languages (`Parakeet European`, 368 MB; `Cohere Asia & MENA`, 352 MB) via `tacita models install --multilingual` or Settings › Models. By default (`asr.engine = "auto"`), Tacita runs on Metal (Apple Silicon), Vulkan (Linux when a Vulkan driver is present; loaded dynamically so systems without `libvulkan.so.1` still start cleanly), or SIMD CPU (Windows, Intel Macs and Linux without Vulkan). Set `language` under `[asr]` in `config.toml` (for example `"en"`, `"de"`, `"ja"`, `"ar"`, or `"auto"` for 24-language European auto-detect) to route automatically to the right model, or set `engine = "metal"`, `"vulkan"`, `"cpu"`, or `"sherpa"` to pin a backend; if `transcribe.cpp` or the GGUF model is unavailable, English dictation falls back to `sherpa-onnx`. Building from source on Linux needs `git`, `cmake`, `g++` (plus `glslc`, `spirv-headers` and `libvulkan-dev` for Vulkan support; pass `scripts/install --no-vulkan` for CPU-only).
 
 ## Using Tacita
 
@@ -304,7 +306,7 @@ Speaker labels are acoustic estimates, so similar voices can be merged.
 
 Tacita works completely offline. You can optionally connect a language model for two things:
 
-- **AI polish** (Settings › Dictation) fixes grammar, punctuation and contextual recognition errors such as homophones in short dictations. It compares Parakeet's final transcript with the live recognizer's independent hypothesis and uses your preferred vocabulary as spelling guidance.
+- **AI polish** (Settings › Dictation) fixes grammar, punctuation and contextual recognition errors such as homophones in short dictations. It compares the final recognizer's transcript with the live recognizer's independent hypothesis and uses your preferred vocabulary as spelling guidance.
 - **Summaries** (Settings › Meetings) add a summary to meeting notes.
 
 Any OpenAI-compatible endpoint works, and a local server keeps everything on your computer. With [Ollama](https://ollama.com):
@@ -313,7 +315,7 @@ Any OpenAI-compatible endpoint works, and a local server keeps everything on you
 2. Set the endpoint to `http://127.0.0.1:11434`.
 3. Click **Find models**. If you leave **Model** empty, Tacita uses the largest model the server has loaded.
 
-Without an endpoint, dictation still uses Parakeet's final transcript and deterministic vocabulary, filler, spacing and emoji cleanup; no language-model pass runs.
+Without an endpoint, dictation still uses the final speech model's transcript and deterministic vocabulary, filler, spacing and emoji cleanup; no language-model pass runs.
 
 A remote endpoint receives the text it processes.
 
@@ -349,7 +351,9 @@ A few settings exist only in the file:
 | `asr.threads` | `4` | CPU threads per recognizer. On an 8-core Ryzen 7 8845H, 8 threads brought the 90th-percentile time from stop to text from 0.58 s to 0.48 s for 30% more CPU. |
 | `asr.spinning` | `false` | Lets ONNX Runtime's threads spin while they wait. On the same machine it used 2.3 times the CPU during dictation to save 34 ms at the 90th percentile. |
 | `asr.blank_penalty` | `0` | Biases the final recognizer against skipping audio: fewer dropped words, more inserted ones. 0.25 was neutral on dictation; 0.5 and above dropped more words. |
-| `asr.engine` | `"auto"` | Final recognizer backend: `"auto"` (Metal on Apple Silicon, Vulkan on Linux when available, `CPU_REPACK` SIMD otherwise), `"metal"`, `"vulkan"`, `"cpu"`, or `"sherpa"`. |
+| `asr.language` | `"en"` | Dictation language: `"en"`, `"auto"` (24 European languages), or any of the 30 supported ISO/BCP-47 codes (`ar`, `bg`, `cs`, `da`, `de`, `el`, `en`, `es`, `et`, `fi`, `fr`, `hr`, `hu`, `it`, `ja`, `ko`, `lt`, `lv`, `mt`, `nl`, `pl`, `pt`, `ro`, `ru`, `sk`, `sl`, `sv`, `uk`, `vi`, `zh`). Automatically routes to Parakeet English, Parakeet European, or Cohere Asia & MENA unless `asr.model` is pinned. |
+| `asr.model` | `""` | Optional explicit speech model override: `"en"` (Parakeet English), `"ultra"` (Parakeet European), or `"cohere"` (Cohere Asia & MENA). |
+| `asr.engine` | `"auto"` | Final recognizer backend: `"auto"` (Metal on Apple Silicon, Vulkan on Linux when available, SIMD CPU otherwise), `"metal"`, `"vulkan"`, `"cpu"`, or `"sherpa"`. |
 | `audio.pre_roll` | `0.4` | Seconds of audio kept from before a key or click start. |
 | `audio.release_tail` | `0.1` | Seconds of audio kept after you release the key or stop; 0.1 s keeps the end of your last word without waiting longer. |
 | `audio.adaptive_release_tail` | `true` | Stops immediately on quiet releases and extends up to `audio.max_release_tail` (default `0.35` s) if speech is still trailing off. |
@@ -363,7 +367,7 @@ A few settings exist only in the file:
 tacita start | stop | status        start, quit or inspect the background app
 tacita settings                     open Settings
 tacita recover                      copy the latest text that couldn't be pasted
-tacita models install|verify [--meeting]
+tacita models install|verify [--multilingual] [--meeting]
 tacita ctl [--print] start|stop|push|dictate|raw|meeting|collaborative|ptt|ptt-stop|cancel|toggle|paste-last|reload
 tacita mcp                          run the read-only local MCP server on stdio
 tacita shortcuts apply|remove       register GNOME shortcuts (Linux, GNOME 47 or older)
@@ -453,7 +457,7 @@ tacita start
 
 On Windows, quit Tacita (`.\tacita.exe stop`), unzip the new release (or a zip you built with `scripts/build-windows`) over the old folder, run `.\tacita.exe models install` and start **Tacita App.exe** again.
 
-This version switches the final transcription model to a 356 MB quantized GGUF build of Parakeet Unified English 0.6B (`parakeet-unified-en-0.6b-ud-mxfp4-q6-gptq`): `tacita models install` downloads it, and until it does, Tacita keeps working with the previous model on disk. Afterwards you can delete older `parakeet-unified-en-0.6b-int8-pw`, `sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming` or `parakeet-unified-en-0.6b-gguf` folders from the models folder (shown in Settings › Models).
+v2.1.0 adds 30-language offline support via optional multilingual GGUF models (`Parakeet European` and `Cohere Asia & MENA`, installed with `tacita models install --multilingual` or Settings › Models) alongside the default 356 MB `Parakeet English` model (`parakeet-unified-en-0.6b-ud-mxfp4-q6-gptq`). `tacita models install` updates core models automatically, and until it finishes, Tacita keeps working with the previous model on disk. Afterwards you can delete older `parakeet-unified-en-0.6b-int8-pw`, `sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming` or `parakeet-unified-en-0.6b-gguf` folders from the models folder (shown in Settings › Models).
 
 ### Upgrading from Dictatr
 
@@ -528,7 +532,7 @@ Tacita is a single Go program with small native hosts.
    - Silero VAD (`sherpa-onnx`) finds speech.
    - A keyword spotter (`sherpa-onnx`) listens for the wake and end phrases.
    - A small streaming model (`sherpa-onnx`) drives the live preview and supplies an independent transcript hypothesis.
-   - Parakeet Unified English 0.6B (`transcribe.cpp` v0.6.0 on Metal, Vulkan or `CPU_REPACK` SIMD, falling back to `sherpa-onnx` if unavailable) produces the primary final transcript (`internal/transcript`), with custom words and Words-on-Screen terms passed into its native decoder boost. While you speak, each pause re-decodes the unfinished part together with a few seconds of what came before. A sentence becomes final once you have gone on speaking after a real pause, and the cut goes in that pause, so no word is split between decodes. Soft speech the VAD misses is still transcribed. When you stop, the decode of the last pause is reused if nothing was said after it; otherwise its words up to their last clear pause are kept and only the few seconds after them are decoded again.
+   - Parakeet English, Parakeet European, or Cohere Asia & MENA (`transcribe.cpp` v0.6.0 on Metal, Vulkan or SIMD CPU, with `sherpa-onnx` fallback for English) produces the primary final transcript (`internal/transcript`), with custom words and Words-on-Screen terms passed into native decoder boosting. While you speak, each pause re-decodes the unfinished part together with a few seconds of what came before. A sentence becomes final once you have gone on speaking after a real pause, and the cut goes in that pause, so no word is split between decodes. Soft speech the VAD misses is still transcribed. When you stop, the decode of the last pause is reused if nothing was said after it; otherwise its words up to their last clear pause are kept and only the few seconds after them are decoded again.
    - Before each decode, the window's level is raised so that its loudest speech sits near −3 dBFS (at most 30 dB of gain; loud audio is left alone). Parakeet misses most words of speech recorded 20 dB too quietly, so a quiet microphone or a soft voice now transcribes almost as well as a loud one.
    - If the final transcript has no words (a laugh, a cough), nothing is pasted and you see "Didn't catch that". The live recognizer's text is pasted only if the final recognizer fails.
    - When AI polish is configured, the language model compares both hypotheses in context to resolve likely recognition errors without adding content.
@@ -537,7 +541,7 @@ Tacita is a single Go program with small native hosts.
 4. **Overlay.** The pill is drawn in Go (`internal/overlay`) as a display list. The macOS (CoreGraphics) and Linux (cairo/Pango) hosts replay it; on Windows, a pure-Go renderer (`internal/raster`) draws it into a layered window. Every state can be rendered to PNG without opening a window.
 
 Native and Go dependencies:
-- [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and [ggml](https://github.com/ggml-org/ggml), MIT, run the GGUF Parakeet final model on Metal, Vulkan or CPU.
+- [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and [ggml](https://github.com/ggml-org/ggml), MIT, run the GGUF Parakeet and Cohere final models on Metal, Vulkan or CPU.
 - [sherpa-onnx-go](https://github.com/k2-fsa/sherpa-onnx), Apache-2.0, which bundles [ONNX Runtime](https://github.com/microsoft/onnxruntime), MIT.
 - [malgo](https://github.com/gen2brain/malgo), Unlicense; miniaudio is MIT-0 or public domain.
 - [BurntSushi/toml](https://github.com/BurntSushi/toml), MIT.
@@ -567,4 +571,4 @@ On macOS you can make a test recording with `say -v Samantha --data-format=LEI16
 
 Tacita is released under the [Apache License 2.0](LICENSE), copyright 2026 Integral Inference Incorporated and Trinity Inference Systems Incorporated.
 
-The license covers Tacita's own code. The speech models are downloaded from their publishers under their own terms: NVIDIA Open Model License, Apache-2.0 or MIT, depending on the model. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before you redistribute model files.
+The license covers Tacita's own code. The speech models are downloaded from their hosts under their own terms: NVIDIA Open Model License, CC-BY-4.0, Apache-2.0 or MIT, depending on the model. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before you redistribute model files.
