@@ -270,3 +270,59 @@ func TestCoreFinalModelMatchesDefaultConfigGGUF(t *testing.T) {
 		t.Fatalf("core verify: %v", err)
 	}
 }
+
+func TestFallbackMirrorUsedOnPrimaryFailureAndCorruptHash(t *testing.T) {
+	good := []byte("verified weights payload")
+	primary := "https://cdn.tacita-stt.com/models/model.gguf"
+	fallback := "https://huggingface.co/Trinity-Inference/repo/resolve/main/model.gguf"
+
+	// 1. Primary returns 503 -> falls back to Hugging Face and succeeds
+	s := &server{
+		files: map[string][]byte{fallback: good},
+		fail:  map[string]error{primary: &HTTPError{Code: 503}},
+	}
+	useCatalog(t, Model{
+		ID: "final_en", Group: Core, Relative: "m", Required: []string{"model.gguf"},
+		Artifacts: []Artifact{{
+			URL: primary, FallbackURLs: []string{fallback},
+			SHA256: sum(good), Size: int64(len(good)), File: "model.gguf",
+		}},
+	})
+	root := t.TempDir()
+	if _, err := (&Installer{Root: root, Download: s.download}).Install(context.Background(), Core); err != nil {
+		t.Fatalf("expected fallback to succeed on primary 503: %v", err)
+	}
+	if len(s.fetched) != 2 || s.fetched[0] != primary || s.fetched[1] != fallback {
+		t.Fatalf("unexpected fetch order: %v", s.fetched)
+	}
+	got, err := os.ReadFile(filepath.Join(root, "m", "model.gguf"))
+	if err != nil || string(got) != string(good) {
+		t.Fatalf("installed bytes = %q (%v)", got, err)
+	}
+
+	// 2. Primary returns tampered bytes -> SHA-256 rejects it and falls back cleanly
+	s2 := &server{
+		files: map[string][]byte{
+			primary:  []byte("tampered primary payload"),
+			fallback: good,
+		},
+	}
+	root2 := t.TempDir()
+	if _, err := (&Installer{Root: root2, Download: s2.download}).Install(context.Background(), Core); err != nil {
+		t.Fatalf("expected fallback to succeed after primary SHA mismatch: %v", err)
+	}
+	if len(s2.fetched) != 2 || s2.fetched[0] != primary || s2.fetched[1] != fallback {
+		t.Fatalf("unexpected fetch order on corrupt primary: %v", s2.fetched)
+	}
+
+	// 3. Context cancellation aborts immediately without trying fallback
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s3 := &server{files: map[string][]byte{primary: good, fallback: good}}
+	if _, err := (&Installer{Root: t.TempDir(), Download: s3.download}).Install(ctx, Core); err != context.Canceled {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+	if len(s3.fetched) != 1 || s3.fetched[0] != primary {
+		t.Fatalf("canceled download should not try fallback, fetched: %v", s3.fetched)
+	}
+}

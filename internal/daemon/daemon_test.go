@@ -102,7 +102,7 @@ type fakeStreaming struct{ final string }
 func (s *fakeStreaming) NewStream() {}
 func (s *fakeStreaming) Accept(b []float32) string {
 	if loud(b) {
-		return "SOME WORDS"
+		return s.final
 	}
 	return ""
 }

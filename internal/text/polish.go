@@ -5,6 +5,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 const polishSystem = "You clean up dictation transcripts. Fix grammar and punctuation, remove " +
@@ -99,6 +101,8 @@ func PolishGuard(original, polished string) string {
 // and line breaks from spoken commands must survive. ok is false when the
 // polish lost one; the cleaned text should ship instead.
 func PolishKeeps(cleaned, polished string, terms []string) (string, bool) {
+	cleaned = norm.NFC.String(cleaned)
+	polished = norm.NFC.String(polished)
 	if n := strings.Count(cleaned, "\n"); n > 0 && strings.Count(polished, "\n") != n {
 		return cleaned, false
 	}
@@ -130,6 +134,8 @@ func PolishKeeps(cleaned, polished string, terms []string) (string, bool) {
 // wholeMatches returns the whole-word occurrences of term in s, ignoring
 // case when fold is set.
 func wholeMatches(s, term string, fold bool) [][]int {
+	s = norm.NFC.String(s)
+	term = norm.NFC.String(term)
 	expr := regexp.QuoteMeta(term)
 	if fold {
 		expr = "(?i)" + expr
@@ -172,18 +178,28 @@ func StripLeadingPhrase(text, phrase string) string {
 // StripEndPhrase removes the configured end phrase only as a complete
 // trailing phrase ("Ship it. Voice send!" -> "Ship it").
 func StripEndPhrase(text, phrase string) string {
-	trailing := strings.TrimRight(strings.TrimRight(strings.TrimRight(text, " \t\n"), ".,!?"), " \t\n")
-	start := len(trailing) - len(phrase)
-	if phrase != "" && start >= 0 && strings.EqualFold(trailing[start:], phrase) {
-		if start == 0 {
-			return ""
-		}
-		prev := rune(trailing[start-1])
-		if !unicode.IsLetter(prev) {
-			return strings.TrimRight(trailing[:start], " ,.!?")
+	textNFC := norm.NFC.String(text)
+	phraseNFC := norm.NFC.String(phrase)
+	trailing := strings.TrimRight(strings.TrimRight(strings.TrimRight(textNFC, " \t\n"), ".,!?"), " \t\n")
+	if phraseNFC == "" {
+		return strings.TrimSpace(textNFC)
+	}
+	tRunes := []rune(trailing)
+	pRunes := []rune(phraseNFC)
+	if len(tRunes) >= len(pRunes) {
+		startRune := len(tRunes) - len(pRunes)
+		tail := string(tRunes[startRune:])
+		if strings.EqualFold(tail, phraseNFC) {
+			if startRune == 0 {
+				return ""
+			}
+			prev := tRunes[startRune-1]
+			if !unicode.IsLetter(prev) {
+				return strings.TrimRight(string(tRunes[:startRune]), " ,.!?")
+			}
 		}
 	}
-	return strings.TrimSpace(text)
+	return strings.TrimSpace(textNFC)
 }
 
 // StripSpokenEndPhrase is used when the keyword spotter heard the end phrase

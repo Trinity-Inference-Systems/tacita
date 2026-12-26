@@ -19,6 +19,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"gitlab.com/integral-inference/tacita/internal/paths"
+	"gitlab.com/integral-inference/tacita/internal/text"
 )
 
 type VAD struct {
@@ -51,6 +52,12 @@ type ASR struct {
 	// CPU_REPACK), or "sherpa".
 	Engine    string `toml:"engine"`
 	FinalGGUF string `toml:"final_gguf"` // GGUF final model (UD-MXFP4-Q6 Hessian GPTQ)
+	// Model selects the active ASR model profile: "en" (Parakeet Unified EN,
+	// default) or "ultra" (Parakeet Ultra, 24 European languages).
+	Model string `toml:"model"`
+	// Language selects cleanup/formatting language when using a multilingual
+	// model: "auto" (default automatic detection) or any of the 24 EU ISO-639-1 codes.
+	Language string `toml:"language"`
 	// Spinning lets ONNX Runtime's idle worker threads spin-wait between
 	// operators. Off by default: on a Ryzen 7 8845H it cost 2.3 times the
 	// CPU during dictation for 34 ms less p90 release-to-text.
@@ -212,8 +219,49 @@ const (
 	previousFinalENModel = "models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming"
 	legacyFinalENModel   = "models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
 	defaultFinalGGUF     = "models/parakeet-unified-en-0.6b-ud-mxfp4-q6-gptq/parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ-d10.gguf"
+	defaultUltraGGUF     = "models/parakeet-ultra-ud-mxfp4-q6-gptq/parakeet-ultra-UD-MXFP4-Q6-GPTQ-d10.gguf"
 	previousFinalGGUF    = "models/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf"
 )
+
+// Speech model profile identifiers (asr.model).
+const (
+	ModelEN    = "en"
+	ModelUltra = "ultra"
+)
+
+// RecommendedModelForLanguage maps a chosen dictation language to the best speech model:
+// "en" (including en-US/en-GB/etc.) -> ModelEN (Parakeet English);
+// "auto" or any other European language -> ModelUltra (Parakeet European).
+func RecommendedModelForLanguage(lang string) string {
+	norm := text.NormalizeLanguageCode(lang)
+	if norm == "en" {
+		return ModelEN
+	}
+	return ModelUltra
+}
+
+// IsMultilingualModel reports whether the configured ASR model covers the 24 European languages.
+func (c *Config) IsMultilingualModel() bool {
+	return c.ASR.Model == ModelUltra || strings.Contains(strings.ToLower(c.ASR.FinalGGUF), "ultra")
+}
+
+// EffectiveFinalGGUF returns the configured GGUF path, resolving asr.model="ultra"
+// to the default Parakeet Ultra path when asr.final_gguf was not explicitly overridden.
+func (c *Config) EffectiveFinalGGUF() string {
+	if c.ASR.Model == ModelUltra && (c.ASR.FinalGGUF == "" || c.ASR.FinalGGUF == defaultFinalGGUF) {
+		return defaultUltraGGUF
+	}
+	return c.ASR.FinalGGUF
+}
+
+// EffectiveLanguage returns the language routing preference ("en" for single-language
+// EN model, or "auto" / pinned 24-EU code when Parakeet Ultra is active).
+func (c *Config) EffectiveLanguage() string {
+	if !c.IsMultilingualModel() {
+		return "en"
+	}
+	return text.NormalizeLanguageCode(c.ASR.Language)
+}
 
 // FinalENFallback names the model to use while the default final model is
 // not installed yet: the previous default, which an update leaves on disk
@@ -251,7 +299,9 @@ func Default() *Config {
 			FinalEN:   defaultFinalENModel,
 			Threads:   4,
 			Engine:    EngineAuto,
-			FinalGGUF: defaultFinalGGUF},
+			FinalGGUF: defaultFinalGGUF,
+			Model:     ModelEN,
+			Language:  "en"},
 		Audio: Audio{PreRoll: 0.4, ReleaseTail: 0.1, AdaptiveReleaseTail: true, MaxReleaseTail: 0.35},
 		Polish: Polish{Deterministic: true, Filler: true, Emoji: true, Enabled: true, Phonetic: true,
 			Numbers: true, ClipboardPhrase: true},
@@ -311,6 +361,11 @@ func (c *Config) decode(text string) error {
 	}
 	if c.ASR.FinalGGUF == previousFinalGGUF {
 		c.ASR.FinalGGUF = defaultFinalGGUF
+	}
+	// Language-first auto-routing: when asr.language is explicitly set without pinning
+	// asr.model, route English -> Parakeet English and any EU language / "auto" -> Parakeet European.
+	if md.IsDefined("asr", "language") && !md.IsDefined("asr", "model") {
+		c.ASR.Model = RecommendedModelForLanguage(c.ASR.Language)
 	}
 	// paste_last arrived after people chose their shortcuts: a default that
 	// collides with one of theirs stays unbound instead of invalidating the file.
@@ -399,6 +454,16 @@ func (c *Config) Validate() error {
 	case EngineAuto, EngineMetal, EngineVulkan, EngineCPU, EngineSherpa:
 	default:
 		add(fmt.Errorf("asr.engine must be %q, %q, %q, %q or %q", EngineAuto, EngineMetal, EngineVulkan, EngineCPU, EngineSherpa))
+	}
+	switch c.ASR.Model {
+	case "", ModelEN, ModelUltra:
+	default:
+		add(fmt.Errorf("asr.model must be %q or %q", ModelEN, ModelUltra))
+	}
+	if lang := strings.ToLower(strings.TrimSpace(c.ASR.Language)); lang != "" && lang != "auto" {
+		if _, ok := text.Multilingual().LangByCode[lang]; !ok {
+			add(fmt.Errorf("asr.language %q is not \"auto\" or a supported EU language code", c.ASR.Language))
+		}
 	}
 	add(inRange("asr.blank_penalty", c.ASR.BlankPenalty, 0, 5))
 	add(inRange("audio.pre_roll", c.Audio.PreRoll, 0, MaxPreRoll))

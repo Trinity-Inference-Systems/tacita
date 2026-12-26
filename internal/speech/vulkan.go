@@ -36,6 +36,50 @@ static inline void run_set_vocab(struct transcribe_run_params *rp, char **terms,
 	rp->vocabulary = (const char * const *)terms;
 	rp->n_vocabulary = n;
 }
+
+static inline transcribe_status run_buffered_parakeet(
+	struct transcribe_session *sess,
+	const float *samples,
+	int n_samples,
+	const struct transcribe_run_params *rp,
+	int32_t left_ms,
+	int32_t chunk_ms,
+	int32_t right_ms
+) {
+	struct transcribe_parakeet_buffered_stream_ext ext;
+	transcribe_parakeet_buffered_stream_ext_init(&ext);
+	ext.left_ms = left_ms;
+	ext.chunk_ms = chunk_ms;
+	ext.right_ms = right_ms;
+
+	struct transcribe_stream_params sp;
+	transcribe_stream_params_init(&sp);
+	sp.commit_policy = TRANSCRIBE_STREAM_COMMIT_ON_FINALIZE;
+	sp.family = &ext.ext;
+
+	transcribe_status st = transcribe_stream_begin(sess, rp, &sp);
+	if (st != TRANSCRIBE_OK) {
+		return st;
+	}
+	const int step = 51200; // 3.2 s chunks at 16 kHz
+	struct transcribe_stream_update upd;
+	for (int off = 0; off < n_samples; off += step) {
+		int n = n_samples - off;
+		if (n > step) n = step;
+		transcribe_stream_update_init(&upd);
+		st = transcribe_stream_feed(sess, samples + off, n, &upd);
+		if (st != TRANSCRIBE_OK) {
+			transcribe_stream_reset(sess);
+			return st;
+		}
+	}
+	transcribe_stream_update_init(&upd);
+	st = transcribe_stream_finalize(sess, &upd);
+	if (st != TRANSCRIBE_OK) {
+		transcribe_stream_reset(sess);
+	}
+	return st;
+}
 */
 import "C"
 
@@ -238,18 +282,37 @@ func (v *Vulkan) run(samples []float32, vocab []string) ([]Token, error) {
 			}
 		}
 	}
-	st := C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp)
-	if st == C.TRANSCRIBE_ERR_INVALID_ARG && rp.n_vocabulary > 0 {
-		// Never let a rejected vocabulary term (e.g. a control-token literal)
-		// fail the decode or trip permanent fallback away from transcribe.cpp.
-		C.run_set_vocab(&rp, nil, 0)
+	const bufferedStreamThresholdSamples = 20 * sampleRate
+	usedBufferedStream := false
+	var st C.transcribe_status
+	if len(samples) > bufferedStreamThresholdSamples {
+		// Bounded rolling window buf(70,40,30) (left=5.6s, chunk=3.2s, right=2.4s -> 11.2s)
+		// keeps Parakeet inside its peak-accuracy window and caps encoder scratch on >20 s chunks.
+		st = C.run_buffered_parakeet(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp, 5600, 3200, 2400)
+		if st == C.TRANSCRIBE_ERR_INVALID_ARG && rp.n_vocabulary > 0 {
+			C.run_set_vocab(&rp, nil, 0)
+			st = C.run_buffered_parakeet(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp, 5600, 3200, 2400)
+		}
+		if st == C.TRANSCRIBE_OK {
+			usedBufferedStream = true
+		} else if st == C.TRANSCRIBE_ERR_NOT_IMPLEMENTED || st == C.TRANSCRIBE_ERR_UNSUPPORTED_VARIANT {
+			st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp)
+		}
+	} else {
 		st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp)
+		if st == C.TRANSCRIBE_ERR_INVALID_ARG && rp.n_vocabulary > 0 {
+			// Never let a rejected vocabulary term (e.g. a control-token literal)
+			// fail the decode or trip permanent fallback away from transcribe.cpp.
+			C.run_set_vocab(&rp, nil, 0)
+			st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp)
+		}
 	}
 	if err := check(st, "decode"); err != nil {
 		return nil, err
 	}
 	n := int(C.transcribe_n_tokens(v.sess))
 	out := make([]Token, 0, n)
+	var maxT0 float64
 	for i := range n {
 		var tok C.struct_transcribe_token
 		C.transcribe_token_init(&tok)
@@ -257,14 +320,24 @@ func (v *Vulkan) run(samples []float32, vocab []string) ([]Token, error) {
 			return nil, err
 		}
 		// Pieces start with a space when they begin a word, as sherpa's do.
-		t := Token{Text: C.GoString(tok.text), Start: float64(tok.t0_ms) / 1000}
+		start := float64(tok.t0_ms) / 1000
+		if start > maxT0 {
+			maxT0 = start
+		}
+		t := Token{Text: C.GoString(tok.text), Start: start}
 		if p := float64(tok.p); p > 0 && p <= 1 {
 			t.LogProb = float32(math.Log(p))
 		}
 		out = append(out, t)
 	}
+	if usedBufferedStream && maxT0 == 0 && len(out) > 1 {
+		durSec := float64(len(samples)) / float64(sampleRate)
+		for i := range out {
+			out[i].Start = durSec * (float64(i) + 0.5) / float64(len(out))
+		}
+	}
 	v.runs++
-	if v.cfg.RotateEvery > 0 && v.runs%v.cfg.RotateEvery == 0 {
+	if usedBufferedStream || (v.cfg.RotateEvery > 0 && v.runs%v.cfg.RotateEvery == 0) {
 		C.transcribe_session_free(v.sess)
 		v.sess = nil
 		if err := v.open(); err != nil {

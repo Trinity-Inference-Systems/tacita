@@ -51,8 +51,16 @@ type Term struct {
 }
 
 // ExtractTerms parses a focused window title or short visible screen text into
-// up to maxTerms high-signal technical/proper-noun terms.
+// up to maxTerms high-signal technical/proper-noun terms (English CMUdict filter).
 func ExtractTerms(raw string, maxTerms int) []Term {
+	return ExtractTermsWithDict(raw, maxTerms, nil)
+}
+
+// ExtractTermsWithDict parses a focused window title or visible screen text into
+// up to maxTerms uncommon technical/proper-noun terms, using dictContains (e.g.
+// mmapped <lang>.hextm Reader.Contains) alongside CMUdict so ordinary European
+// window-title words ("Einstellungen", "Paramètres", "Настройки") are skipped.
+func ExtractTermsWithDict(raw string, maxTerms int, dictContains func(string) bool) []Term {
 	if maxTerms <= 0 {
 		maxTerms = DefaultMaxTerms
 	}
@@ -139,7 +147,7 @@ func ExtractTerms(raw string, maxTerms int) []Term {
 			if len(tok) >= 3 && len(tok) <= 8 {
 				add(tok)
 			}
-		case isUncommonWord(tok):
+		case isUncommonWord(tok, dictContains):
 			// Proper nouns or out-of-dictionary terms (e.g. "Tacita", "Vercel", "Parakeet").
 			add(tok)
 		}
@@ -214,10 +222,11 @@ func isCamelOrMixed(s string) bool {
 	return hasLower && hasInternalUpper
 }
 
-// isUncommonWord reports tokens absent from CMUdict (proper names, brand names,
-// domain jargon like "Tacita", "Vercel", "Hyprland", "Parakeet").
-func isUncommonWord(s string) bool {
-	if len(s) < 4 {
+// isUncommonWord reports tokens absent from CMUdict and the optional active
+// language dictionary (proper names, brand names, domain jargon like "Tacita",
+// "Vercel", "Hyprland", "Parakeet").
+func isUncommonWord(s string, dictContains func(string) bool) bool {
+	if len([]rune(s)) < 4 {
 		return false
 	}
 	for _, r := range s {
@@ -225,7 +234,14 @@ func isUncommonWord(s string) bool {
 			return false
 		}
 	}
-	return phonetic.Lookup(strings.ToLower(s)) == nil
+	low := strings.ToLower(s)
+	if phonetic.Lookup(low) != nil {
+		return false
+	}
+	if dictContains != nil && dictContains(low) {
+		return false
+	}
+	return true
 }
 
 func hasSubstantivePart(parts []string) bool {

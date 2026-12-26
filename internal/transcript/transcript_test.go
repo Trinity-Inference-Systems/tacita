@@ -264,3 +264,16 @@ func TestContextRepunctuatesTheCut(t *testing.T) {
 		t.Fatalf("finalized %q", got)
 	}
 }
+
+func TestIsPunctEuropeanMarks(t *testing.T) {
+	for _, p := range []string{".", ",", "?", "!", "…", "¿", "¡", "«", "»", " ¿ "} {
+		if !IsPunct(p) {
+			t.Errorf("IsPunct(%q) = false, want true", p)
+		}
+	}
+	for _, w := range []string{"", " ", "Hola", "¿Cómo", "»a"} {
+		if IsPunct(w) {
+			t.Errorf("IsPunct(%q) = true, want false", w)
+		}
+	}
+}

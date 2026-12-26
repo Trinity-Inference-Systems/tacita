@@ -15,8 +15,9 @@ import (
 type Group string
 
 const (
-	Core    Group = "core"    // dictation: VAD, wake words, live preview, final ASR
-	Meeting Group = "meeting" // meeting and collaborative speaker labels
+	Core         Group = "core"         // dictation: VAD, wake words, live preview, final ASR
+	Multilingual Group = "multilingual" // optional Parakeet Ultra 24-EU multilingual ASR
+	Meeting      Group = "meeting"      // meeting and collaborative speaker labels
 	// Vulkan is kept as an accepted CLI/API group alias; the unified GGUF final
 	// model now installs in Core for Metal, Vulkan and CPU backends alike.
 	Vulkan Group = "vulkan"
@@ -24,13 +25,22 @@ const (
 
 // Artifact is one downloaded object.
 type Artifact struct {
-	URL    string
-	SHA256 string
-	Size   int64
+	URL          string
+	FallbackURLs []string
+	SHA256       string
+	Size         int64
 	// Archive artifacts are .tar.bz2 files whose required members live in a
 	// top-level directory named after the model. Others are saved as File.
 	Archive bool
 	File    string
+}
+
+// URLs returns the primary URL followed by any fallback mirror URLs.
+func (a Artifact) URLs() []string {
+	out := make([]string, 0, 1+len(a.FallbackURLs))
+	out = append(out, a.URL)
+	out = append(out, a.FallbackURLs...)
+	return out
 }
 
 // Model is one installable unit under the models directory.
@@ -63,6 +73,11 @@ const (
 	streamName = "sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05"
 	finalName  = "parakeet-unified-en-0.6b-ud-mxfp4-q6-gptq"
 	finalFile  = "parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ-d10.gguf"
+	finalRepo  = "Trinity-Inference/parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ-GGUF"
+	ultraName  = "parakeet-ultra-ud-mxfp4-q6-gptq"
+	ultraFile  = "parakeet-ultra-UD-MXFP4-Q6-GPTQ-d10.gguf"
+	ultraRepo  = "Trinity-Inference/parakeet-ultra-UD-MXFP4-Q6-GPTQ-GGUF"
+	tacitaCDN  = "https://cdn.tacita-stt.com/models/"
 	segName    = "sherpa-onnx-pyannote-segmentation-3-0"
 	embedName  = "nemo_en_titanet_small.onnx"
 	// The echo canceller: DTLN-aec (128 units) as exported to ONNX by
@@ -82,8 +97,22 @@ func hf(repo, rev, file, sha string, size int64) Artifact {
 		SHA256: sha, Size: size, File: file}
 }
 
-func gitlab(pkg, version, file, sha string, size int64) Artifact {
-	return Artifact{URL: gitlabPackages + pkg + "/" + version + "/" + file, SHA256: sha, Size: size, File: file}
+func hfURL(repo, rev, file string) string {
+	return "https://huggingface.co/" + repo + "/resolve/" + rev + "/" + file
+}
+
+func gitlabURL(pkg, version, file string) string {
+	return gitlabPackages + pkg + "/" + version + "/" + file
+}
+
+func cdnArtifact(cdnPath, file, sha string, size int64, fallbacks ...string) Artifact {
+	return Artifact{
+		URL:          tacitaCDN + cdnPath,
+		FallbackURLs: fallbacks,
+		SHA256:       sha,
+		Size:         size,
+		File:         file,
+	}
 }
 
 // Catalog lists every model in install order.
@@ -132,11 +161,25 @@ var Catalog = []Model{
 		Relative: finalName,
 		Required: []string{finalFile, "NOTICE.txt", "LICENSE.md"},
 		Artifacts: []Artifact{
-			gitlab(finalName, "1.0.0", finalFile, "79a4ecc013e23b5666976285086ff01738b558dcc9e50d9b8c414e15d1da8e6d", 373661696),
-			gitlab(finalName, "1.0.0", "NOTICE.txt", "4744c0589f0156e1779731c3a0cd6bf7c79021bb843470b566ae9b9c9bd0bac7", 822),
-			gitlab(finalName, "1.0.0", "LICENSE.md", "d2b4c8dcdd492235d0de45cef37669cca59115af07e38757b5cecfd9fb546b5e", 10526),
+			cdnArtifact(finalFile, finalFile, "79a4ecc013e23b5666976285086ff01738b558dcc9e50d9b8c414e15d1da8e6d", 373661696,
+				hfURL(finalRepo, "main", finalFile),
+				gitlabURL(finalName, "1.0.0", finalFile)),
+			cdnArtifact("parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ/NOTICE.txt", "NOTICE.txt", "4744c0589f0156e1779731c3a0cd6bf7c79021bb843470b566ae9b9c9bd0bac7", 822,
+				gitlabURL(finalName, "1.0.0", "NOTICE.txt")),
+			cdnArtifact("parakeet-unified-en-0.6b-UD-MXFP4-Q6-GPTQ/LICENSE.md", "LICENSE.md", "d2b4c8dcdd492235d0de45cef37669cca59115af07e38757b5cecfd9fb546b5e", 10526,
+				gitlabURL(finalName, "1.0.0", "LICENSE.md")),
 		},
 		License: "NVIDIA Open Model License (Hessian-GPTQ quantized derivative)", LicenseURL: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/",
+	},
+	{
+		ID: "final_ultra", Title: "Parakeet European (24 languages)", Detail: "Parakeet European 0.6B (GGUF)", Group: Multilingual,
+		Relative: ultraName,
+		Required: []string{ultraFile},
+		Artifacts: []Artifact{
+			cdnArtifact(ultraFile, ultraFile, "4d67d1b0792be03b5f538daf4c29c159bc8252315abcb59e333cbeea33363dd9", 386198048,
+				hfURL(ultraRepo, "main", ultraFile)),
+		},
+		License: "CC-BY-4.0 (quantized derivative of moondream/parakeet-ultra, derived from nvidia/parakeet-tdt-0.6b-v3)", LicenseURL: "https://creativecommons.org/licenses/by/4.0/",
 	},
 	{
 		ID: "segmentation", Title: "Speaker turns", Detail: "pyannote segmentation 3.0", Group: Meeting,
@@ -149,9 +192,10 @@ var Catalog = []Model{
 	{
 		ID: "speaker_embedding", Title: "Speaker voices", Detail: "NVIDIA NeMo TitaNet-S", Group: Meeting,
 		Relative: embedName, Required: []string{embedName},
-		Artifacts: []Artifact{{URL: sherpaGitHub + "speaker-recongition-models/" + embedName,
-			SHA256: "ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e",
-			Size:   40257283, File: embedName}},
+		Artifacts: []Artifact{
+			cdnArtifact(embedName, embedName, "ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e", 40257283,
+				sherpaGitHub+"speaker-recongition-models/"+embedName),
+		},
 		License: "Apache-2.0 (NeMo)", LicenseURL: "https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/titanet_small",
 	},
 	{

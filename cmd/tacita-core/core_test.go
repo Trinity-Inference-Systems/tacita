@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -136,6 +138,72 @@ func TestSmartInsertEdgeCases(t *testing.T) {
 			t.Errorf("smartInsert(%q, %q, %v) = %q, want %q", tc.before, tc.dictated, tc.raw, got, tc.want)
 		}
 	}
+}
+
+func TestCrossPlatformGolden139Vectors(t *testing.T) {
+	path := filepath.Join("..", "..", "internal", "text", "testdata", "multilingual_cleanup_golden.json")
+	rawBytes, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read shared golden vectors: %v", err)
+	}
+	var suite struct {
+		Count int `json:"count"`
+		Cases []struct {
+			ID           string            `json:"id"`
+			Mode         string            `json:"mode"`
+			Lang         string            `json:"lang"`
+			Raw          string            `json:"raw"`
+			BeforeCursor string            `json:"before_cursor"`
+			Filler       bool              `json:"filler"`
+			Commands     bool              `json:"commands"`
+			Emoji        bool              `json:"emoji"`
+			SnippetsOn   bool              `json:"snippets_on"`
+			Words        map[string]string `json:"words"`
+			Snippets     map[string]string `json:"snippets"`
+			WantCleaned  string            `json:"want_cleaned"`
+			WantInserted string            `json:"want_inserted"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(rawBytes, &suite); err != nil {
+		t.Fatalf("parse shared golden vectors: %v", err)
+	}
+	if len(suite.Cases) < 120 {
+		t.Fatalf("expected >= 120 golden vectors, got %d", len(suite.Cases))
+	}
+	for _, tc := range suite.Cases {
+		vj, _ := json.Marshal(tc.Words)
+		sj, _ := json.Marshal(tc.Snippets)
+		f := newFormatter(string(vj), "{}", string(sj))
+		var flags int32
+		if tc.Filler {
+			flags |= fmtFiller
+		}
+		if tc.Commands {
+			flags |= fmtCommands
+		}
+		if tc.Emoji {
+			flags |= fmtEmoji
+		}
+		if tc.SnippetsOn {
+			flags |= fmtSnippets
+		}
+		switch tc.Mode {
+		case "schizo":
+			flags |= fmtSchizo
+		case "raw":
+			flags |= fmtRaw
+		}
+		gotClean := f.formatLang(tc.Raw, flags, tc.Lang)
+		if gotClean != tc.WantCleaned {
+			t.Errorf("[%s] formatLang(%q, lang=%q, mode=%q) = %q, want %q", tc.ID, tc.Raw, tc.Lang, tc.Mode, gotClean, tc.WantCleaned)
+		}
+		isRawInsert := tc.Mode == "raw" || tc.Mode == "schizo"
+		gotIns := f.smartInsertLang(tc.BeforeCursor, gotClean, isRawInsert, tc.Lang)
+		if gotIns != tc.WantInserted {
+			t.Errorf("[%s] smartInsertLang(%q, %q, lang=%q) = %q, want %q", tc.ID, tc.BeforeCursor, gotClean, tc.Lang, gotIns, tc.WantInserted)
+		}
+	}
+	t.Logf("Verified %d/%d shared cross-platform golden vectors in Go tacita-core", len(suite.Cases), len(suite.Cases))
 }
 
 func TestBackgroundVoiceFilterDropsQuietUnsureWords(t *testing.T) {
@@ -340,4 +408,46 @@ func FuzzPolishGuard(f *testing.F) {
 		}
 		_ = fm.polishGuard(cleaned, rawPolished)
 	})
+}
+
+func TestWO06LangpackIPAPhoneticAndCapitalsGuard(t *testing.T) {
+	langpacksDir := "/home/waffle/foundry/tacita-lab/data/parakeet-ultra/langpacks"
+	if _, err := os.Stat(langpacksDir + "/manifest.json"); err != nil {
+		t.Skip("langpacks not present")
+	}
+	setLangpackDir(langpacksDir)
+	defer setLangpackDir("")
+
+	fm := newFormatter(`{}`, `{"Schengen":"","Kater":"","Tacita":"Tasse da","Харків":""}`, `{}`)
+
+	// 1. German OOV rewrite ("Shengen" -> "Schengen"), real word ("Vater") protected, explicit hint ("Tasse da" -> "Tacita").
+	gotDE := fm.formatLang("Wir testen Shengen und Vater mit Tasse da.", fmtPhonetic, "de")
+	if gotDE != "Wir testen Schengen und Vater mit Tacita." {
+		t.Fatalf("DE IPA format got %q", gotDE)
+	}
+
+	// 2. Ukrainian Cyrillic OOV rewrite ("Харкив" -> "Харків").
+	gotUK := fm.formatLang("Поїзд прибуває в Харкив вранці.", fmtPhonetic, "uk")
+	if gotUK != "Поїзд прибуває в Харків вранці." {
+		t.Fatalf("UK IPA format got %q", gotUK)
+	}
+
+	// 3. German de.capitals smartInsert: noun stays capitalized, verb/adverb safely lowercased.
+	if ins := fm.smartInsertLang("Ich sehe das", "Haus dort", false, "de"); ins != " Haus dort" {
+		t.Fatalf("DE noun smartInsert got %q, want \" Haus dort\"", ins)
+	}
+	if ins := fm.smartInsertLang("Wir gehen", "Gestern los", false, "de"); ins != " gestern los" {
+		t.Fatalf("DE adverb smartInsert got %q, want \" gestern los\"", ins)
+	}
+
+	// 4. French fr.capitals proper-noun retention mid-sentence ("Paris" stays capitalized).
+	if ins := fm.smartInsertLang("Je vais à", "Paris demain", false, "fr"); ins != " Paris demain" {
+		t.Fatalf("FR proper noun smartInsert got %q, want \" Paris demain\"", ins)
+	}
+
+	// 5. Evict and reload works cleanly without panic or race.
+	evictLangpack("de")
+	if ins := fm.smartInsertLang("Ich sehe das", "Projekt heute", false, "de"); ins != " Projekt heute" {
+		t.Fatalf("DE noun smartInsert after evict got %q", ins)
+	}
 }

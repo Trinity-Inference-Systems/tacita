@@ -4,11 +4,15 @@ import (
 	"encoding/json"
 	"math"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"unicode"
 	"unicode/utf8"
 
+	"gitlab.com/integral-inference/tacita/internal/hextm"
 	"gitlab.com/integral-inference/tacita/internal/phonetic"
 	"gitlab.com/integral-inference/tacita/internal/text"
+	"golang.org/x/text/unicode/norm"
 )
 
 const (
@@ -123,6 +127,95 @@ func speechGatedLevel(samples []float32, floor *float32) float32 {
 	return float32(v)
 }
 
+type langpackCache struct {
+	mu      sync.RWMutex
+	dir     string
+	readers map[string]*hextm.Reader
+	gen     atomic.Uint64
+}
+
+var sharedLangpacks = &langpackCache{
+	readers: map[string]*hextm.Reader{},
+}
+
+func setLangpackDir(dir string) {
+	dir = strings.TrimSpace(dir)
+	sharedLangpacks.mu.Lock()
+	defer sharedLangpacks.mu.Unlock()
+	if sharedLangpacks.dir == dir {
+		return
+	}
+	for k, r := range sharedLangpacks.readers {
+		if r != nil {
+			_ = r.Close()
+		}
+		delete(sharedLangpacks.readers, k)
+	}
+	sharedLangpacks.dir = dir
+	sharedLangpacks.gen.Add(1)
+}
+
+func evictLangpack(lang string) {
+	lang = strings.ToLower(strings.TrimSpace(lang))
+	sharedLangpacks.mu.Lock()
+	defer sharedLangpacks.mu.Unlock()
+	if lang == "" || lang == "*" {
+		for k, r := range sharedLangpacks.readers {
+			if r != nil {
+				_ = r.Close()
+			}
+			delete(sharedLangpacks.readers, k)
+		}
+	} else if r, ok := sharedLangpacks.readers[lang]; ok {
+		if r != nil {
+			_ = r.Close()
+		}
+		delete(sharedLangpacks.readers, lang)
+	}
+	sharedLangpacks.gen.Add(1)
+}
+
+func getLangpack(lang string) (*hextm.Reader, uint64) {
+	lang = strings.ToLower(strings.TrimSpace(lang))
+	if lang == "" || lang == "unknown" {
+		return nil, 0
+	}
+	sharedLangpacks.mu.RLock()
+	dir := sharedLangpacks.dir
+	r, cached := sharedLangpacks.readers[lang]
+	gen := sharedLangpacks.gen.Load()
+	sharedLangpacks.mu.RUnlock()
+	if dir == "" {
+		return nil, gen
+	}
+	if cached {
+		return r, gen
+	}
+	loaded, err := hextm.OpenDir(dir, lang)
+	if err != nil {
+		loaded = nil
+	}
+	sharedLangpacks.mu.Lock()
+	if sharedLangpacks.dir != dir {
+		sharedLangpacks.mu.Unlock()
+		if loaded != nil {
+			_ = loaded.Close()
+		}
+		return nil, sharedLangpacks.gen.Load()
+	}
+	if existing, ok := sharedLangpacks.readers[lang]; ok {
+		sharedLangpacks.mu.Unlock()
+		if loaded != nil {
+			_ = loaded.Close()
+		}
+		return existing, sharedLangpacks.gen.Load()
+	}
+	sharedLangpacks.readers[lang] = loaded
+	gen = sharedLangpacks.gen.Load()
+	sharedLangpacks.mu.Unlock()
+	return loaded, gen
+}
+
 type formatter struct {
 	known    *text.Known
 	snippets map[string]string
@@ -218,9 +311,17 @@ func (f *formatter) polishGuard(cleaned, rawPolished string) string {
 }
 
 func (f *formatter) format(raw string, flags int32) string {
-	s := strings.TrimSpace(raw)
+	return f.formatLang(raw, flags, "en")
+}
+
+func (f *formatter) formatLang(raw string, flags int32, lang string) string {
+	s := strings.TrimSpace(norm.NFC.String(raw))
 	if s == "" || flags&fmtRaw != 0 {
 		return s
+	}
+	effectiveLang := "en"
+	if lang != "" {
+		effectiveLang = text.ResolveLanguage(lang, s)
 	}
 	schizo := flags&fmtSchizo != 0
 	if !schizo && flags&fmtSnippets != 0 && len(f.snippets) > 0 {
@@ -234,13 +335,23 @@ func (f *formatter) format(raw string, flags int32) string {
 		Emoji:    !schizo && flags&fmtEmoji != 0,
 		Numbers:  !schizo && flags&fmtNumbers != 0,
 		Commands: !schizo && flags&fmtCommands != 0,
+		Lang:     effectiveLang,
 	}
 	if flags&fmtPhonetic != 0 {
-		opts.Phonetic = f.known.Matcher()
+		if effectiveLang == "en" {
+			opts.Phonetic = f.known.Matcher()
+		} else if effectiveLang != "unknown" {
+			reader, gen := getLangpack(effectiveLang)
+			var lookup func(string) bool
+			if reader != nil {
+				lookup = reader.Contains
+			}
+			opts.IPAPhonetic = f.known.IPAMatcher(effectiveLang, lookup, gen)
+		}
 	}
 	cleaned := text.Cleanup(s, opts)
 	if schizo {
-		return text.Plain(cleaned)
+		return text.PlainForLang(cleaned, effectiveLang)
 	}
 	return cleaned
 }
@@ -248,30 +359,43 @@ func (f *formatter) format(raw string, flags int32) string {
 // smartInsert adapts leading spacing and capitalization to the text already
 // before the cursor so inline mobile dictation flows seamlessly mid-sentence.
 func (f *formatter) smartInsert(beforeCursor, dictated string, isRaw bool) string {
-	dictated = strings.TrimSpace(dictated)
+	return f.smartInsertLang(beforeCursor, dictated, isRaw, "en")
+}
+
+func (f *formatter) smartInsertLang(beforeCursor, dictated string, isRaw bool, lang string) string {
+	dictated = strings.TrimSpace(norm.NFC.String(dictated))
 	if dictated == "" {
 		return ""
 	}
+	beforeCursor = norm.NFC.String(beforeCursor)
+	effectiveLang := "en"
+	if lang != "" {
+		effectiveLang = text.ResolveLanguage(lang, dictated)
+		if effectiveLang == "unknown" && beforeCursor != "" {
+			effectiveLang = text.ResolveLanguage(lang, beforeCursor+" "+dictated)
+		}
+	}
+
 	first, _ := utf8.DecodeRuneInString(dictated)
-	leadingClosingOrPunct := strings.ContainsRune(",.!?;:)]}”’", first)
+	leadingClosingOrPunct := strings.ContainsRune(",.!?;:)]}”’»", first)
 
 	beforeTrim := strings.TrimRight(beforeCursor, " \t")
 	needsSpace := false
 	if beforeCursor != "" && !leadingClosingOrPunct {
 		last, _ := utf8.DecodeLastRuneInString(beforeCursor)
-		if !unicode.IsSpace(last) && !strings.ContainsRune("([{\"“‘\n\r", last) {
+		if !unicode.IsSpace(last) && !strings.ContainsRune("([{\"“‘„«¿¡\n\r", last) {
 			needsSpace = true
 		}
 	}
 	midSentence := false
 	if !isRaw && beforeTrim != "" {
 		last, _ := utf8.DecodeLastRuneInString(beforeTrim)
-		if !strings.ContainsRune(".!?\n\r([{\"“‘", last) {
+		if !strings.ContainsRune(".!?\n\r([{\"“‘„«¿¡", last) {
 			midSentence = true
 		}
 	}
 	if midSentence {
-		dictated = maybeLowercaseFirstWord(dictated, f)
+		dictated = maybeLowercaseFirstWord(dictated, f, effectiveLang)
 	}
 	if needsSpace {
 		return " " + dictated
@@ -279,7 +403,7 @@ func (f *formatter) smartInsert(beforeCursor, dictated string, isRaw bool) strin
 	return dictated
 }
 
-func maybeLowercaseFirstWord(s string, f *formatter) string {
+func maybeLowercaseFirstWord(s string, f *formatter, lang string) string {
 	r, size := utf8.DecodeRuneInString(s)
 	if !unicode.IsUpper(r) {
 		return s
@@ -294,7 +418,9 @@ func maybeLowercaseFirstWord(s string, f *formatter) string {
 		end += ns
 	}
 	firstWord := s[:end]
-	if firstWord == "I" || strings.HasPrefix(firstWord, "I'") || strings.HasPrefix(firstWord, "I’") {
+	// Protect English "I" / "I'm" / "I'll" only in English/unknown (in Polish "I" means "and").
+	if (lang == "" || lang == "en" || lang == "unknown") &&
+		(firstWord == "I" || strings.HasPrefix(firstWord, "I'") || strings.HasPrefix(firstWord, "I’")) {
 		return s
 	}
 	// Preserve acronyms ("API", "HTTP") or internal camel/Pascal case ("iPhone", "GitLab").
@@ -305,6 +431,29 @@ func maybeLowercaseFirstWord(s string, f *formatter) string {
 	}
 	// Preserve explicitly configured Vocabulary/Words entries.
 	if f != nil && f.terms[strings.ToLower(firstWord)] {
+		return s
+	}
+	// Consult <lang>.capitals when a Language Pack is loaded:
+	// - German: keep nouns (pct >= 50) capitalized; safely lowercase non-nouns (< 50).
+	// - Other EU languages: keep strong proper nouns (pct >= 95, e.g. Paris, Warszawa, Москва).
+	if reader, _ := getLangpack(lang); reader != nil && reader.CapitalsCount() > 0 {
+		if pct, ok := reader.CapitalizationPct(firstWord); ok {
+			if lang == "de" {
+				if pct >= 50 {
+					return s
+				}
+				return string(unicode.ToLower(r)) + s[size:]
+			}
+			if pct >= 95 {
+				return s
+			}
+		} else if lang == "de" && reader.Contains(firstWord) {
+			// Known German dictionary word with < 50% mid-sentence capitalization -> safe lowercase.
+			return string(unicode.ToLower(r)) + s[size:]
+		}
+	}
+	// Fallback when de.capitals is not downloaded: only lowercase closed-class non-noun words.
+	if lang == "de" && !text.IsSafeLowercaseGerman(firstWord) {
 		return s
 	}
 	return string(unicode.ToLower(r)) + s[size:]

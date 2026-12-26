@@ -48,6 +48,7 @@ import (
 	"sync/atomic"
 	"unsafe"
 
+	"gitlab.com/integral-inference/tacita/internal/text"
 	"gitlab.com/integral-inference/tacita/internal/transcript"
 	"gitlab.com/integral-inference/tacita/internal/voice"
 )
@@ -158,8 +159,17 @@ func tacita_core_check_vocabulary(vocabJSON *C.char) *C.char {
 
 //export tacita_core_format
 func tacita_core_format(h C.uint64_t, rawText *C.char, flags C.int32_t) *C.char {
+	return tacita_core_format_lang(h, rawText, flags, nil)
+}
+
+//export tacita_core_format_lang
+func tacita_core_format_lang(h C.uint64_t, rawText *C.char, flags C.int32_t, lang *C.char) *C.char {
 	if rawText == nil {
 		return C.CString("")
+	}
+	l := "en"
+	if lang != nil {
+		l = C.GoString(lang)
 	}
 	fmtMu.RLock()
 	f := formatters[uint64(h)]
@@ -167,11 +177,16 @@ func tacita_core_format(h C.uint64_t, rawText *C.char, flags C.int32_t) *C.char 
 	if f == nil {
 		f = newFormatter("", "", "")
 	}
-	return C.CString(f.format(C.GoString(rawText), int32(flags)))
+	return C.CString(f.formatLang(C.GoString(rawText), int32(flags), l))
 }
 
 //export tacita_core_smart_insert
 func tacita_core_smart_insert(h C.uint64_t, beforeCursor, dictated *C.char, isRaw C.int32_t) *C.char {
+	return tacita_core_smart_insert_lang(h, beforeCursor, dictated, isRaw, nil)
+}
+
+//export tacita_core_smart_insert_lang
+func tacita_core_smart_insert_lang(h C.uint64_t, beforeCursor, dictated *C.char, isRaw C.int32_t, lang *C.char) *C.char {
 	if dictated == nil {
 		return C.CString("")
 	}
@@ -179,10 +194,40 @@ func tacita_core_smart_insert(h C.uint64_t, beforeCursor, dictated *C.char, isRa
 	if beforeCursor != nil {
 		before = C.GoString(beforeCursor)
 	}
+	l := "en"
+	if lang != nil {
+		l = C.GoString(lang)
+	}
 	fmtMu.RLock()
 	f := formatters[uint64(h)]
 	fmtMu.RUnlock()
-	return C.CString(f.smartInsert(before, C.GoString(dictated), isRaw != 0))
+	return C.CString(f.smartInsertLang(before, C.GoString(dictated), isRaw != 0, l))
+}
+
+//export tacita_core_detect_language
+func tacita_core_detect_language(rawText *C.char) *C.char {
+	if rawText == nil {
+		return C.CString("unknown")
+	}
+	return C.CString(text.DetectLanguage(C.GoString(rawText)))
+}
+
+//export tacita_core_set_langpack_dir
+func tacita_core_set_langpack_dir(dir *C.char) {
+	if dir == nil {
+		setLangpackDir("")
+		return
+	}
+	setLangpackDir(C.GoString(dir))
+}
+
+//export tacita_core_evict_langpack
+func tacita_core_evict_langpack(lang *C.char) {
+	if lang == nil {
+		evictLangpack("*")
+		return
+	}
+	evictLangpack(C.GoString(lang))
 }
 
 //export tacita_core_polish_prompt

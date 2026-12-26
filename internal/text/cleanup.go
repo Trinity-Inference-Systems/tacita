@@ -19,39 +19,9 @@ import (
 	"unicode/utf8"
 
 	"gitlab.com/integral-inference/tacita/internal/phonetic"
+	"gitlab.com/integral-inference/tacita/internal/phonetic/ipa"
+	"golang.org/x/text/unicode/norm"
 )
-
-// Standalone English fillers; never substrings of real words.
-var fillerRe = regexp.MustCompile(`(?i)\b(?:um|uh|mm|hmm|erm)\b`)
-
-// Spoken emoji phrases mapped to glyphs.
-var emoji = []struct{ phrase, glyph string }{
-	{"thumbs up emoji", "\U0001F44D"},
-	{"thumbs down emoji", "\U0001F44E"},
-	{"smiley emoji", "\U0001F600"},
-	{"smiling emoji", "\U0001F60A"},
-	{"laughing emoji", "\U0001F602"},
-	{"heart emoji", "\u2764\ufe0f"},
-	{"fire emoji", "\U0001F525"},
-	{"checkmark emoji", "\u2705"},
-	{"x emoji", "\u274c"},
-	{"star emoji", "\u2b50"},
-	{"waving emoji", "\U0001F44B"},
-	{"crying emoji", "\U0001F622"},
-	{"thinking emoji", "\U0001F914"},
-	{"party emoji", "\U0001F389"},
-	{"clapping emoji", "\U0001F44F"},
-	{"warning emoji", "\u26a0\ufe0f"},
-	{"question emoji", "\u2753"},
-}
-
-var emojiRes = func() []*regexp.Regexp {
-	out := make([]*regexp.Regexp, len(emoji))
-	for i, e := range emoji {
-		out[i] = regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(e.phrase) + `\b`)
-	}
-	return out
-}()
 
 // LoadMap reads a {"key": "value"} JSON object. A missing file yields an
 // empty map; malformed content is reported so Settings can show it.
@@ -156,10 +126,23 @@ func vocabKey(key string) string {
 }
 
 // ApplyCustomWords replaces whole-word, case-insensitive mishearings,
-// longest key first, tolerating the recognizer's punctuation (vocabPattern).
+// longest key first, tolerating the recognizer's punctuation (vocabPattern)
+// and normalizing Unicode to NFC so NFD macOS/iOS inputs match NFC keys.
 // A replacement is final: a shorter key never rewrites part of an earlier
 // replacement ({"vs code": "VS Code", "code": "Kode"} keeps "VS Code").
 func ApplyCustomWords(text string, words map[string]string) string {
+	text = norm.NFC.String(text)
+	normWords := make(map[string]string, len(words))
+	for k, v := range words {
+		nk := norm.NFC.String(k)
+		if strings.TrimSpace(nk) == "" {
+			continue
+		}
+		normWords[nk] = norm.NFC.String(v)
+	}
+	if len(normWords) == 0 {
+		return text
+	}
 	type piece struct {
 		s     string
 		fixed bool // a replacement, never matched again
@@ -180,7 +163,7 @@ func ApplyCustomWords(text string, words map[string]string) string {
 		}
 		return utf8.RuneError
 	}
-	for _, wrong := range SortedKeys(words) {
+	for _, wrong := range SortedKeys(normWords) {
 		if strings.TrimSpace(wrong) == "" {
 			continue
 		}
@@ -206,7 +189,7 @@ func ApplyCustomWords(text string, words map[string]string) string {
 				if loc[0] > last {
 					next = append(next, piece{s: p.s[last:loc[0]]})
 				}
-				next = append(next, piece{s: words[wrong], fixed: true})
+				next = append(next, piece{s: normWords[wrong], fixed: true})
 				last = loc[1]
 			}
 			if last < len(p.s) {
@@ -223,15 +206,108 @@ func ApplyCustomWords(text string, words map[string]string) string {
 	return b.String()
 }
 
-// RemoveFillers drops standalone English filler words.
-func RemoveFillers(text string) string { return fillerRe.ReplaceAllString(text, "") }
-
-// ApplyEmoji turns spoken emoji names into glyphs.
-func ApplyEmoji(text string) string {
-	for i, re := range emojiRes {
-		text = re.ReplaceAllLiteralString(text, emoji[i].glyph)
+// replaceWholePhraseUnicode replaces every case-insensitive, Unicode-word-boundary
+// occurrence of phrase in s with rep (avoiding ASCII-only \b bugs on non-ASCII letters).
+func replaceWholePhraseUnicode(s, phrase, rep string) string {
+	phrase = norm.NFC.String(phrase)
+	if phrase == "" {
+		return s
 	}
-	return text
+	re := regexp.MustCompile(`(?i)` + regexp.QuoteMeta(phrase))
+	locs := re.FindAllStringIndex(s, -1)
+	if len(locs) == 0 {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	last := 0
+	for _, loc := range locs {
+		if loc[0] > 0 {
+			before, _ := utf8.DecodeLastRuneInString(s[:loc[0]])
+			if isWordRune(before) {
+				continue
+			}
+		}
+		if loc[1] < len(s) {
+			after, _ := utf8.DecodeRuneInString(s[loc[1]:])
+			if isWordRune(after) {
+				continue
+			}
+		}
+		b.WriteString(s[last:loc[0]])
+		b.WriteString(rep)
+		last = loc[1]
+	}
+	if last == 0 {
+		return s
+	}
+	b.WriteString(s[last:])
+	return b.String()
+}
+
+// RemoveFillers drops standalone English filler words.
+func RemoveFillers(text string) string { return RemoveFillersForLang(text, "en") }
+
+// RemoveFillersForLang drops standalone spoken hesitation fillers for the
+// resolved language using Unicode word boundaries. Returns text unchanged when
+// lang is "unknown" so short ambiguous non-English utterances are never mangled.
+func RemoveFillersForLang(text, lang string) string {
+	if lang == "" {
+		lang = "en"
+	}
+	if lang == "unknown" {
+		return text
+	}
+	list := Multilingual().Fillers[lang]
+	if len(list) == 0 {
+		return text
+	}
+	s := norm.NFC.String(text)
+	// Replace longest fillers first so multi-letter variants win cleanly.
+	sorted := append([]string(nil), list...)
+	sort.Slice(sorted, func(i, j int) bool {
+		if len(sorted[i]) != len(sorted[j]) {
+			return len(sorted[i]) > len(sorted[j])
+		}
+		return sorted[i] < sorted[j]
+	})
+	for _, f := range sorted {
+		s = replaceWholePhraseUnicode(s, f, "")
+	}
+	return s
+}
+
+// ApplyEmoji turns spoken English emoji names into glyphs.
+func ApplyEmoji(text string) string { return ApplyEmojiForLang(text, "en") }
+
+// ApplyEmojiForLang turns localized (and English) spoken emoji phrases into
+// glyphs using Unicode word boundaries.
+func ApplyEmojiForLang(text, lang string) string {
+	if lang == "" {
+		lang = "en"
+	}
+	s := norm.NFC.String(text)
+	b := Multilingual()
+	type pair struct{ phrase, glyph string }
+	var pairs []pair
+	if lang != "en" && lang != "unknown" {
+		for _, p := range b.Emoji[lang] {
+			pairs = append(pairs, pair{p[0], p[1]})
+		}
+	}
+	for _, p := range b.Emoji["en"] {
+		pairs = append(pairs, pair{p[0], p[1]})
+	}
+	sort.Slice(pairs, func(i, j int) bool {
+		if len(pairs[i].phrase) != len(pairs[j].phrase) {
+			return len(pairs[i].phrase) > len(pairs[j].phrase)
+		}
+		return pairs[i].phrase < pairs[j].phrase
+	})
+	for _, p := range pairs {
+		s = replaceWholePhraseUnicode(s, p.phrase, p.glyph)
+	}
+	return s
 }
 
 var (
@@ -389,22 +465,33 @@ func tidyAfterFillers(text string) string {
 // Options selects deterministic cleanup steps.
 type Options struct {
 	Words map[string]string
-	// Phonetic replaces words that sound like a known word; nil skips it.
+	// Phonetic replaces words that sound like a known word in English; nil skips it.
 	Phonetic *phonetic.Matcher
-	OnFix    func(phonetic.Fix) // called for each phonetic replacement
-	Filler   bool
-	Emoji    bool
-	Numbers  bool // multi-word spoken numbers and years as digits
-	Commands bool // spoken punctuation and layout; last, as fillers' tidy-up joins lines
+	// IPAPhonetic replaces words that sound like a known word in non-EN EU languages
+	// via Epitran-IPA + PanPhon (strictly guarded by <lang>.hextm when available).
+	IPAPhonetic *ipa.Matcher
+	OnFix       func(phonetic.Fix) // called for each phonetic replacement
+	Filler      bool
+	Emoji       bool
+	Numbers     bool // multi-word spoken numbers and years as digits (English only)
+	Commands    bool // spoken punctuation and layout; last, as fillers' tidy-up joins lines
+	// Lang selects language-specific rules: "" defaults to "en" (backwards-compatible),
+	// "auto" runs DetectLanguage(text), or any of the 24 routed EU ISO-639-1 codes.
+	Lang string
 }
 
 // Cleanup applies custom words, phonetic known words, filler removal,
 // spacing repair, number formatting, spoken emoji, then spoken commands.
 func Cleanup(text string, o Options) string {
+	text = norm.NFC.String(text)
+	lang := "en"
+	if o.Lang != "" {
+		lang = ResolveLanguage(o.Lang, text)
+	}
 	if len(o.Words) > 0 {
 		text = ApplyCustomWords(text, o.Words)
 	}
-	if o.Phonetic != nil {
+	if o.Phonetic != nil && lang == "en" {
 		var fixes []phonetic.Fix
 		text, fixes = o.Phonetic.Apply(text)
 		if o.OnFix != nil {
@@ -412,37 +499,64 @@ func Cleanup(text string, o Options) string {
 				o.OnFix(f)
 			}
 		}
+	} else if o.IPAPhonetic != nil && lang != "en" && lang != "unknown" {
+		var fixes []ipa.Fix
+		text, fixes = o.IPAPhonetic.Apply(text)
+		if o.OnFix != nil {
+			for _, f := range fixes {
+				o.OnFix(phonetic.Fix{
+					From:     f.From,
+					To:       f.To,
+					Start:    f.Start,
+					End:      f.End,
+					Distance: f.Distance,
+				})
+			}
+		}
 	}
 	if o.Filler {
-		text = tidyAfterFillers(RemoveFillers(text))
+		text = tidyAfterFillers(RemoveFillersForLang(text, lang))
 	}
-	text = RespaceJoins(text, o.Words)
-	if o.Numbers {
-		text = FormatNumbers(text)
+	if lang == "en" {
+		text = RespaceJoins(text, o.Words)
+		if o.Numbers {
+			text = FormatNumbers(text)
+		}
 	}
 	if o.Emoji {
-		text = ApplyEmoji(text)
+		text = ApplyEmojiForLang(text, lang)
 	}
 	if o.Commands {
-		text = ApplyCommands(text)
+		text = ApplyCommandsForLang(text, lang)
 	}
 	return strings.TrimSpace(multiSpace.ReplaceAllString(text, " "))
 }
 
 // SnippetMatch returns the exact snippet when text starts with a snippet
 // keyword followed by at most two more words; longer dictation is never
-// replaced by a snippet.
+// replaced by a snippet. Normalizes both text and keywords to Unicode NFC.
 func SnippetMatch(text string, snippets map[string]string) (string, bool) {
-	stripped := strings.TrimSpace(text)
+	stripped := strings.TrimSpace(norm.NFC.String(text))
 	low := strings.ToLower(stripped)
-	for _, kw := range SortedKeys(snippets) {
-		k := strings.ToLower(kw)
+	normSnips := make(map[string]string, len(snippets))
+	for kw, exp := range snippets {
+		normSnips[norm.NFC.String(kw)] = exp
+	}
+	for _, kw := range SortedKeys(normSnips) {
+		k := strings.ToLower(strings.TrimSpace(kw))
 		if k == "" || !strings.HasPrefix(low, k) {
 			continue
 		}
-		rest := strings.TrimSpace(stripped[len(k):])
+		tail := low[len(k):]
+		if tail != "" {
+			r, _ := utf8.DecodeRuneInString(tail)
+			if isWordRune(r) {
+				continue
+			}
+		}
+		rest := strings.TrimSpace(strings.TrimLeft(tail, ".,!?;:"))
 		if len(strings.Fields(rest)) <= 2 {
-			return snippets[kw], true
+			return normSnips[kw], true
 		}
 	}
 	return "", false

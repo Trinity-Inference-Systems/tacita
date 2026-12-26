@@ -92,7 +92,7 @@ func (d *Daemon) finishDictation(token int64, stream *transcript.Stream, tracker
 	if mode != rawMode {
 		result = d.refine(token, joined, alternate)
 	} else if d.cfg().Polish.SchizoPost {
-		result = text.Plain(joined)
+		result = text.PlainForLang(joined, d.cfg().EffectiveLanguage())
 	}
 	ev := &outcome{final: joined}
 	sub := insert.SubmitAuto
@@ -148,22 +148,25 @@ func (d *Daemon) refine(token int64, joined, alternate string) string {
 		}
 	}
 	result := joined
+	langSetting := cfg.EffectiveLanguage()
 	if result != "" && cfg.Polish.Deterministic {
-		opts := text.Options{Words: words, Filler: cfg.Polish.Filler}
+		opts := text.Options{Words: words, Filler: cfg.Polish.Filler, Lang: langSetting}
 		if !plain {
 			opts.Emoji, opts.Numbers, opts.Commands = cfg.Polish.Emoji, cfg.Polish.Numbers, cfg.Polish.Commands
 		}
 		if cfg.Polish.Phonetic {
 			opts.Phonetic = d.sessionPhoneticMatcher(known, screenTerms)
 		}
-		alternate = text.Cleanup(alternate, opts)
+		if alternate != "" {
+			alternate = text.Cleanup(alternate, opts)
+		}
 		opts.OnFix = func(f phonetic.Fix) {
 			d.log.Printf("    phonetic: %q -> %q (distance %.2f)", f.From, f.To, f.Distance)
 		}
 		result = text.Cleanup(result, opts)
 	}
 	if plain {
-		result = text.Plain(result)
+		result = text.PlainForLang(result, langSetting)
 	} else {
 		if strings.EqualFold(result, alternate) {
 			alternate = ""
@@ -177,7 +180,7 @@ func (d *Daemon) refine(token int64, joined, alternate string) string {
 		}
 	}
 	if result != "" && cfg.Polish.ClipboardPhrase {
-		if spliced, ok := text.SpliceClipboard(result, d.readClipboard); ok {
+		if spliced, ok := text.SpliceClipboardForLang(result, langSetting, d.readClipboard); ok {
 			d.log.Printf("    clipboard phrase spliced verbatim")
 			result = spliced
 		}

@@ -203,6 +203,11 @@ func (d *Daemon) saveDraft(token int64, draft string, wake bool) {
 	if d.token != token {
 		return
 	}
+	cfg := d.cfg()
+	if cfg.IsMultilingualModel() && cfg.UI.LivePreview && draft != d.lastPreview {
+		d.lastPreview = draft
+		d.opts.Overlay.Preview(previewTail(draft))
+	}
 	id, err := d.opts.Recovery.Spool("draft", draft, d.sessionMode, "")
 	if err != nil {
 		d.log.Printf("    live draft recovery unavailable (%v)", err)
@@ -381,12 +386,24 @@ func (d *Daemon) commitTurn(closeSession, submit bool) {
 		return
 	}
 	// The live recognizer's text backs up the transcript and gives the
-	// optional polish an independent hypothesis.
-	final := d.engines.Streaming.Finalize(cfg.Turn.TailS)
+	// optional polish an independent hypothesis (disabled for multilingual
+	// Parakeet Ultra so zh-en Zipformer never discards EU turns or pollutes <ALTERNATE_ASR>).
 	kw := d.wakeKW
 	d.wakeKW = ""
-	final = strings.TrimSpace(d.stripPhrases(final, kw == "WAKE", closeSession, submit))
 	seconds := float64(len(turnAudio)) / audio.SampleRate
+	if cfg.IsMultilingualModel() {
+		d.log.Printf("turn capture=%.1fs close=%v (multilingual direct)", seconds, closeSession)
+		d.mu.Lock()
+		d.dictationCount++
+		d.mu.Unlock()
+		if !closeSession {
+			d.stream.Pause(false)
+		}
+		d.afterTurn(closeSession, turnAudio, submit)
+		return
+	}
+	final := d.engines.Streaming.Finalize(cfg.Turn.TailS)
+	final = strings.TrimSpace(d.stripPhrases(final, kw == "WAKE", closeSession, submit))
 	d.log.Printf("turn capture=%.1fs close=%v final=%q", seconds, closeSession, final)
 	// A short turn in which the streaming decoder heard no words is breath,
 	// a click or the wake phrase's tail; the offline model would only

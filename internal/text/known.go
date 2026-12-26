@@ -3,11 +3,13 @@ package text
 import (
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"gitlab.com/integral-inference/tacita/internal/phonetic"
+	"gitlab.com/integral-inference/tacita/internal/phonetic/ipa"
 )
 
 // Known holds the user's known words: the Words list (words.json, written
@@ -25,6 +27,9 @@ type Known struct {
 	opts    phonetic.Options
 	once    sync.Once
 	matcher *phonetic.Matcher
+
+	ipaMu       sync.Mutex
+	ipaMatchers map[string]*ipa.Matcher
 }
 
 // SplitSoundsLike splits a sounds-like value into hints: alternatives are
@@ -137,6 +142,44 @@ func (k *Known) Matcher() *phonetic.Matcher {
 	}
 	k.once.Do(func() { k.matcher = phonetic.New(k.entries, k.opts) })
 	return k.matcher
+}
+
+// IPAMatcher returns a cached 24-EU Epitran-IPA + PanPhon matcher for lang,
+// guarded by dictLookup (e.g. <lang>.hextm Reader.Contains) when available.
+// dictGen changes whenever a language pack is installed or hot-reloaded.
+func (k *Known) IPAMatcher(lang string, dictLookup func(string) bool, dictGen uint64) *ipa.Matcher {
+	if k == nil || len(k.entries) == 0 || lang == "" || lang == "en" || lang == "unknown" {
+		return nil
+	}
+	hasDict := "0"
+	if dictLookup != nil {
+		hasDict = "1"
+	}
+	cacheKey := lang + ":" + hasDict + ":" + strconv.FormatUint(dictGen, 10)
+	k.ipaMu.Lock()
+	defer k.ipaMu.Unlock()
+	if k.ipaMatchers == nil {
+		k.ipaMatchers = map[string]*ipa.Matcher{}
+	}
+	if m, ok := k.ipaMatchers[cacheKey]; ok {
+		return m
+	}
+	entries := make([]ipa.Entry, len(k.entries))
+	for i, e := range k.entries {
+		entries[i] = ipa.Entry{Written: e.Written, SoundsLike: e.SoundsLike}
+	}
+	opts := ipa.DefaultOptions()
+	opts.DictLookup = dictLookup
+	m := ipa.NewMatcher(lang, entries, opts)
+	// Evict stale entries for this language on generation bump.
+	prefix := lang + ":"
+	for ck := range k.ipaMatchers {
+		if strings.HasPrefix(ck, prefix) {
+			delete(k.ipaMatchers, ck)
+		}
+	}
+	k.ipaMatchers[cacheKey] = m
+	return m
 }
 
 type fileStamp struct {

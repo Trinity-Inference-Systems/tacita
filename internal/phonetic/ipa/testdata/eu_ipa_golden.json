@@ -1,0 +1,1429 @@
+{
+  "spec_sha256": "660fccaf626928af85151992fc00301a607146036555200b97505d12ef82919b",
+  "g2p": [
+    {
+      "lang": "de",
+      "word": "schengen",
+      "ids": [
+        38,
+        4,
+        57,
+        4,
+        55
+      ],
+      "ipa": "ʃ e ŋ e n"
+    },
+    {
+      "lang": "de",
+      "word": "münchen",
+      "ids": [
+        54,
+        3,
+        55,
+        44,
+        4,
+        55
+      ],
+      "ipa": "m y n ç e n"
+    },
+    {
+      "lang": "de",
+      "word": "straße",
+      "ids": [
+        38,
+        25,
+        61,
+        8,
+        36,
+        4
+      ],
+      "ipa": "ʃ t ʁ a s e"
+    },
+    {
+      "lang": "de",
+      "word": "tschüss",
+      "ids": [
+        50,
+        3,
+        36
+      ],
+      "ipa": "tʃ y s"
+    },
+    {
+      "lang": "de",
+      "word": "zeitung",
+      "ids": [
+        48,
+        8,
+        20,
+        25,
+        12,
+        57
+      ],
+      "ipa": "ts a j t u ŋ"
+    },
+    {
+      "lang": "fr",
+      "word": "français",
+      "ids": [
+        32,
+        61,
+        17,
+        36,
+        5
+      ],
+      "ipa": "f ʁ ɑ̃ s ɛ"
+    },
+    {
+      "lang": "fr",
+      "word": "beaucoup",
+      "ids": [
+        24,
+        11,
+        29,
+        12
+      ],
+      "ipa": "b o k u"
+    },
+    {
+      "lang": "fr",
+      "word": "champagne",
+      "ids": [
+        38,
+        17,
+        23,
+        8,
+        56
+      ],
+      "ipa": "ʃ ɑ̃ p a ɲ"
+    },
+    {
+      "lang": "fr",
+      "word": "bonjour",
+      "ids": [
+        24,
+        19,
+        39,
+        12,
+        61
+      ],
+      "ipa": "b ɔ̃ ʒ u ʁ"
+    },
+    {
+      "lang": "fr",
+      "word": "château",
+      "ids": [
+        38,
+        8,
+        25,
+        11
+      ],
+      "ipa": "ʃ a t o"
+    },
+    {
+      "lang": "es",
+      "word": "españa",
+      "ids": [
+        4,
+        36,
+        23,
+        8,
+        56,
+        8
+      ],
+      "ipa": "e s p a ɲ a"
+    },
+    {
+      "lang": "es",
+      "word": "ciudad",
+      "ids": [
+        36,
+        1,
+        12,
+        26,
+        8,
+        26
+      ],
+      "ipa": "s i u d a d"
+    },
+    {
+      "lang": "es",
+      "word": "guerra",
+      "ids": [
+        30,
+        4,
+        60,
+        8
+      ],
+      "ipa": "ɡ e r a"
+    },
+    {
+      "lang": "es",
+      "word": "chico",
+      "ids": [
+        50,
+        1,
+        29,
+        11
+      ],
+      "ipa": "tʃ i k o"
+    },
+    {
+      "lang": "es",
+      "word": "lluvia",
+      "ids": [
+        59,
+        12,
+        24,
+        1,
+        8
+      ],
+      "ipa": "ʎ u b i a"
+    },
+    {
+      "lang": "it",
+      "word": "città",
+      "ids": [
+        50,
+        1,
+        25,
+        8
+      ],
+      "ipa": "tʃ i t a"
+    },
+    {
+      "lang": "it",
+      "word": "famiglia",
+      "ids": [
+        32,
+        8,
+        54,
+        1,
+        59,
+        1,
+        8
+      ],
+      "ipa": "f a m i ʎ i a"
+    },
+    {
+      "lang": "it",
+      "word": "scienza",
+      "ids": [
+        38,
+        1,
+        4,
+        55,
+        48,
+        8
+      ],
+      "ipa": "ʃ i e n ts a"
+    },
+    {
+      "lang": "it",
+      "word": "gnocchi",
+      "ids": [
+        56,
+        11,
+        29,
+        1
+      ],
+      "ipa": "ɲ o k i"
+    },
+    {
+      "lang": "it",
+      "word": "chiesa",
+      "ids": [
+        29,
+        1,
+        4,
+        36,
+        8
+      ],
+      "ipa": "k i e s a"
+    },
+    {
+      "lang": "pt",
+      "word": "português",
+      "ids": [
+        23,
+        11,
+        60,
+        25,
+        12,
+        30,
+        5,
+        36
+      ],
+      "ipa": "p o r t u ɡ ɛ s"
+    },
+    {
+      "lang": "pt",
+      "word": "coração",
+      "ids": [
+        29,
+        11,
+        60,
+        8,
+        36,
+        17,
+        21
+      ],
+      "ipa": "k o r a s ɑ̃ w"
+    },
+    {
+      "lang": "pt",
+      "word": "trabalho",
+      "ids": [
+        25,
+        60,
+        8,
+        24,
+        8,
+        59,
+        11
+      ],
+      "ipa": "t r a b a ʎ o"
+    },
+    {
+      "lang": "pt",
+      "word": "manhã",
+      "ids": [
+        54,
+        8,
+        56,
+        17
+      ],
+      "ipa": "m a ɲ ɑ̃"
+    },
+    {
+      "lang": "pt",
+      "word": "chave",
+      "ids": [
+        38,
+        8,
+        33,
+        4
+      ],
+      "ipa": "ʃ a v e"
+    },
+    {
+      "lang": "nl",
+      "word": "schiphol",
+      "ids": [
+        36,
+        45,
+        1,
+        23,
+        46,
+        11,
+        58
+      ],
+      "ipa": "s x i p h o l"
+    },
+    {
+      "lang": "nl",
+      "word": "nederland",
+      "ids": [
+        55,
+        4,
+        26,
+        4,
+        60,
+        58,
+        8,
+        55,
+        25
+      ],
+      "ipa": "n e d e r l a n t"
+    },
+    {
+      "lang": "nl",
+      "word": "utrecht",
+      "ids": [
+        12,
+        25,
+        60,
+        4,
+        45,
+        25
+      ],
+      "ipa": "u t r e x t"
+    },
+    {
+      "lang": "nl",
+      "word": "vriend",
+      "ids": [
+        33,
+        60,
+        1,
+        55,
+        25
+      ],
+      "ipa": "v r i n t"
+    },
+    {
+      "lang": "nl",
+      "word": "huis",
+      "ids": [
+        46,
+        7,
+        3,
+        36
+      ],
+      "ipa": "h œ y s"
+    },
+    {
+      "lang": "pl",
+      "word": "warszawa",
+      "ids": [
+        33,
+        8,
+        60,
+        38,
+        8,
+        33,
+        8
+      ],
+      "ipa": "v a r ʃ a v a"
+    },
+    {
+      "lang": "pl",
+      "word": "łódź",
+      "ids": [
+        21,
+        12,
+        53
+      ],
+      "ipa": "w u dʑ"
+    },
+    {
+      "lang": "pl",
+      "word": "szczecin",
+      "ids": [
+        38,
+        50,
+        4,
+        52,
+        1,
+        55
+      ],
+      "ipa": "ʃ tʃ e tɕ i n"
+    },
+    {
+      "lang": "pl",
+      "word": "chrząszcz",
+      "ids": [
+        45,
+        39,
+        19,
+        38,
+        50
+      ],
+      "ipa": "x ʒ ɔ̃ ʃ tʃ"
+    },
+    {
+      "lang": "pl",
+      "word": "dziękuję",
+      "ids": [
+        53,
+        18,
+        29,
+        12,
+        20,
+        18
+      ],
+      "ipa": "dʑ ɛ̃ k u j ɛ̃"
+    },
+    {
+      "lang": "cs",
+      "word": "česká",
+      "ids": [
+        50,
+        4,
+        36,
+        29,
+        8
+      ],
+      "ipa": "tʃ e s k a"
+    },
+    {
+      "lang": "cs",
+      "word": "příští",
+      "ids": [
+        23,
+        60,
+        1,
+        38,
+        25,
+        1
+      ],
+      "ipa": "p r i ʃ t i"
+    },
+    {
+      "lang": "cs",
+      "word": "město",
+      "ids": [
+        54,
+        20,
+        4,
+        36,
+        25,
+        11
+      ],
+      "ipa": "m j e s t o"
+    },
+    {
+      "lang": "cs",
+      "word": "včera",
+      "ids": [
+        33,
+        50,
+        4,
+        60,
+        8
+      ],
+      "ipa": "v tʃ e r a"
+    },
+    {
+      "lang": "sk",
+      "word": "slovensko",
+      "ids": [
+        36,
+        58,
+        11,
+        33,
+        4,
+        55,
+        36,
+        29,
+        11
+      ],
+      "ipa": "s l o v e n s k o"
+    },
+    {
+      "lang": "sk",
+      "word": "bratislava",
+      "ids": [
+        24,
+        60,
+        8,
+        25,
+        1,
+        36,
+        58,
+        8,
+        33,
+        8
+      ],
+      "ipa": "b r a t i s l a v a"
+    },
+    {
+      "lang": "sk",
+      "word": "košice",
+      "ids": [
+        29,
+        11,
+        38,
+        1,
+        48,
+        4
+      ],
+      "ipa": "k o ʃ i ts e"
+    },
+    {
+      "lang": "hr",
+      "word": "hrvatska",
+      "ids": [
+        45,
+        60,
+        33,
+        8,
+        25,
+        36,
+        29,
+        8
+      ],
+      "ipa": "x r v a t s k a"
+    },
+    {
+      "lang": "hr",
+      "word": "ljubav",
+      "ids": [
+        59,
+        12,
+        24,
+        8,
+        33
+      ],
+      "ipa": "ʎ u b a v"
+    },
+    {
+      "lang": "hr",
+      "word": "zagreb",
+      "ids": [
+        37,
+        8,
+        30,
+        60,
+        4,
+        24
+      ],
+      "ipa": "z a ɡ r e b"
+    },
+    {
+      "lang": "sl",
+      "word": "slovenija",
+      "ids": [
+        36,
+        58,
+        11,
+        33,
+        4,
+        55,
+        1,
+        20,
+        8
+      ],
+      "ipa": "s l o v e n i j a"
+    },
+    {
+      "lang": "sl",
+      "word": "ljubljana",
+      "ids": [
+        58,
+        20,
+        12,
+        24,
+        58,
+        20,
+        8,
+        55,
+        8
+      ],
+      "ipa": "l j u b l j a n a"
+    },
+    {
+      "lang": "sl",
+      "word": "človek",
+      "ids": [
+        50,
+        58,
+        11,
+        33,
+        4,
+        29
+      ],
+      "ipa": "tʃ l o v e k"
+    },
+    {
+      "lang": "hu",
+      "word": "magyar",
+      "ids": [
+        54,
+        10,
+        28,
+        10,
+        60
+      ],
+      "ipa": "m ɔ ɟ ɔ r"
+    },
+    {
+      "lang": "hu",
+      "word": "budapest",
+      "ids": [
+        24,
+        12,
+        26,
+        10,
+        23,
+        4,
+        38,
+        25
+      ],
+      "ipa": "b u d ɔ p e ʃ t"
+    },
+    {
+      "lang": "hu",
+      "word": "szeged",
+      "ids": [
+        36,
+        4,
+        30,
+        4,
+        26
+      ],
+      "ipa": "s e ɡ e d"
+    },
+    {
+      "lang": "hu",
+      "word": "győr",
+      "ids": [
+        28,
+        6,
+        60
+      ],
+      "ipa": "ɟ ø r"
+    },
+    {
+      "lang": "ro",
+      "word": "românia",
+      "ids": [
+        60,
+        11,
+        54,
+        14,
+        55,
+        1,
+        8
+      ],
+      "ipa": "r o m ɨ n i a"
+    },
+    {
+      "lang": "ro",
+      "word": "bucurești",
+      "ids": [
+        24,
+        12,
+        29,
+        12,
+        60,
+        4,
+        38,
+        25,
+        1
+      ],
+      "ipa": "b u k u r e ʃ t i"
+    },
+    {
+      "lang": "ro",
+      "word": "gheorghe",
+      "ids": [
+        30,
+        4,
+        11,
+        60,
+        30,
+        4
+      ],
+      "ipa": "ɡ e o r ɡ e"
+    },
+    {
+      "lang": "ro",
+      "word": "țară",
+      "ids": [
+        48,
+        8,
+        60,
+        16
+      ],
+      "ipa": "ts a r ə"
+    },
+    {
+      "lang": "sv",
+      "word": "sverige",
+      "ids": [
+        36,
+        33,
+        4,
+        60,
+        1,
+        20,
+        4
+      ],
+      "ipa": "s v e r i j e"
+    },
+    {
+      "lang": "sv",
+      "word": "stockholm",
+      "ids": [
+        36,
+        25,
+        11,
+        29,
+        46,
+        11,
+        58,
+        54
+      ],
+      "ipa": "s t o k h o l m"
+    },
+    {
+      "lang": "sv",
+      "word": "sjukhus",
+      "ids": [
+        38,
+        12,
+        29,
+        46,
+        12,
+        36
+      ],
+      "ipa": "ʃ u k h u s"
+    },
+    {
+      "lang": "sv",
+      "word": "köpenhamn",
+      "ids": [
+        52,
+        6,
+        23,
+        4,
+        55,
+        46,
+        8,
+        54,
+        55
+      ],
+      "ipa": "tɕ ø p e n h a m n"
+    },
+    {
+      "lang": "da",
+      "word": "danmark",
+      "ids": [
+        26,
+        8,
+        55,
+        54,
+        8,
+        61,
+        29
+      ],
+      "ipa": "d a n m a ʁ k"
+    },
+    {
+      "lang": "da",
+      "word": "københavn",
+      "ids": [
+        29,
+        6,
+        24,
+        4,
+        55,
+        46,
+        8,
+        33,
+        55
+      ],
+      "ipa": "k ø b e n h a v n"
+    },
+    {
+      "lang": "da",
+      "word": "sjælland",
+      "ids": [
+        38,
+        5,
+        58,
+        8,
+        55,
+        26
+      ],
+      "ipa": "ʃ ɛ l a n d"
+    },
+    {
+      "lang": "fi",
+      "word": "helsinki",
+      "ids": [
+        46,
+        4,
+        58,
+        36,
+        1,
+        57,
+        29,
+        1
+      ],
+      "ipa": "h e l s i ŋ k i"
+    },
+    {
+      "lang": "fi",
+      "word": "tampere",
+      "ids": [
+        25,
+        8,
+        54,
+        23,
+        4,
+        60,
+        4
+      ],
+      "ipa": "t a m p e r e"
+    },
+    {
+      "lang": "fi",
+      "word": "suomi",
+      "ids": [
+        36,
+        12,
+        11,
+        54,
+        1
+      ],
+      "ipa": "s u o m i"
+    },
+    {
+      "lang": "et",
+      "word": "tallinn",
+      "ids": [
+        25,
+        8,
+        58,
+        1,
+        55
+      ],
+      "ipa": "t a l i n"
+    },
+    {
+      "lang": "et",
+      "word": "tartu",
+      "ids": [
+        25,
+        8,
+        60,
+        25,
+        12
+      ],
+      "ipa": "t a r t u"
+    },
+    {
+      "lang": "et",
+      "word": "kõik",
+      "ids": [
+        29,
+        15,
+        1,
+        29
+      ],
+      "ipa": "k ɤ i k"
+    },
+    {
+      "lang": "lt",
+      "word": "vilnius",
+      "ids": [
+        33,
+        1,
+        58,
+        55,
+        1,
+        12,
+        36
+      ],
+      "ipa": "v i l n i u s"
+    },
+    {
+      "lang": "lt",
+      "word": "kaunas",
+      "ids": [
+        29,
+        8,
+        12,
+        55,
+        8,
+        36
+      ],
+      "ipa": "k a u n a s"
+    },
+    {
+      "lang": "lt",
+      "word": "šiandien",
+      "ids": [
+        38,
+        1,
+        8,
+        55,
+        26,
+        1,
+        4,
+        55
+      ],
+      "ipa": "ʃ i a n d i e n"
+    },
+    {
+      "lang": "lv",
+      "word": "rīga",
+      "ids": [
+        60,
+        1,
+        30,
+        8
+      ],
+      "ipa": "r i ɡ a"
+    },
+    {
+      "lang": "lv",
+      "word": "latvija",
+      "ids": [
+        58,
+        8,
+        25,
+        33,
+        1,
+        20,
+        8
+      ],
+      "ipa": "l a t v i j a"
+    },
+    {
+      "lang": "lv",
+      "word": "šodien",
+      "ids": [
+        38,
+        11,
+        26,
+        1,
+        4,
+        55
+      ],
+      "ipa": "ʃ o d i e n"
+    },
+    {
+      "lang": "mt",
+      "word": "valletta",
+      "ids": [
+        33,
+        8,
+        58,
+        4,
+        25,
+        8
+      ],
+      "ipa": "v a l e t a"
+    },
+    {
+      "lang": "mt",
+      "word": "proġett",
+      "ids": [
+        23,
+        60,
+        11,
+        51,
+        4,
+        25
+      ],
+      "ipa": "p r o dʒ e t"
+    },
+    {
+      "lang": "mt",
+      "word": "għal",
+      "ids": [
+        8,
+        58
+      ],
+      "ipa": "a l"
+    },
+    {
+      "lang": "ru",
+      "word": "москва",
+      "ids": [
+        54,
+        11,
+        36,
+        29,
+        33,
+        8
+      ],
+      "ipa": "m o s k v a"
+    },
+    {
+      "lang": "ru",
+      "word": "петербург",
+      "ids": [
+        23,
+        4,
+        25,
+        4,
+        60,
+        24,
+        12,
+        60,
+        29
+      ],
+      "ipa": "p e t e r b u r k"
+    },
+    {
+      "lang": "ru",
+      "word": "сегодня",
+      "ids": [
+        36,
+        4,
+        30,
+        11,
+        26,
+        55,
+        8
+      ],
+      "ipa": "s e ɡ o d n a"
+    },
+    {
+      "lang": "ru",
+      "word": "щука",
+      "ids": [
+        42,
+        12,
+        29,
+        8
+      ],
+      "ipa": "ɕ u k a"
+    },
+    {
+      "lang": "uk",
+      "word": "київ",
+      "ids": [
+        29,
+        2,
+        20,
+        1,
+        33
+      ],
+      "ipa": "k ɪ j i v"
+    },
+    {
+      "lang": "uk",
+      "word": "україна",
+      "ids": [
+        12,
+        29,
+        60,
+        8,
+        20,
+        1,
+        55,
+        8
+      ],
+      "ipa": "u k r a j i n a"
+    },
+    {
+      "lang": "uk",
+      "word": "сьогодні",
+      "ids": [
+        36,
+        11,
+        47,
+        11,
+        26,
+        55,
+        1
+      ],
+      "ipa": "s o ɦ o d n i"
+    },
+    {
+      "lang": "uk",
+      "word": "харків",
+      "ids": [
+        45,
+        8,
+        60,
+        29,
+        1,
+        33
+      ],
+      "ipa": "x a r k i v"
+    },
+    {
+      "lang": "bg",
+      "word": "софия",
+      "ids": [
+        36,
+        11,
+        32,
+        1,
+        20,
+        8
+      ],
+      "ipa": "s o f i j a"
+    },
+    {
+      "lang": "bg",
+      "word": "българия",
+      "ids": [
+        24,
+        15,
+        58,
+        30,
+        8,
+        60,
+        1,
+        20,
+        8
+      ],
+      "ipa": "b ɤ l ɡ a r i j a"
+    },
+    {
+      "lang": "bg",
+      "word": "пловдив",
+      "ids": [
+        23,
+        58,
+        11,
+        33,
+        26,
+        1,
+        32
+      ],
+      "ipa": "p l o v d i f"
+    },
+    {
+      "lang": "bg",
+      "word": "среща",
+      "ids": [
+        36,
+        60,
+        4,
+        38,
+        25,
+        8
+      ],
+      "ipa": "s r e ʃ t a"
+    }
+  ],
+  "distances": [
+    {
+      "lang": "de",
+      "a": "schengen",
+      "b": "shengen",
+      "norm_dist": 0.0
+    },
+    {
+      "lang": "de",
+      "a": "münchen",
+      "b": "muenchen",
+      "norm_dist": 0.1429
+    },
+    {
+      "lang": "de",
+      "a": "tacita",
+      "b": "tazzita",
+      "norm_dist": 0.0
+    },
+    {
+      "lang": "fr",
+      "a": "bordeaux",
+      "b": "bordo",
+      "norm_dist": 0.0
+    },
+    {
+      "lang": "fr",
+      "a": "versailles",
+      "b": "versai",
+      "norm_dist": 0.15
+    },
+    {
+      "lang": "pl",
+      "a": "szczecin",
+      "b": "szczesin",
+      "norm_dist": 0.075
+    },
+    {
+      "lang": "ru",
+      "a": "тачита",
+      "b": "тачито",
+      "norm_dist": 0.0917
+    },
+    {
+      "lang": "uk",
+      "a": "харків",
+      "b": "харкив",
+      "norm_dist": 0.0417
+    },
+    {
+      "lang": "bg",
+      "a": "българия",
+      "b": "балгария",
+      "norm_dist": 0.05
+    },
+    {
+      "lang": "es",
+      "a": "barcelona",
+      "b": "barselona",
+      "norm_dist": 0.0
+    },
+    {
+      "lang": "it",
+      "a": "firenze",
+      "b": "firentse",
+      "norm_dist": 0.1719
+    },
+    {
+      "lang": "hu",
+      "a": "budapest",
+      "b": "budapesht",
+      "norm_dist": 0.05
+    }
+  ],
+  "matcher": [
+    {
+      "name": "de_oov_brand_rewrite",
+      "lang": "de",
+      "entries": [
+        {
+          "written": "Schengen",
+          "sounds_like": []
+        }
+      ],
+      "dict_words": [
+        "wir",
+        "brauchen",
+        "ein",
+        "visum"
+      ],
+      "input": "Wir brauchen ein Shengen Visum.",
+      "want": "Wir brauchen ein Schengen Visum."
+    },
+    {
+      "name": "de_dict_guard_protects_real_word",
+      "lang": "de",
+      "entries": [
+        {
+          "written": "Kater",
+          "sounds_like": []
+        }
+      ],
+      "dict_words": [
+        "mein",
+        "vater",
+        "kommt",
+        "heute"
+      ],
+      "input": "Mein Vater kommt heute.",
+      "want": "Mein Vater kommt heute."
+    },
+    {
+      "name": "de_explicit_hint_overrides_dict_word",
+      "lang": "de",
+      "entries": [
+        {
+          "written": "Tacita",
+          "sounds_like": [
+            "tazita",
+            "tasse da"
+          ]
+        }
+      ],
+      "dict_words": [
+        "ich",
+        "nutze",
+        "tasse",
+        "da",
+        "jeden",
+        "tag"
+      ],
+      "input": "Ich nutze Tasse da jeden Tag.",
+      "want": "Ich nutze Tacita jeden Tag."
+    },
+    {
+      "name": "fr_oov_city_homophone",
+      "lang": "fr",
+      "entries": [
+        {
+          "written": "Bordeaux",
+          "sounds_like": []
+        }
+      ],
+      "dict_words": [
+        "je",
+        "vais",
+        "demain"
+      ],
+      "input": "Je vais à Bordo demain.",
+      "want": "Je vais à Bordeaux demain."
+    },
+    {
+      "name": "pl_oov_polish_name",
+      "lang": "pl",
+      "entries": [
+        {
+          "written": "Szczecin",
+          "sounds_like": []
+        }
+      ],
+      "dict_words": [
+        "jadę",
+        "do",
+        "jutro"
+      ],
+      "input": "Jadę do Szczesin jutro.",
+      "want": "Jadę do Szczecin jutro."
+    },
+    {
+      "name": "ru_cyrillic_oov_brand",
+      "lang": "ru",
+      "entries": [
+        {
+          "written": "Тачита",
+          "sounds_like": []
+        }
+      ],
+      "dict_words": [
+        "мы",
+        "открыли",
+        "сегодня"
+      ],
+      "input": "Мы открыли Тачито сегодня.",
+      "want": "Мы открыли Тачита сегодня."
+    },
+    {
+      "name": "ru_cyrillic_dict_guard",
+      "lang": "ru",
+      "entries": [
+        {
+          "written": "Борис",
+          "sounds_like": []
+        }
+      ],
+      "dict_words": [
+        "париж",
+        "красивый",
+        "город"
+      ],
+      "input": "Париж красивый город.",
+      "want": "Париж красивый город."
+    },
+    {
+      "name": "uk_cyrillic_oov_city",
+      "lang": "uk",
+      "entries": [
+        {
+          "written": "Харків",
+          "sounds_like": []
+        }
+      ],
+      "dict_words": [
+        "поїзд",
+        "прибуває",
+        "вранці"
+      ],
+      "input": "Поїзд прибуває в Харкив вранці.",
+      "want": "Поїзд прибуває в Харків вранці."
+    },
+    {
+      "name": "es_oov_seseo_name",
+      "lang": "es",
+      "entries": [
+        {
+          "written": "Barcelona",
+          "sounds_like": []
+        }
+      ],
+      "dict_words": [
+        "viajo",
+        "mañana"
+      ],
+      "input": "Viajo a Barselona mañana.",
+      "want": "Viajo a Barcelona mañana."
+    },
+    {
+      "name": "no_dict_pack_conservative_fallback_hint_only",
+      "lang": "de",
+      "entries": [
+        {
+          "written": "Tacita",
+          "sounds_like": [
+            "Tazita"
+          ]
+        }
+      ],
+      "dict_words": null,
+      "input": "Wir testen Tazita und Shengen.",
+      "want": "Wir testen Tacita und Shengen."
+    }
+  ]
+}

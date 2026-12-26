@@ -432,7 +432,7 @@ func (s *Stream) apply(toks []Token, base int64, req request) {
 // IsPunct reports whether a token is punctuation only.
 func IsPunct(t string) bool {
 	t = strings.TrimSpace(t)
-	return t != "" && strings.Trim(t, ".,?!;:…") == ""
+	return t != "" && strings.Trim(t, ".,?!;:…¿¡«»") == ""
 }
 
 // StartsWord reports whether a token begins a new word.

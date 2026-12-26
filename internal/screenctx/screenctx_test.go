@@ -53,3 +53,28 @@ func TestExtractTermsRespectsMaxCap(t *testing.T) {
 		t.Fatalf("len = %d, want 3", len(terms))
 	}
 }
+
+func TestExtractTermsWithDictFiltersCommonEUWords(t *testing.T) {
+	common := map[string]bool{
+		"einstellungen": true,
+		"dokumente":     true,
+		"paramètres":    true,
+		"настройки":     true,
+	}
+	title := "Einstellungen — Dokumente — Paramètres — Настройки — TacitaUltra — Szczecin"
+	terms := ExtractTermsWithDict(title, DefaultMaxTerms, func(w string) bool { return common[w] })
+	got := map[string]bool{}
+	for _, term := range terms {
+		got[term.Written] = true
+	}
+	for _, skip := range []string{"Einstellungen", "Dokumente", "Paramètres", "Настройки"} {
+		if got[skip] {
+			t.Errorf("common EU dictionary word %q should be filtered out", skip)
+		}
+	}
+	for _, keep := range []string{"TacitaUltra", "Szczecin"} {
+		if !got[keep] {
+			t.Errorf("rare term %q should be extracted, got %+v", keep, terms)
+		}
+	}
+}

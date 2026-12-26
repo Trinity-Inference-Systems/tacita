@@ -12,6 +12,16 @@ import (
 	"gitlab.com/integral-inference/tacita/internal/speech"
 )
 
+// noopStreaming is used when a multilingual final model (Parakeet Ultra) is active:
+// avoids loading the 134 MB zh-en Zipformer preview model and lets Parakeet itself
+// drive live preview without injecting zh-en <ALTERNATE_ASR> noise.
+type noopStreaming struct{}
+
+func (noopStreaming) NewStream()              {}
+func (noopStreaming) Accept([]float32) string { return "" }
+func (noopStreaming) Finalize(float64) string { return "" }
+func (noopStreaming) Close()                  {}
+
 // NewEngines bundles engines with a release function.
 func NewEngines(vad VAD, kws Spotter, streaming Streaming, refiner Refiner, proc *meeting.Processor,
 	release func()) *Engines {
@@ -33,10 +43,6 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 		return nil, err
 	}
 	kwsDir, err := resolve(cfg.KWS.ModelDir)
-	if err != nil {
-		return nil, err
-	}
-	streamDir, err := resolve(cfg.ASR.Streaming)
 	if err != nil {
 		return nil, err
 	}
@@ -80,11 +86,24 @@ func BuildEngines(cfg *config.Config) (*Engines, error) {
 	// the stream at no measured cost (experiments/results/speed).
 	opts.MemPattern = false
 	opts.BlankPenalty = float32(cfg.ASR.BlankPenalty)
-	stream, err := speech.NewStreamingWith(streamDir, opts)
-	if err != nil {
-		vad.Close()
-		kws.Close()
-		return nil, err
+	var stream interface {
+		Streaming
+		Close()
+	}
+	if cfg.IsMultilingualModel() {
+		stream = noopStreaming{}
+	} else {
+		streamDir, err := resolve(cfg.ASR.Streaming)
+		if err != nil {
+			return nil, err
+		}
+		s, err := speech.NewStreamingWith(streamDir, opts)
+		if err != nil {
+			vad.Close()
+			kws.Close()
+			return nil, err
+		}
+		stream = s
 	}
 	refiner := finalRefiner(cfg, speech.NewRefinerWith(finalDir, opts), log.Default())
 	proc := &meeting.Processor{Segmentation: seg, Embedding: emb, Echo: echo, Threads: cfg.ASR.Threads,
@@ -164,7 +183,7 @@ func finalRefiner(cfg *config.Config, sherpa closingRefiner, logger Logger) clos
 	if cfg.ASR.Engine == config.EngineSherpa {
 		return sherpa
 	}
-	gguf, err := cfg.Resolve(cfg.ASR.FinalGGUF)
+	gguf, err := cfg.Resolve(cfg.EffectiveFinalGGUF())
 	if err == nil {
 		var v *speech.Vulkan
 		v, err = speech.NewVulkan(speech.VulkanConfig{

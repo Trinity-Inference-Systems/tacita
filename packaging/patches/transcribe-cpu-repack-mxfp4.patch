@@ -2552,7 +2552,7 @@ index 40ffe1e..c2f03e1 100644
  
  static void quantize_row_q6_K_impl(const float * GGML_RESTRICT x, block_q6_K * GGML_RESTRICT y, int64_t n_per_row, const float * quant_weights) {
 diff --git a/src/arch/parakeet/decoder.cpp b/src/arch/parakeet/decoder.cpp
-index d711bf3..414fc88 100644
+index d711bf3..e4caaa0 100644
 --- a/src/arch/parakeet/decoder.cpp
 +++ b/src/arch/parakeet/decoder.cpp
 @@ -514,6 +514,9 @@ bool build_pred_graph(PredGraph & g, const HostPredictor & p, int n_threads) {
@@ -2882,18 +2882,257 @@ index d711bf3..414fc88 100644
              last_token = pred_token;
              std::swap(state, next_state);
              predictor_dirty = true;
-@@ -1598,6 +1714,9 @@ transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights & w,
+@@ -1598,6 +1714,248 @@ transcribe_status decode_rnnt_greedy_streaming(const HostDecoderWeights & w,
      // non-blank state (the predictor's "current" since the last emit).
      state_io      = std::move(state);
      last_token_io = last_token;
 +    if (boost_state_io != nullptr) {
 +        *boost_state_io = boost_state;
 +    }
++    return TRANSCRIBE_OK;
++}
++
++// ---------------------------------------------------------------------------
++// TDT greedy decode — streaming
++// ---------------------------------------------------------------------------
++//
++// Streaming counterpart to decode_tdt_greedy for buffered TDT streaming
++// (parakeet-ultra, parakeet-tdt-0.6b-v2/v3). Carries LSTM state, last_token,
++// PhraseBoost automaton state, and duration-jump overshoot (skip_frames_io)
++// across chunks.
++transcribe_status decode_tdt_greedy_streaming(const HostDecoderWeights &      w,
++                                              const float *                   enc_out,
++                                              int                             T_enc_new,
++                                              int                             d_enc,
++                                              LstmState &                     state_io,
++                                              int &                           last_token_io,
++                                              int &                           skip_frames_io,
++                                              int                             frame_offset,
++                                              int                             n_threads,
++                                              std::vector<TdtToken> &         out_tokens,
++                                              const transcribe::PhraseBoost * boost,
++                                              int *                           boost_state_io,
++                                              int *                           blank_frames_io,
++                                              const std::vector<uint8_t> *    terminal_punct_mask,
++                                              int                             punct_reset_blanks,
++                                              int                             blank_reset_frames) {
++    if (enc_out == nullptr || T_enc_new <= 0 || d_enc <= 0) {
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++    if (w.head_kind != HostHeadKind::TDT) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR,
++                "parakeet decoder (tdt-stream): streaming decode requires a TDT head");
++        return TRANSCRIBE_ERR_NOT_IMPLEMENTED;
++    }
++    if (d_enc != w.joint.d_enc) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR,
++                "parakeet decoder (tdt-stream): enc d_model mismatch (got %d, expected %d)",
++                d_enc, w.joint.d_enc);
++        return TRANSCRIBE_ERR_INVALID_ARG;
++    }
++
++    const int n_layers    = static_cast<int>(w.predictor.lstm.size());
++    const int H           = w.predictor.pred_hidden;
++    const int n_token_cls = w.predictor.pred_vocab;  // == vocab + 1
++    const int n_dur       = static_cast<int>(w.tdt_durations.size());
++    const int blank_id    = w.blank_id;
++
++    // Validate state_io shape; reset if degenerate.
++    if (static_cast<int>(state_io.h.size()) != n_layers || static_cast<int>(state_io.c.size()) != n_layers) {
++        state_io.reset(n_layers, H);
++        last_token_io  = -1;
++        skip_frames_io = 0;
++    }
++    for (int l = 0; l < n_layers; ++l) {
++        if (static_cast<int>(state_io.h[l].size()) != H || static_cast<int>(state_io.c[l].size()) != H) {
++            state_io.reset(n_layers, H);
++            last_token_io  = -1;
++            skip_frames_io = 0;
++            break;
++        }
++    }
++
++    // Previous chunk's duration jump may skip the entire new chunk (e.g. tiny final tail).
++    int step = std::max(0, skip_frames_io);
++    if (step >= T_enc_new) {
++        skip_frames_io = step - T_enc_new;
++        return TRANSCRIBE_OK;
++    }
++
++    const int nt = resolve_decode_threads(n_threads);
++
++    PredGraph  pg;
++    JointGraph jg;
++    build_pred_graph(pg, w.predictor, nt);
++    if (pg.ready) {
++        build_joint_graph(jg, w.joint, pg.backend);
++    }
++    if (!pg.ready || !jg.ready) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder (tdt-stream): ggml decode graph build failed");
++        return TRANSCRIBE_ERR_BACKEND;
++    }
++
++    // Precompute encoder projections only for the active suffix [step .. T_enc_new).
++    const int          joint_h      = w.joint.joint_h;
++    const int          active_start = step;
++    const int          T_active     = T_enc_new - active_start;
++    std::vector<float> enc_proj_all;
++    if (!precompute_enc_proj_ggml(w.joint, pg.backend,
++                                  enc_out + static_cast<size_t>(active_start) * static_cast<size_t>(d_enc),
++                                  T_active, d_enc, enc_proj_all)) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet decoder (tdt-stream): enc_proj graph failed");
++        return TRANSCRIBE_ERR_BACKEND;
++    }
++
++    LstmState state = state_io;
++    LstmState next_state;
++    next_state.reset(n_layers, H);
++
++    std::vector<float> scratch_x;
++    std::vector<float> scratch_probs;
++    std::vector<float> logits;
++
++    int last_token  = last_token_io;
++    int new_symbols = 0;
++
++    const int max_iters = 16 * T_active + 1024;
++    int       iter      = 0;
++
++    bool               predictor_dirty = true;
++    int                boost_state     = (boost_state_io != nullptr) ? *boost_state_io : transcribe::PhraseBoost::root;
++    std::vector<float> boosted;
++
++    const bool enable_reset = (blank_frames_io != nullptr);
++    int        blank_frames = enable_reset ? *blank_frames_io : 0;
++    auto       is_term_punct = [&](int tok) -> bool {
++        return terminal_punct_mask != nullptr && tok >= 0 &&
++               static_cast<size_t>(tok) < terminal_punct_mask->size() &&
++               (*terminal_punct_mask)[static_cast<size_t>(tok)] != 0;
++    };
++    auto reset_dec_state = [&]() {
++        state.reset(n_layers, H);
++        last_token      = -1;
++        predictor_dirty = true;
++        boost_state     = transcribe::PhraseBoost::root;
++        blank_frames    = 0;
++    };
++    auto on_blank_advance = [&](int adv) {
++        if (!enable_reset || adv <= 0) {
++            return;
++        }
++        blank_frames += adv;
++        if (last_token != -1) {
++            if ((punct_reset_blanks > 0 && is_term_punct(last_token) && blank_frames >= punct_reset_blanks) ||
++                (blank_reset_frames > 0 && blank_frames >= blank_reset_frames)) {
++                reset_dec_state();
++            }
++        }
++    };
++
++    const bool global_budget   = w.tdt_global_symbol_budget;
++    int64_t    steps_remaining = static_cast<int64_t>(w.tdt_max_symbols) * T_active;
++
++    while (step < T_enc_new && iter < max_iters && (!global_budget || steps_remaining > 0)) {
++        ++iter;
++
++        const float * decoder_out;
++        if (predictor_dirty) {
++            decoder_out = predictor_step_ggml(w.predictor, pg, last_token, state, next_state, scratch_x);
++            if (decoder_out == nullptr) {
++                return TRANSCRIBE_ERR_BACKEND;
++            }
++            predictor_dirty = false;
++        } else {
++            decoder_out = next_state.h.back().data();
++        }
++
++        const float * enc_proj =
++            enc_proj_all.data() + static_cast<size_t>(step - active_start) * static_cast<size_t>(joint_h);
++        if (!joint_step(w.joint, jg, enc_proj, decoder_out, logits)) {
++            return TRANSCRIBE_ERR_BACKEND;
++        }
++
++        const float * token_logits    = logits.data();
++        const float * duration_logits = logits.data() + n_token_cls;
++
++        const int pred_token = biased_argmax(token_logits, n_token_cls, blank_id, boost, boost_state, boosted);
++        const int decision   = argmax_range(duration_logits, n_dur);
++        const int duration   = w.tdt_durations[static_cast<size_t>(decision)];
++
++        const bool is_blank = (pred_token == blank_id);
++        if (!is_blank) {
++            const float p = token_confidence(token_logits, n_token_cls, scratch_probs);
++            TdtToken    tok;
++            tok.id              = pred_token;
++            tok.p               = p;
++            tok.step_at_emit    = frame_offset + step;
++            tok.duration_frames = duration;
++            out_tokens.push_back(tok);
++
++            last_token = pred_token;
++            std::swap(state, next_state);
++            predictor_dirty = true;
++            if (boost != nullptr && !boost->empty()) {
++                boost_state = boost->next(boost_state, pred_token);
++            }
++            blank_frames = 0;
++            if (enable_reset && punct_reset_blanks == 0 && is_term_punct(pred_token)) {
++                reset_dec_state();
++            }
++        }
++
++        if (global_budget) {
++            const int adv = (is_blank && duration == 0) ? 1 : duration;
++            step += adv;
++            --steps_remaining;
++            if (is_blank) {
++                on_blank_advance(adv);
++            }
++            continue;
++        }
++
++        const int step_before = step;
++        step += duration;
++        new_symbols += 1;
++        if (duration != 0) {
++            new_symbols = 0;
++        } else if (w.tdt_max_symbols > 0 && new_symbols >= w.tdt_max_symbols) {
++            step += 1;
++            new_symbols = 0;
++        } else if (is_blank && w.tdt_max_symbols > 0) {
++            const int skip = w.tdt_max_symbols - new_symbols;
++            if (skip > 0 && iter + skip < max_iters) {
++                iter += skip;
++                step += 1;
++                new_symbols = 0;
++            }
++        }
++        if (is_blank) {
++            on_blank_advance(step - step_before);
++        }
++    }
++
++    if (iter >= max_iters && !global_budget) {
++        log_msg(TRANSCRIBE_LOG_LEVEL_ERROR,
++                "parakeet decoder (tdt-stream): hit iteration cap (%d) — pathological logits or loop bug",
++                max_iters);
++        return TRANSCRIBE_ERR_BACKEND;
++    }
++
++    state_io       = std::move(state);
++    last_token_io  = last_token;
++    skip_frames_io = std::max(0, step - T_enc_new);
++    if (boost_state_io != nullptr) {
++        *boost_state_io = boost_state;
++    }
++    if (blank_frames_io != nullptr) {
++        *blank_frames_io = blank_frames;
++    }
      return TRANSCRIBE_OK;
  }
  
 diff --git a/src/arch/parakeet/decoder.h b/src/arch/parakeet/decoder.h
-index b05609c..273edce 100644
+index b05609c..ee1c51e 100644
 --- a/src/arch/parakeet/decoder.h
 +++ b/src/arch/parakeet/decoder.h
 @@ -76,7 +76,8 @@ struct HostLstmLayer {
@@ -2906,7 +3145,7 @@ index b05609c..273edce 100644
      std::vector<HostLstmLayer> lstm;             // pred_n_layers entries
  
      // --- resident ggml LSTM weights (immutable, model-owned) ---
-@@ -251,15 +252,17 @@ transcribe_status decode_rnnt_greedy(const HostDecoderWeights &      w,
+@@ -251,15 +252,48 @@ transcribe_status decode_rnnt_greedy(const HostDecoderWeights &      w,
  // index of this chunk's first frame (so step_at_emit lands in
  // stream-wide coordinates). state_io must have been reset to a fresh
  // start-of-sequence state at stream_begin (last_token_io = -1).
@@ -2930,11 +3169,42 @@ index b05609c..273edce 100644
 +                                               std::vector<TdtToken> &         out_tokens,
 +                                               const transcribe::PhraseBoost * boost          = nullptr,
 +                                               int *                           boost_state_io = nullptr);
++
++// Streaming variant of TDT greedy decode (buffered streaming for TDT models
++// such as parakeet-ultra and parakeet-tdt-0.6b-v2/v3). Carries LSTM state,
++// last emitted token, PhraseBoost automaton state, AND TDT duration-jump
++// overshoot (skip_frames_io) across chunk boundaries so duration jumps that
++// land past T_enc_new skip the exact overlapped frames at the start of the
++// next chunk. When fed chunks of the same encoder output, produces bit-exact
++// tokens and stream-wide timestamps vs single-shot decode_tdt_greedy.
++// When `blank_frames_io` is non-null, tracks consecutive blank encoder frames
++// across chunks and soft-resets the carried LSTM + last_token + PhraseBoost
++// state back to SOS (-1) on sentence boundaries (`terminal_punct_mask` token
++// followed by >= `punct_reset_blanks` blank frames, preserving zero-blank
++// abbreviations/decimals like "U.S." or "3.14") or on long pauses (>=
++// `blank_reset_frames` consecutive blank frames). Passing `blank_frames_io ==
++// nullptr` disables soft resets for strict single-shot equivalence.
++transcribe_status decode_tdt_greedy_streaming(const HostDecoderWeights &      w,
++                                              const float *                   enc_out,
++                                              int                             T_enc_new,
++                                              int                             d_enc,
++                                              LstmState &                     state_io,
++                                              int &                           last_token_io,
++                                              int &                           skip_frames_io,
++                                              int                             frame_offset,
++                                              int                             n_threads,
++                                              std::vector<TdtToken> &         out_tokens,
++                                              const transcribe::PhraseBoost * boost               = nullptr,
++                                              int *                           boost_state_io      = nullptr,
++                                              int *                           blank_frames_io     = nullptr,
++                                              const std::vector<uint8_t> *    terminal_punct_mask = nullptr,
++                                              int                             punct_reset_blanks  = 1,
++                                              int                             blank_reset_frames  = 10);
  
  // Run CTC greedy decode end-to-end. Per-frame: logits = W @ enc[t] + b,
  // argmax; collapse rule "drop adjacent duplicates, then drop blanks"
 diff --git a/src/arch/parakeet/model.cpp b/src/arch/parakeet/model.cpp
-index 6465575..a8dc6a9 100644
+index 6465575..9ec7dd7 100644
 --- a/src/arch/parakeet/model.cpp
 +++ b/src/arch/parakeet/model.cpp
 @@ -14,6 +14,7 @@
@@ -3076,12 +3346,29 @@ index 6465575..a8dc6a9 100644
  }
  
  ParakeetModel::~ParakeetModel() {
-@@ -486,11 +598,14 @@ void reset_streaming_decoder_state(ParakeetSession * pc, const ParakeetModel * p
+@@ -484,13 +596,28 @@ void reset_streaming_decoder_state(ParakeetSession * pc, const ParakeetModel * p
+     const int    pred_hidden = pred.pred_hidden;
+ 
      pc->stream_dec_state.lstm_state.reset(n_layers, pred_hidden);
-     pc->stream_dec_state.prev_token_id = -1;
-     pc->stream_dec_state.frame_offset  = 0;
-+    pc->stream_dec_state.boost_state   = transcribe::PhraseBoost::root;
-     pc->stream_dec_state.initialized   = true;
+-    pc->stream_dec_state.prev_token_id = -1;
+-    pc->stream_dec_state.frame_offset  = 0;
+-    pc->stream_dec_state.initialized   = true;
++    pc->stream_dec_state.prev_token_id   = -1;
++    pc->stream_dec_state.frame_offset    = 0;
++    pc->stream_dec_state.boost_state     = transcribe::PhraseBoost::root;
++    pc->stream_dec_state.tdt_skip_frames  = 0;
++    pc->stream_dec_state.tdt_blank_frames = 0;
++    pc->stream_dec_state.initialized     = true;
++}
++
++// Regular full/local-attention TDT checkpoints (parakeet-ultra, parakeet-tdt-0.6b-v2/v3)
++// support native buffered streaming (sliding [L|C|R] window + carried TDT LSTM/skip/boost
++// state). Requires subsampling_factor == 8 (excludes synthetic subsampling=2 toy fixtures
++// used by stream_capability_unit to pin the NOT_IMPLEMENTED guard).
++static bool supports_regular_buffered_tdt(const ParakeetHParams & hp) {
++    return hp.enc_att_context_style == ParakeetHParams::AttContextStyle::Regular &&
++           hp.head_kind == HeadKind::TDT &&
++           hp.enc_subsampling_factor == 8;
  }
  
  namespace {
@@ -3091,7 +3378,76 @@ index 6465575..a8dc6a9 100644
  // Forward declarations for the Arch trait below.
  extern transcribe_status load_header(Loader &, const transcribe_model_load_params *, transcribe_model **);
  extern transcribe_status load_weights(Loader &, const transcribe_model_load_params *, transcribe_model *);
-@@ -1319,6 +1434,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
+@@ -547,6 +674,25 @@ transcribe_status load_header(Loader &                             loader,
+     if (const transcribe_status st = m->tok.load(loader.gguf()); st != TRANSCRIBE_OK) {
+         return st;
+     }
++    {
++        const int nv = m->tok.n_tokens();
++        m->terminal_punct_mask.assign(static_cast<size_t>(nv), 0);
++        auto ends_with_utf8 = [](const std::string & s, const char * suffix) -> bool {
++            const size_t slen = std::strlen(suffix);
++            return s.size() >= slen && s.compare(s.size() - slen, slen, suffix) == 0;
++        };
++        for (int i = 0; i < nv; ++i) {
++            const std::string & piece = m->tok.token(i);
++            if (!piece.empty()) {
++                const char last = piece.back();
++                if (last == '.' || last == '?' || last == '!' || ends_with_utf8(piece, "\xE2\x80\xA6") ||
++                    ends_with_utf8(piece, "\xE3\x80\x82") || ends_with_utf8(piece, "\xEF\xBC\x9F") ||
++                    ends_with_utf8(piece, "\xEF\xBC\x81")) {
++                    m->terminal_punct_mask[static_cast<size_t>(i)] = 1;
++                }
++            }
++        }
++    }
+ 
+     // Architecture KV (encoder / predictor / joint / frontend dims).
+     // read_parakeet_hparams enforces cross-field invariants so the shapes
+@@ -574,9 +720,10 @@ transcribe_status load_header(Loader &                             loader,
+         (m->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimited) &&
+         m->hparams.enc_att_context_left >= 0 && m->hparams.enc_att_context_right >= 0;
+     const bool buffered_streaming =
+-        (m->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimitedWithRc) &&
+-        !m->hparams.enc_att_chunk_left_choices.empty() && !m->hparams.enc_att_chunk_chunk_choices.empty() &&
+-        !m->hparams.enc_att_chunk_right_choices.empty();
++        ((m->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimitedWithRc) &&
++         !m->hparams.enc_att_chunk_left_choices.empty() && !m->hparams.enc_att_chunk_chunk_choices.empty() &&
++         !m->hparams.enc_att_chunk_right_choices.empty()) ||
++        supports_regular_buffered_tdt(m->hparams);
+     // supports_streaming is the generic gate; the configurable geometry
+     // is reached via the parakeet stream extensions, not flat caps.
+     if (buffered_streaming || cache_aware_streaming) {
+@@ -924,23 +1071,12 @@ static double parakeet_ms_per_enc_frame(const ParakeetHParams & hp) {
+ // leaving transcripts of unrelated speech unchanged; see docs/prompting.md.
+ constexpr float kVocabularyBoost = 3.0f;
+ 
+-// `term` with the case of its first letter flipped ("Postgres" ->
+-// "postgres"), or "" when it does not start with an ASCII letter. Sentence
+-// position decides that letter's case in the transcript, not the term list.
++// `term` with the case of its first letter flipped across ASCII, Latin Extended,
++// and Cyrillic ("Postgres" -> "postgres", "München" -> "münchen", "Łódź" -> "łódź",
++// "България" -> "българия"), or "" when it does not start with a supported letter.
++// Sentence position decides that letter's case in the transcript, not the term list.
+ static std::string flip_first_letter(const std::string & term) {
+-    std::string out = transcribe::prompting::strip(term);
+-    if (out.empty()) {
+-        return "";
+-    }
+-    const char c = out[0];
+-    if (c >= 'a' && c <= 'z') {
+-        out[0] = static_cast<char>(c - 'a' + 'A');
+-    } else if (c >= 'A' && c <= 'Z') {
+-        out[0] = static_cast<char>(c - 'A' + 'a');
+-    } else {
+-        return "";
+-    }
+-    return out;
++    return transcribe::flip_first_letter_utf8(transcribe::prompting::strip(term));
+ }
+ 
+ // The phrase-boost automaton for this run's vocabulary, or nullptr when the
+@@ -1319,6 +1455,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
      // Free the previous run's compute_ctx; encoder_out is invalidated.
      if (pc->compute_ctx != nullptr) {
          pc->stream_graph.reset();
@@ -3099,7 +3455,7 @@ index 6465575..a8dc6a9 100644
          ggml_free(pc->compute_ctx);
          pc->compute_ctx = nullptr;
      }
-@@ -1499,27 +1615,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
+@@ -1499,27 +1636,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
                                   is_local_pe         ? hp_run.enc_att_context_left :
                                                         (pos_len - 1) / 2;
  
@@ -3128,7 +3484,7 @@ index 6465575..a8dc6a9 100644
          transcribe::debug::dump_tensor("enc.pos_emb", eb.pos_emb_in, "encoder.pos_emb");
      }
  
-@@ -1567,7 +1663,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
+@@ -1567,7 +1684,7 @@ transcribe_status run_one_shot_inner(ParakeetSession *             pc,
  
      // ----- Compute -----
      const int64_t t_enc_start = ggml_time_us();
@@ -3137,7 +3493,7 @@ index 6465575..a8dc6a9 100644
          log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet run: ggml_backend_sched_graph_compute failed (%d)",
                  static_cast<int>(gs));
          return TRANSCRIBE_ERR_BACKEND;
-@@ -1760,6 +1856,8 @@ transcribe_status run_vad_block(ParakeetSession *    pc,
+@@ -1760,6 +1877,8 @@ transcribe_status run_vad_block(ParakeetSession *    pc,
              return TRANSCRIBE_ERR_BACKEND;
          }
      }
@@ -3146,7 +3502,7 @@ index 6465575..a8dc6a9 100644
      ggml_backend_sched_reset(pc->sched);
      if (!TRANSCRIBE_ALLOC_SCHED_GRAPH(pc->sched, vb.graph, "parakeet")) {
          return TRANSCRIBE_ERR_OOM;
-@@ -1774,7 +1872,7 @@ transcribe_status run_vad_block(ParakeetSession *    pc,
+@@ -1774,7 +1893,7 @@ transcribe_status run_vad_block(ParakeetSession *    pc,
          }
      }
      transcribe::configure_sched_n_threads(pc->sched, pc->n_threads);
@@ -3155,7 +3511,7 @@ index 6465575..a8dc6a9 100644
          return TRANSCRIBE_ERR_BACKEND;
      }
  
-@@ -2057,6 +2155,7 @@ static transcribe_status run_batch_encode(ParakeetSession *
+@@ -2057,6 +2176,7 @@ static transcribe_status run_batch_encode(ParakeetSession *
  
      if (pc->compute_ctx != nullptr) {
          pc->stream_graph.reset();
@@ -3163,7 +3519,7 @@ index 6465575..a8dc6a9 100644
          ggml_free(pc->compute_ctx);
          pc->compute_ctx = nullptr;
      }
-@@ -2127,6 +2226,9 @@ static transcribe_status run_batch_encode(ParakeetSession *
+@@ -2127,6 +2247,9 @@ static transcribe_status run_batch_encode(ParakeetSession *
          const int  zero_index  = eb.window_chunk > 0 ? eb.window_left + eb.window_chunk - 1 :
                                   is_local_pe         ? pm->hparams.enc_att_context_left :
                                                         (pos_len - 1) / 2;
@@ -3173,7 +3529,7 @@ index 6465575..a8dc6a9 100644
          pc->pos_buf.assign(static_cast<size_t>(pos_len) * d_model, 0.0f);
          pc->pos_div_term.resize(static_cast<size_t>(d_model / 2));
          const float ln_10000 = std::log(10000.0f);
-@@ -2219,7 +2321,7 @@ static transcribe_status run_batch_encode(ParakeetSession *
+@@ -2219,7 +2342,7 @@ static transcribe_status run_batch_encode(ParakeetSession *
      transcribe::configure_sched_n_threads(pc->sched, pc->n_threads);
  
      const int64_t t_enc_start = ggml_time_us();
@@ -3182,7 +3538,7 @@ index 6465575..a8dc6a9 100644
          log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet run_batch: graph_compute failed (%d)", static_cast<int>(gs));
          return TRANSCRIBE_ERR_BACKEND;
      }
-@@ -2418,24 +2520,37 @@ static int64_t us_to_ms(int64_t us) {
+@@ -2418,24 +2541,37 @@ static int64_t us_to_ms(int64_t us) {
  // positions[i] = (T_virtual - 1) - i, div_term[k] = exp(2k * -ln(10000)
  // / d_model). pos_emb_in is ne=[d_model, pos_len, 1, 1] f32. Resizes
  // pc->pos_buf / pc->pos_div_term in place.
@@ -3219,7 +3575,7 @@ index 6465575..a8dc6a9 100644
 +                pc->pos_div_term[static_cast<size_t>(k)] =
 +                    std::exp(static_cast<float>(2 * k) * (-ln_10000 / static_cast<float>(d_model)));
 +            }
-         }
++        }
 +        for (int i = 0; i < pos_len; ++i) {
 +            const float pos = static_cast<float>(zero_index - i);
 +            float *     row = pc->pos_buf.data() + static_cast<size_t>(i) * d_model;
@@ -3228,14 +3584,14 @@ index 6465575..a8dc6a9 100644
 +                row[2 * k]      = std::sin(pos * div);
 +                row[2 * k + 1]  = std::cos(pos * div);
 +            }
-+        }
+         }
 +        pc->pos_buf_len  = pos_len;
 +        pc->pos_buf_d    = d_model;
 +        pc->pos_buf_zero = zero_index;
      }
      ggml_backend_tensor_set(pos_emb_in, pc->pos_buf.data(), 0, pc->pos_buf.size() * sizeof(float));
  }
-@@ -2560,12 +2675,22 @@ transcribe_status ensure_pos_proj_cache(ParakeetSession * pc, ParakeetModel * pm
+@@ -2560,12 +2696,22 @@ transcribe_status ensure_pos_proj_cache(ParakeetSession * pc, ParakeetModel * pm
      }
  
      transcribe_status st = TRANSCRIBE_OK;
@@ -3259,7 +3615,7 @@ index 6465575..a8dc6a9 100644
              st = TRANSCRIBE_ERR_BACKEND;
          }
      }
-@@ -2792,6 +2917,8 @@ transcribe_status emit_streaming_chunk(ParakeetSession * pc,
+@@ -2792,6 +2938,8 @@ transcribe_status emit_streaming_chunk(ParakeetSession * pc,
          cache_io.v_out       = graph_cache.v_out;
      } else {
          graph_cache.reset();
@@ -3268,7 +3624,7 @@ index 6465575..a8dc6a9 100644
          if (pc->compute_ctx != nullptr) {
              ggml_free(pc->compute_ctx);
              pc->compute_ctx = nullptr;
-@@ -2922,7 +3049,7 @@ transcribe_status emit_streaming_chunk(ParakeetSession * pc,
+@@ -2922,7 +3070,7 @@ transcribe_status emit_streaming_chunk(ParakeetSession * pc,
      // Thread count (same recipe as offline run()).
      transcribe::configure_sched_n_threads(pc->sched, pc->n_threads);
  
@@ -3277,7 +3633,7 @@ index 6465575..a8dc6a9 100644
          graph_cache.reset();
          log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet stream: graph_compute failed (%d)", static_cast<int>(gs));
          return TRANSCRIBE_ERR_BACKEND;
-@@ -3012,11 +3139,11 @@ transcribe_status emit_streaming_chunk(ParakeetSession * pc,
+@@ -3012,11 +3160,11 @@ transcribe_status emit_streaming_chunk(ParakeetSession * pc,
      }
      pc->stream_caches.chunk_step += 1;
  
@@ -3291,7 +3647,7 @@ index 6465575..a8dc6a9 100644
          st != TRANSCRIBE_OK) {
          return st;
      }
-@@ -3153,10 +3280,11 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+@@ -3153,10 +3301,11 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
  
      std::vector<float> window_pcm(static_cast<size_t>(total_now), 0.0f);
      const int64_t      buf_size = static_cast<int64_t>(pc->stream_pcm_buffer.size());
@@ -3306,7 +3662,7 @@ index 6465575..a8dc6a9 100644
          }
      }
  
-@@ -3190,25 +3318,7 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+@@ -3190,25 +3339,7 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
      }
      pc->t_mel_us += ggml_time_us() - t_mel_start;
  
@@ -3333,7 +3689,7 @@ index 6465575..a8dc6a9 100644
      ggml_type resolved_kv = GGML_TYPE_COUNT;
      if (pc->kv_type == TRANSCRIBE_KV_TYPE_F32) {
          resolved_kv = GGML_TYPE_F32;
-@@ -3217,56 +3327,95 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+@@ -3217,62 +3348,139 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
          resolved_kv = GGML_TYPE_F16;
      }
  
@@ -3342,15 +3698,19 @@ index 6465575..a8dc6a9 100644
 -    buf_mask.chunk_frames = pc->buf_chunk_frames;
 -    buf_mask.right_frames = pc->buf_right_frames;
 -    buf_mask.valid_frames = effective_T;
-+    const bool dump_on     = transcribe::debug::enabled();
-+    auto &     buf_cache   = pc->buf_graph;
-+    const bool reuse_graph = !dump_on && buf_cache.ready && pc->compute_ctx != nullptr && pc->sched != nullptr &&
-+                             buf_cache.mel_n_frames == mel_n_frames &&
-+                             buf_cache.left_frames == pc->buf_left_frames &&
-+                             buf_cache.chunk_frames == pc->buf_chunk_frames &&
-+                             buf_cache.right_frames == pc->buf_right_frames &&
-+                             buf_cache.effective_T == effective_T &&
-+                             buf_cache.kv_type == static_cast<int>(resolved_kv);
++    const bool dump_on       = transcribe::debug::enabled();
++    const bool kestrel_masks = hp.kestrel_length_masking;
++    const bool use_chunked_rc_mask =
++        (hp.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimitedWithRc);
++    auto &     buf_cache     = pc->buf_graph;
++    const bool reuse_graph   = !dump_on && buf_cache.ready && pc->compute_ctx != nullptr && pc->sched != nullptr &&
++                               buf_cache.mel_n_frames == mel_n_frames &&
++                               buf_cache.left_frames == pc->buf_left_frames &&
++                               buf_cache.chunk_frames == pc->buf_chunk_frames &&
++                               buf_cache.right_frames == pc->buf_right_frames &&
++                               (kestrel_masks || buf_cache.effective_T == effective_T) &&
++                               buf_cache.kestrel_masks == kestrel_masks &&
++                               buf_cache.kv_type == static_cast<int>(resolved_kv);
  
 -    EncoderBuild eb = build_encoder_graph(pc->compute_ctx, pm->weights, pm->hparams, mel_n_frames, resolved_kv,
 -                                          pm->backend.c_str(), &buf_mask);
@@ -3359,13 +3719,23 @@ index 6465575..a8dc6a9 100644
 -    }
 +    EncoderBuild eb;
 +    if (reuse_graph) {
-+        eb.graph             = buf_cache.graph;
-+        eb.mel_in            = buf_cache.mel_in;
-+        eb.pos_emb_in        = buf_cache.pos_emb_in;
-+        eb.conv_pad_mask_in  = buf_cache.conv_pad_mask_in;
-+        eb.chunked_mask_in   = buf_cache.chunked_mask_in;
-+        eb.prompt_one_hot_in = buf_cache.prompt_one_hot_in;
-+        eb.out               = buf_cache.out;
++        eb.graph                   = buf_cache.graph;
++        eb.mel_in                  = buf_cache.mel_in;
++        eb.pos_emb_in              = buf_cache.pos_emb_in;
++        eb.conv_pad_mask_in        = buf_cache.conv_pad_mask_in;
++        eb.chunked_mask_in         = buf_cache.chunked_mask_in;
++        eb.attn_pad_mask_in        = buf_cache.attn_pad_mask_in;
++        eb.pre_encode_mask_s1_in   = buf_cache.pre_encode_mask_s1_in;
++        eb.pre_encode_mask_s2_in   = buf_cache.pre_encode_mask_s2_in;
++        eb.pre_encode_mask_s3_in   = buf_cache.pre_encode_mask_s3_in;
++        eb.pre_encode_extent_s2_in = buf_cache.pre_encode_extent_s2_in;
++        eb.pre_encode_extent_s3_in = buf_cache.pre_encode_extent_s3_in;
++        eb.prompt_one_hot_in       = buf_cache.prompt_one_hot_in;
++        eb.out                     = buf_cache.out;
++        eb.window_chunk            = buf_cache.window_chunk;
++        eb.window_left             = buf_cache.window_left;
++        eb.window_keys             = buf_cache.window_keys;
++        eb.full_attention_shortcut = buf_cache.full_attention_shortcut;
 +    } else {
 +        buf_cache.reset();
 +        if (pc->compute_ctx != nullptr) {
@@ -3393,7 +3763,8 @@ index 6465575..a8dc6a9 100644
 +        buf_mask.valid_frames = effective_T;
 +
 +        eb = build_encoder_graph(pc->compute_ctx, pm->weights, pm->hparams, mel_n_frames, resolved_kv,
-+                                 pm->backend.c_str(), &buf_mask);
++                                 pm->backend.c_str(), use_chunked_rc_mask ? &buf_mask : nullptr,
++                                 /*n_batch=*/1, /*batch_var_len=*/kestrel_masks);
 +        if (eb.mel_in == nullptr || eb.out == nullptr || eb.graph == nullptr) {
 +            return TRANSCRIBE_ERR_GGUF;
 +        }
@@ -3418,20 +3789,31 @@ index 6465575..a8dc6a9 100644
 +        }
 +
 +        if (!dump_on) {
-+            buf_cache.graph             = eb.graph;
-+            buf_cache.mel_in            = eb.mel_in;
-+            buf_cache.pos_emb_in        = eb.pos_emb_in;
-+            buf_cache.conv_pad_mask_in  = eb.conv_pad_mask_in;
-+            buf_cache.chunked_mask_in   = eb.chunked_mask_in;
-+            buf_cache.prompt_one_hot_in = eb.prompt_one_hot_in;
-+            buf_cache.out               = eb.out;
-+            buf_cache.mel_n_frames      = mel_n_frames;
-+            buf_cache.left_frames       = pc->buf_left_frames;
-+            buf_cache.chunk_frames      = pc->buf_chunk_frames;
-+            buf_cache.right_frames      = pc->buf_right_frames;
-+            buf_cache.effective_T       = effective_T;
-+            buf_cache.kv_type           = static_cast<int>(resolved_kv);
-+            buf_cache.ready             = true;
++            buf_cache.graph                   = eb.graph;
++            buf_cache.mel_in                  = eb.mel_in;
++            buf_cache.pos_emb_in              = eb.pos_emb_in;
++            buf_cache.conv_pad_mask_in        = eb.conv_pad_mask_in;
++            buf_cache.chunked_mask_in         = eb.chunked_mask_in;
++            buf_cache.attn_pad_mask_in        = eb.attn_pad_mask_in;
++            buf_cache.pre_encode_mask_s1_in   = eb.pre_encode_mask_s1_in;
++            buf_cache.pre_encode_mask_s2_in   = eb.pre_encode_mask_s2_in;
++            buf_cache.pre_encode_mask_s3_in   = eb.pre_encode_mask_s3_in;
++            buf_cache.pre_encode_extent_s2_in = eb.pre_encode_extent_s2_in;
++            buf_cache.pre_encode_extent_s3_in = eb.pre_encode_extent_s3_in;
++            buf_cache.prompt_one_hot_in       = eb.prompt_one_hot_in;
++            buf_cache.out                     = eb.out;
++            buf_cache.mel_n_frames            = mel_n_frames;
++            buf_cache.left_frames             = pc->buf_left_frames;
++            buf_cache.chunk_frames            = pc->buf_chunk_frames;
++            buf_cache.right_frames            = pc->buf_right_frames;
++            buf_cache.effective_T             = effective_T;
++            buf_cache.kv_type                 = static_cast<int>(resolved_kv);
++            buf_cache.window_chunk            = eb.window_chunk;
++            buf_cache.window_left             = eb.window_left;
++            buf_cache.window_keys             = eb.window_keys;
++            buf_cache.full_attention_shortcut = eb.full_attention_shortcut;
++            buf_cache.kestrel_masks           = kestrel_masks;
++            buf_cache.ready                   = true;
          }
 -    }
 -    ggml_backend_sched_reset(pc->sched);
@@ -3441,12 +3823,18 @@ index 6465575..a8dc6a9 100644
      ggml_backend_tensor_set(eb.mel_in, pc->mel_buf.data(), 0, pc->mel_buf.size() * sizeof(float));
  
 -    // ----- Pos_emb fill (full 2T-1 layout; matches offline ChunkedLimited path) -----
-+    // ----- Pos_emb fill (cached across steady-state chunks) -----
-     if (eb.pos_emb_in != nullptr) {
-         const int d_model    = hp.enc_d_model;
-         const int pos_len    = static_cast<int>(eb.pos_emb_in->ne[1]);
-         const int zero_index = (pos_len - 1) / 2;
--
+-    if (eb.pos_emb_in != nullptr) {
+-        const int d_model    = hp.enc_d_model;
+-        const int pos_len    = static_cast<int>(eb.pos_emb_in->ne[1]);
+-        const int zero_index = (pos_len - 1) / 2;
++    int T_valid_kestrel = -1;
++    if (kestrel_masks) {
++        std::vector<int> real_tenc;
++        fill_length_masks(eb, { pre_encode_stage_lengths(hp, static_cast<int>(total_now), mel_n_frames) },
++                          { mel_n_frames }, static_cast<int>(eb.out->ne[1]), real_tenc);
++        T_valid_kestrel = real_tenc[0];
++    }
+ 
 -        pc->pos_buf.assign(static_cast<size_t>(pos_len) * d_model, 0.0f);
 -        pc->pos_div_term.resize(static_cast<size_t>(d_model / 2));
 -        const float ln_10000 = std::log(10000.0f);
@@ -3464,11 +3852,30 @@ index 6465575..a8dc6a9 100644
 -            }
 -        }
 -        ggml_backend_tensor_set(eb.pos_emb_in, pc->pos_buf.data(), 0, pc->pos_buf.size() * sizeof(float));
++    // ----- Pos_emb fill (cached across steady-state chunks) -----
++    if (eb.pos_emb_in != nullptr) {
++        const int  d_model    = hp.enc_d_model;
++        const int  pos_len    = static_cast<int>(eb.pos_emb_in->ne[1]);
++        const bool is_chunked = (hp.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimited);
++        const bool is_local_pe = !eb.full_attention_shortcut && (!is_chunked) &&
++                                 (hp.enc_att_context_style == ParakeetHParams::AttContextStyle::Regular) &&
++                                 (hp.enc_att_context_left >= 0 && hp.enc_att_context_right >= 0);
++        const int  zero_index = eb.window_chunk > 0 ? eb.window_left + eb.window_chunk - 1 :
++                                is_local_pe         ? hp.enc_att_context_left :
++                                                      (pos_len - 1) / 2;
 +        fill_streaming_pos_emb(pc, eb.pos_emb_in, d_model, zero_index);
      }
  
-     // Conv pad mask: zeros post-GLU activations on pre_encode overhang
-@@ -3283,17 +3432,24 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+-    // Conv pad mask: zeros post-GLU activations on pre_encode overhang
+-    // frames so they don't leak backward through the depthwise conv's
+-    // right context (the attention mask already excludes them from MHA).
+-    if (eb.conv_pad_mask_in != nullptr) {
++    // Conv pad mask (ChunkedLimitedWithRc only; Kestrel filled its own above).
++    if (!kestrel_masks && eb.conv_pad_mask_in != nullptr) {
+         const int          T_enc = static_cast<int>(eb.conv_pad_mask_in->ne[0]);
+         const int          P     = std::max(0, std::min(effective_T, T_enc));
+         std::vector<float> mask_buf(static_cast<size_t>(T_enc), 1.0f);
+@@ -3283,17 +3491,35 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
          transcribe::debug::dump_tensor("enc.conv.pad_mask", eb.conv_pad_mask_in, "encoder.conv.pad_mask");
      }
  
@@ -3477,33 +3884,44 @@ index 6465575..a8dc6a9 100644
 -    // session.total/samples_per_frame and those trailing frames would
 -    // otherwise contaminate every frame's attention scores (critical at
 -    // low-C/low-R).
-+    // Chunked_limited_with_rc mask (cached across steady-state chunks).
++    // Chunked_limited_with_rc or Regular-local window mask.
      if (eb.chunked_mask_in != nullptr) {
 -        const int          T_enc = static_cast<int>(eb.chunked_mask_in->ne[0]);
 -        std::vector<float> mask_buf(static_cast<size_t>(T_enc) * static_cast<size_t>(T_enc));
 -        compute_chunked_limited_with_rc_mask(mask_buf.data(), T_enc, pc->buf_left_frames, pc->buf_chunk_frames,
 -                                             pc->buf_right_frames, effective_T);
 -        ggml_backend_tensor_set(eb.chunked_mask_in, mask_buf.data(), 0, mask_buf.size() * sizeof(float));
-+        const int T_enc = static_cast<int>(eb.chunked_mask_in->ne[0]);
-+        if (pc->buf_mask_T_enc != T_enc || pc->buf_mask_L != pc->buf_left_frames ||
-+            pc->buf_mask_C != pc->buf_chunk_frames || pc->buf_mask_R != pc->buf_right_frames ||
-+            pc->buf_mask_effective_T != effective_T ||
-+            pc->buf_mask_cache.size() != static_cast<size_t>(T_enc) * static_cast<size_t>(T_enc)) {
-+            pc->buf_mask_cache.resize(static_cast<size_t>(T_enc) * static_cast<size_t>(T_enc));
-+            compute_chunked_limited_with_rc_mask(pc->buf_mask_cache.data(), T_enc, pc->buf_left_frames,
-+                                                 pc->buf_chunk_frames, pc->buf_right_frames, effective_T);
-+            pc->buf_mask_T_enc       = T_enc;
-+            pc->buf_mask_L           = pc->buf_left_frames;
-+            pc->buf_mask_C           = pc->buf_chunk_frames;
-+            pc->buf_mask_R           = pc->buf_right_frames;
-+            pc->buf_mask_effective_T = effective_T;
++        if (eb.window_chunk > 0 && hp.enc_att_context_style == ParakeetHParams::AttContextStyle::Regular) {
++            const int          T_enc = static_cast<int>(eb.out->ne[1]);
++            const int          T_k   = static_cast<int>(eb.chunked_mask_in->ne[0]);
++            const int          T_q   = static_cast<int>(eb.chunked_mask_in->ne[1]);
++            const int          N     = static_cast<int>(eb.chunked_mask_in->ne[3]);
++            std::vector<float> mask_buf(static_cast<size_t>(T_k) * T_q * N, -std::numeric_limits<float>::infinity());
++            compute_local_window_mask(mask_buf.data(), T_enc, T_enc, eb.window_chunk, hp.enc_att_context_left,
++                                      hp.enc_att_context_right);
++            ggml_backend_tensor_set(eb.chunked_mask_in, mask_buf.data(), 0, mask_buf.size() * sizeof(float));
++        } else {
++            const int T_enc = static_cast<int>(eb.chunked_mask_in->ne[0]);
++            if (pc->buf_mask_T_enc != T_enc || pc->buf_mask_L != pc->buf_left_frames ||
++                pc->buf_mask_C != pc->buf_chunk_frames || pc->buf_mask_R != pc->buf_right_frames ||
++                pc->buf_mask_effective_T != effective_T ||
++                pc->buf_mask_cache.size() != static_cast<size_t>(T_enc) * static_cast<size_t>(T_enc)) {
++                pc->buf_mask_cache.resize(static_cast<size_t>(T_enc) * static_cast<size_t>(T_enc));
++                compute_chunked_limited_with_rc_mask(pc->buf_mask_cache.data(), T_enc, pc->buf_left_frames,
++                                                     pc->buf_chunk_frames, pc->buf_right_frames, effective_T);
++                pc->buf_mask_T_enc       = T_enc;
++                pc->buf_mask_L           = pc->buf_left_frames;
++                pc->buf_mask_C           = pc->buf_chunk_frames;
++                pc->buf_mask_R           = pc->buf_right_frames;
++                pc->buf_mask_effective_T = effective_T;
++            }
++            ggml_backend_tensor_set(eb.chunked_mask_in, pc->buf_mask_cache.data(), 0,
++                                    pc->buf_mask_cache.size() * sizeof(float));
 +        }
-+        ggml_backend_tensor_set(eb.chunked_mask_in, pc->buf_mask_cache.data(), 0,
-+                                pc->buf_mask_cache.size() * sizeof(float));
      }
  
      // Prompt one-hot upload (multilingual unified variants only). The
-@@ -3331,7 +3487,8 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+@@ -3331,7 +3557,8 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
  
      // ----- Compute -----
      const int64_t t_enc_start = ggml_time_us();
@@ -3513,22 +3931,119 @@ index 6465575..a8dc6a9 100644
          log_msg(TRANSCRIBE_LOG_LEVEL_ERROR, "parakeet buffered: sched_graph_compute failed (%d)", static_cast<int>(gs));
          return TRANSCRIBE_ERR_BACKEND;
      }
-@@ -3443,12 +3600,12 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+@@ -3412,7 +3639,8 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+         pc->buf_initialized = true;
+     };
+ 
+-    if (T_enc_full <= ctx_left_frames) {
++    const int T_enc_valid = (T_valid_kestrel >= 0) ? std::min(T_valid_kestrel, T_enc_full) : T_enc_full;
++    if (T_enc_valid <= ctx_left_frames) {
+         // Window too small for any chunk-region frames; skip emission.
+         advance_cursor();
+         return TRANSCRIBE_OK;
+@@ -3421,7 +3649,7 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
+     // Decode length matches NeMo's dispatch:
+     //   non-final:   encoder_context_batch.chunk
+     //   final:       encoder_output_len - encoder_context_batch.left
+-    const int T_chunk_avail = T_enc_full - ctx_left_frames;
++    const int T_chunk_avail = T_enc_valid - ctx_left_frames;
+     const int T_to_decode   = is_last_chunk ? T_chunk_avail : std::min(ctx_chunk_frames, T_chunk_avail);
+     if (T_to_decode <= 0) {
+         advance_cursor();
+@@ -3443,14 +3671,22 @@ transcribe_status emit_buffered_chunk(ParakeetSession * pc,
                                           2, "buffered_streaming.enc_out");
      }
  
 -    // ----- Decode with carried RNN-T state -----
-+    // ----- Decode with carried RNN-T + PhraseBoost state -----
++    // ----- Decode with carried transducer (TDT or RNN-T) + PhraseBoost state -----
      const int64_t t_dec_start = ggml_time_us();
-     if (const transcribe_status st = decode_rnnt_greedy_streaming(
-             pm->host_decoder, enc_chunk, T_to_decode, d_enc, pc->stream_dec_state.lstm_state,
-             pc->stream_dec_state.prev_token_id, static_cast<int>(pc->stream_dec_state.frame_offset), pc->n_threads,
+-    if (const transcribe_status st = decode_rnnt_greedy_streaming(
+-            pm->host_decoder, enc_chunk, T_to_decode, d_enc, pc->stream_dec_state.lstm_state,
+-            pc->stream_dec_state.prev_token_id, static_cast<int>(pc->stream_dec_state.frame_offset), pc->n_threads,
 -            pc->raw_tokens);
-+            pc->raw_tokens, pc->stream_boost, &pc->stream_dec_state.boost_state);
-         st != TRANSCRIBE_OK) {
-         return st;
+-        st != TRANSCRIBE_OK) {
+-        return st;
++    const transcribe_status dec_st =
++        (pm->host_decoder.head_kind == HostHeadKind::TDT)
++            ? decode_tdt_greedy_streaming(pm->host_decoder, enc_chunk, T_to_decode, d_enc,
++                                          pc->stream_dec_state.lstm_state, pc->stream_dec_state.prev_token_id,
++                                          pc->stream_dec_state.tdt_skip_frames,
++                                          static_cast<int>(pc->stream_dec_state.frame_offset), pc->n_threads,
++                                          pc->raw_tokens, pc->stream_boost, &pc->stream_dec_state.boost_state,
++                                          &pc->stream_dec_state.tdt_blank_frames, &pm->terminal_punct_mask)
++            : decode_rnnt_greedy_streaming(pm->host_decoder, enc_chunk, T_to_decode, d_enc,
++                                           pc->stream_dec_state.lstm_state, pc->stream_dec_state.prev_token_id,
++                                           static_cast<int>(pc->stream_dec_state.frame_offset), pc->n_threads,
++                                           pc->raw_tokens, pc->stream_boost, &pc->stream_dec_state.boost_state);
++    if (dec_st != TRANSCRIBE_OK) {
++        return dec_st;
      }
-@@ -3713,14 +3870,8 @@ transcribe_status stream_begin(transcribe_session *             session,
+     pc->t_decode_us += ggml_time_us() - t_dec_start;
+ 
+@@ -3481,9 +3717,14 @@ transcribe_status resolve_buffered_stream_geom(const ParakeetModel *
+         }
+         return best;
+     };
+-    const int default_L = static_cast<int>(max_in(pm->hparams.enc_att_chunk_left_choices));
+-    const int default_C = static_cast<int>(max_in(pm->hparams.enc_att_chunk_chunk_choices));
+-    const int default_R = static_cast<int>(max_in(pm->hparams.enc_att_chunk_right_choices));
++    const bool has_menu = !pm->hparams.enc_att_chunk_left_choices.empty() &&
++                          !pm->hparams.enc_att_chunk_chunk_choices.empty() &&
++                          !pm->hparams.enc_att_chunk_right_choices.empty();
++    // Default (L, C, R) for Regular+TDT buffered streaming matches Tacita's
++    // flagship O(1)-RAM geometry: 70/40/30 frames (5.6 s / 3.2 s / 2.4 s = 11.2 s).
++    const int default_L = has_menu ? static_cast<int>(max_in(pm->hparams.enc_att_chunk_left_choices)) : 70;
++    const int default_C = has_menu ? static_cast<int>(max_in(pm->hparams.enc_att_chunk_chunk_choices)) : 40;
++    const int default_R = has_menu ? static_cast<int>(max_in(pm->hparams.enc_att_chunk_right_choices)) : 30;
+ 
+     int                    req_L_ms = -1, req_C_ms = -1, req_R_ms = -1;
+     const transcribe_ext * family = stream_params != nullptr ? stream_params->family : nullptr;
+@@ -3565,9 +3806,10 @@ transcribe_status resolve_buffered_stream_geom(const ParakeetModel *
+         }
+         return false;
+     };
+-    if (log_off_menu && (!contains(pm->hparams.enc_att_chunk_left_choices, L_frames) ||
+-                         !contains(pm->hparams.enc_att_chunk_chunk_choices, C_frames) ||
+-                         !contains(pm->hparams.enc_att_chunk_right_choices, R_frames))) {
++    if (log_off_menu && has_menu &&
++        (!contains(pm->hparams.enc_att_chunk_left_choices, L_frames) ||
++         !contains(pm->hparams.enc_att_chunk_chunk_choices, C_frames) ||
++         !contains(pm->hparams.enc_att_chunk_right_choices, R_frames))) {
+         std::string menu = "L=";
+         for (auto v : pm->hparams.enc_att_chunk_left_choices) {
+             menu += std::to_string(v) + ",";
+@@ -3675,13 +3917,14 @@ transcribe_status stream_validate(const transcribe_session *       session,
+ 
+     const bool is_chunked_limited =
+         (pm->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimited);
+-    const bool is_chunked_with_rc =
+-        (pm->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimitedWithRc);
+-    if (!is_chunked_limited && !is_chunked_with_rc) {
++    const bool is_buffered =
++        (pm->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimitedWithRc) ||
++        supports_regular_buffered_tdt(pm->hparams);
++    if (!is_chunked_limited && !is_buffered) {
+         return TRANSCRIBE_ERR_NOT_IMPLEMENTED;
+     }
+ 
+-    if (is_chunked_with_rc) {
++    if (is_buffered) {
+         int L = 0, C = 0, R = 0;
+         return resolve_buffered_stream_geom(pm, stream_params, &L, &C, &R);
+     }
+@@ -3705,30 +3948,25 @@ transcribe_status stream_begin(transcribe_session *             session,
+     // Defense in depth (the dispatcher already gates on supports_streaming).
+     const bool is_chunked_limited =
+         (pm->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimited);
+-    const bool is_chunked_with_rc =
+-        (pm->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimitedWithRc);
+-    if (!is_chunked_limited && !is_chunked_with_rc) {
++    const bool is_buffered =
++        (pm->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::ChunkedLimitedWithRc) ||
++        supports_regular_buffered_tdt(pm->hparams);
++    if (!is_chunked_limited && !is_buffered) {
+         return TRANSCRIBE_ERR_NOT_IMPLEMENTED;
+     }
  
      pc->stream_audio_input_samples = 0;
  
@@ -3540,12 +4055,26 @@ index 6465575..a8dc6a9 100644
 -                "(use transcribe_run)",
 -                run_params->n_vocabulary);
 -    }
-+    // Build / reuse vocabulary PhraseBoost automaton for streaming RNN-T decode.
++    // Build / reuse vocabulary PhraseBoost automaton for streaming transducer decode.
 +    pc->stream_boost = vocabulary_boost(pc, pm, run_params);
  
-     // -------- Buffered streaming path (parakeet-unified-en-0.6b) --------
+-    // -------- Buffered streaming path (parakeet-unified-en-0.6b) --------
++    // -------- Buffered streaming path (unified RNN-T + Regular TDT) --------
      //
-@@ -3749,8 +3900,9 @@ transcribe_status stream_begin(transcribe_session *             session,
+-    // chunked_limited_with_rc with a 3-tuple training menu. Re-runs the
+-    // offline encoder on a sliding [left | chunk | right] PCM window per
+-    // chunk (no per-layer cache); the only new state is the runtime
+-    // (L, C, R) geometry and the LSTM carry.
+-    if (is_chunked_with_rc) {
++    // Re-runs the encoder on a sliding [left | chunk | right] PCM window per
++    // chunk (no per-layer cache); the only carried state is the (L, C, R)
++    // geometry and the transducer decoder state (LSTM, prev token, PhraseBoost,
++    // plus TDT duration skip_frames).
++    if (is_buffered) {
+         // Resolve (L, C, R) in encoder frames (defense in depth; also
+         // produces the parsed values we configure state from).
+         int L_frames = 0, C_frames = 0, R_frames = 0;
+@@ -3749,8 +3987,9 @@ transcribe_status stream_begin(transcribe_session *             session,
          pc->buf_samples_left    = static_cast<int64_t>(L_frames) * samples_per_frame;
          pc->buf_samples_chunk   = static_cast<int64_t>(C_frames) * samples_per_frame;
          pc->buf_samples_right   = static_cast<int64_t>(R_frames) * samples_per_frame;
@@ -3557,7 +4086,7 @@ index 6465575..a8dc6a9 100644
          pc->buf_ctx_chunk       = 0;
          pc->buf_ctx_right       = 0;
          pc->buf_initialized     = false;
-@@ -3880,8 +4032,9 @@ transcribe_status stream_feed(transcribe_session *       session,
+@@ -3880,8 +4119,9 @@ transcribe_status stream_feed(transcribe_session *       session,
              const int64_t num_new  = pc->buf_initialized ? static_cast<int64_t>(pc->buf_samples_chunk) :
                                                             static_cast<int64_t>(pc->buf_samples_chunk) +
                                                                 static_cast<int64_t>(pc->buf_samples_right);
@@ -3569,7 +4098,7 @@ index 6465575..a8dc6a9 100644
                  break;
              }
              if (const transcribe_status st = emit_buffered_chunk(pc, pm, num_new, /*is_last_chunk=*/false);
-@@ -3890,6 +4043,24 @@ transcribe_status stream_feed(transcribe_session *       session,
+@@ -3890,6 +4130,24 @@ transcribe_status stream_feed(transcribe_session *       session,
              }
              emitted = true;
          }
@@ -3594,7 +4123,7 @@ index 6465575..a8dc6a9 100644
          const bool tokens_changed = static_cast<int>(pc->raw_tokens.size()) != prev_n_tokens;
          if (tokens_changed) {
              rebuild_streaming_result_text(pc, pm);
-@@ -4077,6 +4248,22 @@ transcribe_status stream_finalize(transcribe_session * session, transcribe_strea
+@@ -4077,6 +4335,22 @@ transcribe_status stream_finalize(transcribe_session * session, transcribe_strea
          return TRANSCRIBE_ERR_INVALID_ARG;
      }
  
@@ -3617,7 +4146,7 @@ index 6465575..a8dc6a9 100644
      const int prev_n_tokens = static_cast<int>(pc->raw_tokens.size());
  
      // -------- Buffered streaming finalize --------
-@@ -4084,7 +4271,7 @@ transcribe_status stream_finalize(transcribe_session * session, transcribe_strea
+@@ -4084,14 +4358,25 @@ transcribe_status stream_finalize(transcribe_session * session, transcribe_strea
      // EOS, then append R frames of silence so the final speech frames keep
      // their trained lookahead. Synthetic samples are not counted as input.
      if (pc->buf_active) {
@@ -3626,7 +4155,26 @@ index 6465575..a8dc6a9 100644
          // An exact C+R+k*C input leaves right context retained at EOS.
          if (pc->buf_next_audio_read < total || pc->buf_ctx_right > 0) {
              if (pc->poll_abort()) {
-@@ -4202,8 +4389,14 @@ transcribe_status stream_finalize(transcribe_session * session, transcribe_strea
+                 return TRANSCRIBE_ERR_ABORTED;
+             }
+             const int64_t num_new = total - pc->buf_next_audio_read;
+-            const int64_t eos_pad = static_cast<int64_t>(pc->buf_samples_right);
++            int64_t       eos_pad = static_cast<int64_t>(pc->buf_samples_right);
++            if (pm->hparams.enc_att_context_style == ParakeetHParams::AttContextStyle::Regular) {
++                // Full-attention TDT models do not require a full R-frame right-context
++                // silence pad (e.g. 2.4 s) at EOS; a small 320 ms (4-frame) lookahead pad
++                // preserves final syllables without diluting per-feature mel normalization.
++                // Overrideable via env var for empirical EOS sweep.
++                int64_t pad_ms = 320;
++                if (const char * ev = std::getenv("TRANSCRIBE_PARAKEET_REGULAR_EOS_PAD_MS"); ev != nullptr && *ev != '\0') {
++                    pad_ms = std::max<int64_t>(0, std::strtoll(ev, nullptr, 10));
++                }
++                eos_pad = (pad_ms * static_cast<int64_t>(pm->hparams.fe_sample_rate)) / 1000;
++            }
+             if (const transcribe_status st = emit_buffered_chunk(pc, pm, num_new, /*is_last_chunk=*/true, eos_pad);
+                 st != TRANSCRIBE_OK) {
+                 return st;
+@@ -4202,8 +4487,14 @@ transcribe_status stream_finalize(transcribe_session * session, transcribe_strea
  
  void stream_reset(transcribe_session * session) {
      auto * pc = static_cast<ParakeetSession *>(session);
@@ -3642,16 +4190,47 @@ index 6465575..a8dc6a9 100644
  }
  
  // Kind+slot probe. No run-slot extensions (always false on _RUN). On
+@@ -4223,7 +4514,8 @@ bool accepts_ext_kind(const transcribe_model * model, transcribe_ext_slot slot,
+         case ParakeetHParams::AttContextStyle::ChunkedLimitedWithRc:
+             return kind == TRANSCRIBE_EXT_KIND_PARAKEET_BUFFERED_STREAM;
+         case ParakeetHParams::AttContextStyle::Regular:
+-            return false;
++            return supports_regular_buffered_tdt(pm->hparams) &&
++                   kind == TRANSCRIBE_EXT_KIND_PARAKEET_BUFFERED_STREAM;
+     }
+     return false;
+ }
 diff --git a/src/arch/parakeet/parakeet.h b/src/arch/parakeet/parakeet.h
-index fda5a19..b267d88 100644
+index fda5a19..5631b06 100644
 --- a/src/arch/parakeet/parakeet.h
 +++ b/src/arch/parakeet/parakeet.h
-@@ -271,9 +271,51 @@ struct ParakeetStreamingDecoderState {
+@@ -127,6 +127,10 @@ struct ParakeetModel final : public transcribe_model {
+     // reverse order.
+     transcribe::BackendPlan                plan;
+     transcribe::load_common::WeightStorage weight_storage;
++    // Per-vocab-id flag (1 = token piece ends with sentence-terminal punctuation
++    // such as '.', '?', '!', '…') built once at load() for buffered TDT streaming
++    // sentence-boundary LSTM reset.
++    std::vector<uint8_t>                   terminal_punct_mask;
+ 
+     // Fused BN parameters live in a separate ggml context + buffer,
+     // computed at load time from the raw BN tensors. Freed in dtor.
+@@ -271,9 +275,83 @@ struct ParakeetStreamingDecoderState {
      // into stream-wide frame indices.
      int64_t frame_offset = 0;
  
 +    // Carried PhraseBoost automaton state across streaming chunks.
 +    int32_t boost_state = 0;
++
++    // Carried TDT duration-jump overshoot across streaming chunk boundaries:
++    // if a token emitted near the end of chunk k advances `step` past T_enc_new,
++    // chunk k+1 starts at `step = tdt_skip_frames` so overlapped frames are not
++    // re-decoded (zero boundary word duplications).
++    int32_t tdt_skip_frames = 0;
++
++    // Consecutive blank encoder frames since the last non-blank emission (for
++    // Regular+TDT sentence-boundary / pause LSTM reset to SOS).
++    int32_t tdt_blank_frames = 0;
 +
      bool initialized = false;
  };
@@ -3661,44 +4240,66 @@ index fda5a19..b267d88 100644
 +// so buffered streaming avoids rebuilding 24 Conformer layers + reallocating
 +// scheduler buffers on every chunk.
 +struct ParakeetBufferedGraph {
-+    ggml_cgraph * graph             = nullptr;
-+    ggml_tensor * mel_in            = nullptr;
-+    ggml_tensor * pos_emb_in        = nullptr;
-+    ggml_tensor * conv_pad_mask_in  = nullptr;
-+    ggml_tensor * chunked_mask_in   = nullptr;
-+    ggml_tensor * prompt_one_hot_in = nullptr;
-+    ggml_tensor * out               = nullptr;
++    ggml_cgraph * graph                   = nullptr;
++    ggml_tensor * mel_in                  = nullptr;
++    ggml_tensor * pos_emb_in              = nullptr;
++    ggml_tensor * conv_pad_mask_in        = nullptr;
++    ggml_tensor * chunked_mask_in         = nullptr;
++    ggml_tensor * attn_pad_mask_in        = nullptr;
++    ggml_tensor * pre_encode_mask_s1_in   = nullptr;
++    ggml_tensor * pre_encode_mask_s2_in   = nullptr;
++    ggml_tensor * pre_encode_mask_s3_in   = nullptr;
++    ggml_tensor * pre_encode_extent_s2_in = nullptr;
++    ggml_tensor * pre_encode_extent_s3_in = nullptr;
++    ggml_tensor * prompt_one_hot_in       = nullptr;
++    ggml_tensor * out                     = nullptr;
 +
-+    int  mel_n_frames = -1;
-+    int  left_frames  = -1;
-+    int  chunk_frames = -1;
-+    int  right_frames = -1;
-+    int  effective_T  = -1;
-+    int  kv_type      = -1;
-+    bool ready        = false;
++    int  mel_n_frames            = -1;
++    int  left_frames             = -1;
++    int  chunk_frames            = -1;
++    int  right_frames            = -1;
++    int  effective_T             = -1;
++    int  kv_type                 = -1;
++    int  window_chunk            = 0;
++    int  window_left             = 0;
++    int  window_keys             = 0;
++    bool full_attention_shortcut = false;
++    bool kestrel_masks           = false;
++    bool ready                   = false;
 +
 +    void reset() {
-+        graph             = nullptr;
-+        mel_in            = nullptr;
-+        pos_emb_in        = nullptr;
-+        conv_pad_mask_in  = nullptr;
-+        chunked_mask_in   = nullptr;
-+        prompt_one_hot_in = nullptr;
-+        out               = nullptr;
-+        mel_n_frames      = -1;
-+        left_frames       = -1;
-+        chunk_frames      = -1;
-+        right_frames      = -1;
-+        effective_T       = -1;
-+        kv_type           = -1;
-+        ready             = false;
++        graph                   = nullptr;
++        mel_in                  = nullptr;
++        pos_emb_in              = nullptr;
++        conv_pad_mask_in        = nullptr;
++        chunked_mask_in         = nullptr;
++        attn_pad_mask_in        = nullptr;
++        pre_encode_mask_s1_in   = nullptr;
++        pre_encode_mask_s2_in   = nullptr;
++        pre_encode_mask_s3_in   = nullptr;
++        pre_encode_extent_s2_in = nullptr;
++        pre_encode_extent_s3_in = nullptr;
++        prompt_one_hot_in       = nullptr;
++        out                     = nullptr;
++        mel_n_frames            = -1;
++        left_frames             = -1;
++        chunk_frames            = -1;
++        right_frames            = -1;
++        effective_T             = -1;
++        kv_type                 = -1;
++        window_chunk            = 0;
++        window_left             = 0;
++        window_keys             = 0;
++        full_attention_shortcut = false;
++        kestrel_masks           = false;
++        ready                   = false;
 +    }
 +};
 +
  // Scheduler-allocated steady-state streaming graph. ggml graphs are
  // multi-use for computation once allocated; retaining the fixed-geometry
  // graph avoids rebuilding and re-allocating the same encoder topology for
-@@ -336,11 +378,15 @@ struct ParakeetSession final : public transcribe_session {
+@@ -336,11 +414,15 @@ struct ParakeetSession final : public transcribe_session {
      std::vector<float>       mel_buf;
      std::vector<float>       pos_buf;
      std::vector<float>       pos_div_term;
@@ -3716,7 +4317,7 @@ index fda5a19..b267d88 100644
  
      // Multitalker bundle scratch: streaming-diarizer AOSC/FIFO state for
      // the embedded sortformer forward (diarize=ON runs only).
-@@ -369,6 +415,13 @@ struct ParakeetSession final : public transcribe_session {
+@@ -369,6 +451,13 @@ struct ParakeetSession final : public transcribe_session {
      ParakeetStreamingCaches       stream_caches;
      ParakeetStreamingDecoderState stream_dec_state;
      ParakeetStreamingGraph        stream_graph;
@@ -3730,7 +4331,7 @@ index fda5a19..b267d88 100644
  
      // ---- Buffered streaming state (parakeet-unified-en-0.6b) ----
      //
-@@ -384,10 +437,13 @@ struct ParakeetSession final : public transcribe_session {
+@@ -384,10 +473,13 @@ struct ParakeetSession final : public transcribe_session {
      int64_t buf_samples_left    = 0;  // L * encoder_frame2audio_samples
      int64_t buf_samples_chunk   = 0;
      int64_t buf_samples_right   = 0;
@@ -3748,7 +4349,7 @@ index fda5a19..b267d88 100644
      // Buffer's internal ContextSize. (0,0,0) at stream_begin; ramps up
      // as audio arrives until it saturates at (samples_left, chunk, right).
      int64_t buf_ctx_left        = 0;
-@@ -401,6 +457,13 @@ struct ParakeetSession final : public transcribe_session {
+@@ -401,6 +493,13 @@ struct ParakeetSession final : public transcribe_session {
      int32_t buf_chunk_step      = 0;
      bool    buf_active          = false;
  
@@ -3763,7 +4364,7 @@ index fda5a19..b267d88 100644
      ~ParakeetSession() override;
      void on_scratch_released() noexcept override;
 diff --git a/src/transcribe-load-common.cpp b/src/transcribe-load-common.cpp
-index d6330d4..e2bec24 100644
+index d6330d4..941feb9 100644
 --- a/src/transcribe-load-common.cpp
 +++ b/src/transcribe-load-common.cpp
 @@ -29,6 +29,7 @@
@@ -3841,7 +4442,7 @@ index d6330d4..e2bec24 100644
 +        ggml_backend_buffer_t pbuf  = ggml_backend_alloc_ctx_tensors_from_buft(probe_ctx, rbuft);
 +        if (pbuf != nullptr) {
 +            ok = (probe != nullptr && probe->extra != nullptr);
-+            ggml_backend_buffer_free(pbuf);
++            transcribe::safe_buffer_free(pbuf);
 +        }
 +        ggml_free(probe_ctx);
 +    }
@@ -4065,6 +4666,112 @@ index 8600250..0486bad 100644
  };
  
  // Whether a load may memory-map weights: false when params->no_mmap is set
+diff --git a/src/transcribe-phrase-boost.cpp b/src/transcribe-phrase-boost.cpp
+index c173365..6f77048 100644
+--- a/src/transcribe-phrase-boost.cpp
++++ b/src/transcribe-phrase-boost.cpp
+@@ -136,4 +136,78 @@ void PhraseBoost::apply(int state, float * logits, int n, int32_t blank) const {
+     }
+ }
+ 
++namespace {
++
++uint32_t flip_unicode_case_cp(uint32_t cp) {
++    if (cp >= 0x41u && cp <= 0x5Au) { return cp + 32u; }
++    if (cp >= 0x61u && cp <= 0x7Au) { return cp - 32u; }
++    // Latin-1 Supplement (À-Ö, Ø-Þ <-> à-ö, ø-þ) + ÿ <-> Ÿ
++    if ((cp >= 0xC0u && cp <= 0xD6u) || (cp >= 0xD8u && cp <= 0xDEu)) { return cp + 32u; }
++    if ((cp >= 0xE0u && cp <= 0xF6u) || (cp >= 0xF8u && cp <= 0xFEu)) { return cp - 32u; }
++    if (cp == 0xFFu) { return 0x178u; }
++    if (cp == 0x178u) { return 0xFFu; }
++    // Latin Extended-A & Romanian Ș/ș, Ț/ț (even=UPPER, odd=lower)
++    if ((cp >= 0x100u && cp <= 0x12Fu) || (cp >= 0x132u && cp <= 0x137u) ||
++        (cp >= 0x14Au && cp <= 0x177u) || (cp >= 0x218u && cp <= 0x21Bu)) {
++        return cp ^ 1u;
++    }
++    // Latin Extended-A odd-aligned pairs (Ĺ-Ň, Ź-Ž: odd=UPPER, even=lower)
++    if ((cp >= 0x139u && cp <= 0x148u) || (cp >= 0x179u && cp <= 0x17Eu)) {
++        return (cp & 1u) ? (cp + 1u) : (cp - 1u);
++    }
++    // Cyrillic (Ѐ-Џ <-> ѐ-џ, А-Я <-> а-я, Ґ <-> ґ)
++    if (cp >= 0x400u && cp <= 0x40Fu) { return cp + 0x50u; }
++    if (cp >= 0x450u && cp <= 0x45Fu) { return cp - 0x50u; }
++    if (cp >= 0x410u && cp <= 0x42Fu) { return cp + 0x20u; }
++    if (cp >= 0x430u && cp <= 0x44Fu) { return cp - 0x20u; }
++    if (cp == 0x490u || cp == 0x491u) { return cp ^ 1u; }
++    return 0u;
++}
++
++}  // namespace
++
++std::string flip_first_letter_utf8(const std::string & term) {
++    if (term.empty()) {
++        return "";
++    }
++    const auto   b0      = static_cast<uint8_t>(term[0]);
++    uint32_t     cp      = 0u;
++    size_t       seq_len = 0u;
++    if (b0 < 0x80u) {
++        cp      = b0;
++        seq_len = 1u;
++    } else if ((b0 & 0xE0u) == 0xC0u) {
++        if (term.size() < 2u) {
++            return "";
++        }
++        const auto b1 = static_cast<uint8_t>(term[1]);
++        if ((b1 & 0xC0u) != 0x80u) {
++            return "";
++        }
++        cp = ((static_cast<uint32_t>(b0 & 0x1Fu)) << 6u) | static_cast<uint32_t>(b1 & 0x3Fu);
++        if (cp < 0x80u) {
++            return "";  // reject overlong 2-byte UTF-8
++        }
++        seq_len = 2u;
++    } else {
++        // All supported 1:1 EU/Cyrillic case pairs fit in U+0041..U+0491 (1- or 2-byte UTF-8).
++        return "";
++    }
++
++    const uint32_t flipped = flip_unicode_case_cp(cp);
++    if (flipped == 0u) {
++        return "";
++    }
++    std::string out;
++    out.reserve(term.size() + 2u);
++    if (flipped < 0x80u) {
++        out.push_back(static_cast<char>(flipped));
++    } else {
++        out.push_back(static_cast<char>(0xC0u | (flipped >> 6u)));
++        out.push_back(static_cast<char>(0x80u | (flipped & 0x3Fu)));
++    }
++    out.append(term, seq_len, std::string::npos);
++    return out;
++}
++
+ }  // namespace transcribe
+diff --git a/src/transcribe-phrase-boost.h b/src/transcribe-phrase-boost.h
+index 3759117..fb0e0ca 100644
+--- a/src/transcribe-phrase-boost.h
++++ b/src/transcribe-phrase-boost.h
+@@ -21,6 +21,7 @@
+ #pragma once
+ 
+ #include <cstdint>
++#include <string>
+ #include <utility>
+ #include <vector>
+ 
+@@ -70,4 +71,10 @@ class PhraseBoost {
+     float                          score_ = 0.0f;
+ };
+ 
++// Returns `term` with the case of its first Unicode letter flipped across
++// ASCII, Latin-1 Supplement, Latin Extended-A, Romanian S/T-comma (U+0218..U+021B),
++// and Cyrillic (U+0400..U+045F, U+0490..U+0491), or "" if `term` is empty,
++// starts with malformed UTF-8, or does not begin with a supported 1:1 case-pair letter.
++std::string flip_first_letter_utf8(const std::string & term);
++
+ }  // namespace transcribe
 diff --git a/src/transcribe-weights-util.h b/src/transcribe-weights-util.h
 index 50f3c1e..b90e694 100644
 --- a/src/transcribe-weights-util.h
@@ -4080,6 +4787,556 @@ index 50f3c1e..b90e694 100644
  
  #define TRANSCRIBE_QUANT_CONV_TYPES GGML_TYPE_F32, GGML_TYPE_F16
  
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 49dd214..0f862e9 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -218,6 +218,13 @@ target_include_directories(transcribe_parakeet_longform_unit PRIVATE ${CMAKE_SOU
+ transcribe_apply_warnings(transcribe_parakeet_longform_unit)
+ add_test(NAME transcribe_parakeet_longform_unit COMMAND transcribe_parakeet_longform_unit)
+ 
++# Buffered TDT streaming decoder bit-exact equivalence & boundary skip carry test.
++add_executable(transcribe_parakeet_tdt_buffered_stream_unit parakeet_tdt_buffered_stream_unit.cpp)
++target_link_libraries(transcribe_parakeet_tdt_buffered_stream_unit PRIVATE transcribe ggml)
++target_include_directories(transcribe_parakeet_tdt_buffered_stream_unit PRIVATE ${CMAKE_SOURCE_DIR}/src)
++transcribe_apply_warnings(transcribe_parakeet_tdt_buffered_stream_unit)
++add_test(NAME transcribe_parakeet_tdt_buffered_stream_unit COMMAND transcribe_parakeet_tdt_buffered_stream_unit)
++
+ # -----------------------------------------------------------------------------
+ # Variable-length batch mask and causal subsampling unit test
+ # -----------------------------------------------------------------------------
+diff --git a/tests/parakeet_tdt_buffered_stream_unit.cpp b/tests/parakeet_tdt_buffered_stream_unit.cpp
+new file mode 100644
+index 0000000..e823ae9
+--- /dev/null
++++ b/tests/parakeet_tdt_buffered_stream_unit.cpp
+@@ -0,0 +1,471 @@
++// Deterministic mathematical verification & red-team torture test for
++// decode_tdt_greedy_streaming (buffered TDT streaming for parakeet-ultra & v2/v3).
++//
++// Proves bit-exact token, timestamp, duration, and confidence equivalence
++// between single-shot decode_tdt_greedy and chunked decode_tdt_greedy_streaming
++// across:
++//   - tdt_global_symbol_budget = true (parakeet-ultra) and false (tdt-v2/v3)
++//   - regular chunks, adversarial tiny chunks (1-3 frames, exercising
++//     skip_frames_io >= T_enc_new full-chunk skips), and 1-frame torture splits
++//   - active PhraseBoost multi-token phrases spanning chunk boundaries
++//   - multi-token dur=0 emissions + max-duration dur=4 boundary jumps
++
++#include "arch/parakeet/decoder.h"
++#include "ggml-backend.h"
++#include "ggml.h"
++#include "transcribe-phrase-boost.h"
++
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <vector>
++
++namespace pk = transcribe::parakeet;
++
++namespace {
++
++int g_failures = 0;
++
++#define CHECK(cond)                                                              \
++    do {                                                                         \
++        if (!(cond)) {                                                           \
++            std::fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
++            ++g_failures;                                                        \
++        }                                                                        \
++    } while (0)
++
++// Deterministic xorshift32 PRNG in [-scale, +scale].
++struct Rng {
++    uint32_t s = 0x13579BDFu;
++    float    next_f(float scale) {
++        s ^= s << 13;
++        s ^= s >> 17;
++        s ^= s << 5;
++        const float u = static_cast<float>(s & 0xFFFFu) / 32768.0f - 1.0f;
++        return u * scale;
++    }
++};
++
++struct SyntheticTdtFixture {
++    pk::HostDecoderWeights w;
++    ggml_context *         ctx     = nullptr;
++    ggml_backend_t         backend = nullptr;
++    ggml_backend_buffer_t  buf     = nullptr;
++
++    static constexpr int kLayers    = 2;
++    static constexpr int kHidden    = 32;
++    static constexpr int kEncDim    = 32;
++    static constexpr int kJointH    = 32;
++    static constexpr int kVocab     = 15;  // token ids 0..14, blank=15
++    static constexpr int kPredVocab = kVocab + 1;
++    static constexpr int kNumDur    = 5;
++    static constexpr int kJointN    = kPredVocab + kNumDur;
++
++    SyntheticTdtFixture() {
++        Rng rng;
++
++        backend = ggml_backend_init_by_type(GGML_BACKEND_DEVICE_TYPE_CPU, nullptr);
++        CHECK(backend != nullptr);
++
++        ggml_init_params ip{};
++        ip.mem_size   = ggml_tensor_overhead() * 32;
++        ip.mem_buffer = nullptr;
++        ip.no_alloc   = true;
++        ctx           = ggml_init(ip);
++        CHECK(ctx != nullptr);
++
++        // Allocate borrowed host tensors (exercises the zero-copy borrow path too!).
++        ggml_tensor * embed_w = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, kHidden, kPredVocab);
++        std::vector<ggml_tensor *> wx(kLayers), wh(kLayers), lb(kLayers);
++        for (int l = 0; l < kLayers; ++l) {
++            wx[l] = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, kHidden, 4 * kHidden);
++            wh[l] = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, kHidden, 4 * kHidden);
++            lb[l] = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, 4 * kHidden);
++        }
++        ggml_tensor * j_enc_w  = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, kEncDim, kJointH);
++        ggml_tensor * j_enc_b  = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, kJointH);
++        ggml_tensor * j_pred_w = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, kHidden, kJointH);
++        ggml_tensor * j_pred_b = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, kJointH);
++        ggml_tensor * j_out_w  = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, kJointH, kJointN);
++        ggml_tensor * j_out_b  = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, kJointN);
++
++        buf = ggml_backend_alloc_ctx_tensors(ctx, backend);
++        CHECK(buf != nullptr);
++
++        auto fill = [&](ggml_tensor * t, float scale) {
++            const int64_t      n = ggml_nelements(t);
++            std::vector<float> v(static_cast<size_t>(n));
++            for (int64_t i = 0; i < n; ++i) {
++                v[static_cast<size_t>(i)] = rng.next_f(scale);
++            }
++            ggml_backend_tensor_set(t, v.data(), 0, v.size() * sizeof(float));
++        };
++
++        // Deterministic construction:
++        //   - Reserve joint hidden channel 0 strictly for a 1-step dur=0 burst detector:
++        //       pred_out[0] > 0 ONLY at SOS / after even tokens, negative after odd tokens.
++        //     Wait: simpler and 100% loop-free — give embed_w strong alternating signs on
++        //     channel 0 and make LSTM layer weights small-norm so pred_out flips sign when
++        //     emitting token 0 (the token favored when dur=0 fires), guaranteeing every
++        //     dur=0 emission transitions immediately to dur>=1 on the very next step!
++        {
++            std::vector<float> em(static_cast<size_t>(kHidden) * kPredVocab);
++            for (int r = 0; r < kPredVocab; ++r) {
++                for (int c = 0; c < kHidden; ++c) {
++                    em[static_cast<size_t>(r) * kHidden + c] = rng.next_f(0.45f);
++                }
++                // Token 0 drives channel 0 strongly negative; all other tokens drive it positive.
++                em[static_cast<size_t>(r) * kHidden + 0] = (r == 0) ? -3.0f : 1.5f;
++            }
++            ggml_backend_tensor_set(embed_w, em.data(), 0, em.size() * sizeof(float));
++        }
++        for (int l = 0; l < kLayers; ++l) {
++            std::vector<float> wxv(static_cast<size_t>(4 * kHidden) * kHidden);
++            std::vector<float> whv(static_cast<size_t>(4 * kHidden) * kHidden);
++            std::vector<float> bv(static_cast<size_t>(4 * kHidden));
++            for (auto & v : wxv) v = rng.next_f(0.25f);
++            for (auto & v : whv) v = rng.next_f(0.15f);
++            for (auto & v : bv)  v = rng.next_f(0.08f);
++            // Channel 0 acts as a fast memoryless sign follower of embed[0]:
++            // forget gate f_0 negative (forgets old c_0), input/output gates high, g_0 = +2.5 * x_0.
++            const int g_i = 0 * kHidden + 0;
++            const int g_f = 1 * kHidden + 0;
++            const int g_g = 2 * kHidden + 0;
++            const int g_o = 3 * kHidden + 0;
++            for (int c = 0; c < kHidden; ++c) {
++                wxv[static_cast<size_t>(g_g) * kHidden + c] = (c == 0) ? 2.5f : 0.0f;
++                whv[static_cast<size_t>(g_g) * kHidden + c] = 0.0f;
++            }
++            bv[g_i] = 3.0f;
++            bv[g_f] = -4.0f;
++            bv[g_o] = 3.0f;
++            ggml_backend_tensor_set(wx[l], wxv.data(), 0, wxv.size() * sizeof(float));
++            ggml_backend_tensor_set(wh[l], whv.data(), 0, whv.size() * sizeof(float));
++            ggml_backend_tensor_set(lb[l], bv.data(), 0, bv.size() * sizeof(float));
++        }
++        fill(j_enc_w, 0.35f);
++        fill(j_enc_b, 0.10f);
++        {
++            std::vector<float> pw(static_cast<size_t>(kHidden) * kJointH);
++            for (auto & v : pw) v = rng.next_f(0.45f);
++            for (int c = 0; c < kHidden; ++c) {
++                pw[0 * kHidden + c] = (c == 0) ? 2.5f : 0.0f;
++            }
++            ggml_backend_tensor_set(j_pred_w, pw.data(), 0, pw.size() * sizeof(float));
++        }
++        fill(j_pred_b, 0.05f);
++        {
++            std::vector<float> ow(static_cast<size_t>(kJointH) * kJointN);
++            for (auto & v : ow) v = rng.next_f(0.50f);
++            // Channel 0 > 0 (i.e. last_token != 0) strongly favors token 0 AND dur=0!
++            // Once token 0 is emitted on that frame, channel 0 drops <= 0 so ReLU kills it,
++            // immediately breaking dur=0 and emitting a dur>=1 token on the next step!
++            for (int c = 0; c < kJointH; ++c) {
++                ow[static_cast<size_t>(0) * kJointH + c]              = (c == 0) ? 2.6f : rng.next_f(0.25f);
++                ow[static_cast<size_t>(kPredVocab + 0) * kJointH + c] = (c == 0) ? 2.6f : -0.15f;
++            }
++            ggml_backend_tensor_set(j_out_w, ow.data(), 0, ow.size() * sizeof(float));
++        }
++        {
++            std::vector<float> b(kJointN, 0.0f);
++            for (int i = 0; i < kVocab; ++i) {
++                b[i] = rng.next_f(0.20f);
++            }
++            b[kVocab] = -0.35f;  // blank
++            b[kPredVocab + 0] = -1.2f;
++            b[kPredVocab + 1] = 0.10f;
++            b[kPredVocab + 2] = 0.25f;
++            b[kPredVocab + 3] = 0.35f;
++            b[kPredVocab + 4] = 0.45f;
++            ggml_backend_tensor_set(j_out_b, b.data(), 0, b.size() * sizeof(float));
++        }
++
++        w.head_kind             = pk::HostHeadKind::TDT;
++        w.tdt_durations         = { 0, 1, 2, 3, 4 };
++        w.tdt_max_symbols       = 6;
++        w.n_vocab               = kVocab;
++        w.blank_id              = kVocab;
++        w.predictor.pred_hidden = kHidden;
++        w.predictor.pred_vocab  = kPredVocab;
++        w.predictor.g_embed_w   = embed_w;
++        w.predictor.lstm.resize(kLayers);
++        for (int l = 0; l < kLayers; ++l) {
++            w.predictor.lstm[l].g_Wx = wx[l];
++            w.predictor.lstm[l].g_Wh = wh[l];
++            w.predictor.lstm[l].g_b  = lb[l];
++        }
++        w.predictor.lstm_ready = true;
++
++        w.joint.d_enc       = kEncDim;
++        w.joint.pred_hidden = kHidden;
++        w.joint.joint_h     = kJointH;
++        w.joint.joint_n     = kJointN;
++        w.joint.activation  = "relu";
++        w.joint.g_enc_w     = j_enc_w;
++        w.joint.g_enc_b     = j_enc_b;
++        w.joint.g_pred_w    = j_pred_w;
++        w.joint.g_pred_b    = j_pred_b;
++        w.joint.gw_w        = j_out_w;
++        w.joint.gw_b        = j_out_b;
++        w.joint.w_ready     = true;
++    }
++
++    ~SyntheticTdtFixture() {
++        if (buf != nullptr) {
++            ggml_backend_buffer_free(buf);
++        }
++        if (ctx != nullptr) {
++            ggml_free(ctx);
++        }
++        if (backend != nullptr) {
++            ggml_backend_free(backend);
++        }
++    }
++};
++
++void verify_chunk_schedule(const pk::HostDecoderWeights &      w,
++                           const std::vector<float> &          enc_out,
++                           int                                 T_enc,
++                           int                                 d_enc,
++                           const std::vector<int> &            chunks,
++                           const std::vector<pk::TdtToken> &   ref_tokens,
++                           const transcribe::PhraseBoost *     boost,
++                           const char *                        label,
++                           int *                               out_nonzero_skips,
++                           int *                               out_full_chunk_skips) {
++    pk::LstmState state;
++    state.reset(static_cast<int>(w.predictor.lstm.size()), w.predictor.pred_hidden);
++    int                       last_token  = -1;
++    int                       skip_frames = 0;
++    int                       boost_state = transcribe::PhraseBoost::root;
++    int                       offset      = 0;
++    std::vector<pk::TdtToken> stream_tokens;
++
++    for (int chunk_len : chunks) {
++        if (skip_frames >= chunk_len && out_full_chunk_skips != nullptr) {
++            ++(*out_full_chunk_skips);
++        }
++        const float *           ptr = enc_out.data() + static_cast<size_t>(offset) * static_cast<size_t>(d_enc);
++        const transcribe_status st  = pk::decode_tdt_greedy_streaming(
++            w, ptr, chunk_len, d_enc, state, last_token, skip_frames, offset, /*n_threads=*/1, stream_tokens, boost,
++            &boost_state);
++        CHECK(st == TRANSCRIBE_OK);
++        if (skip_frames > 0 && out_nonzero_skips != nullptr) {
++            ++(*out_nonzero_skips);
++        }
++        offset += chunk_len;
++    }
++    CHECK(offset == T_enc);
++
++    if (stream_tokens.size() != ref_tokens.size()) {
++        std::fprintf(stderr, "FAIL [%s]: token count mismatch stream=%zu ref=%zu\n", label, stream_tokens.size(),
++                     ref_tokens.size());
++        ++g_failures;
++        return;
++    }
++    for (size_t i = 0; i < ref_tokens.size(); ++i) {
++        const auto & a = stream_tokens[i];
++        const auto & b = ref_tokens[i];
++        if (a.id != b.id || a.step_at_emit != b.step_at_emit || a.duration_frames != b.duration_frames ||
++            std::fabs(a.p - b.p) > 1e-5f) {
++            std::fprintf(stderr,
++                         "FAIL [%s] tok[%zu]: stream=(id=%d step=%d dur=%d p=%.6f) "
++                         "ref=(id=%d step=%d dur=%d p=%.6f)\n",
++                         label, i, a.id, a.step_at_emit, a.duration_frames, a.p, b.id, b.step_at_emit,
++                         b.duration_frames, b.p);
++            ++g_failures;
++            return;
++        }
++    }
++}
++
++void run_suite(SyntheticTdtFixture & fx, bool global_budget, const transcribe::PhraseBoost * boost, const char * tag) {
++    fx.w.tdt_global_symbol_budget = global_budget;
++
++    constexpr int      kT = 64;
++    Rng                rng{ 0xCAFEBABEu };
++    std::vector<float> enc_out(static_cast<size_t>(kT) * SyntheticTdtFixture::kEncDim);
++    for (float & v : enc_out) {
++        v = rng.next_f(1.8f);
++    }
++
++    std::vector<pk::TdtToken> ref_tokens;
++    CHECK(pk::decode_tdt_greedy(fx.w, enc_out.data(), kT, SyntheticTdtFixture::kEncDim, 1, ref_tokens, boost) ==
++          TRANSCRIBE_OK);
++    CHECK(ref_tokens.size() >= 10);
++
++    // Verify the synthetic sequence actually exercises multi-duration jumps (including dur=0 and dur>=3).
++    bool saw_dur0 = false;
++    bool saw_dur34 = false;
++    for (const auto & tk : ref_tokens) {
++        if (tk.duration_frames == 0) {
++            saw_dur0 = true;
++        }
++        if (tk.duration_frames >= 3) {
++            saw_dur34 = true;
++        }
++    }
++    CHECK(saw_dur0);
++    CHECK(saw_dur34);
++
++    int nonzero_skips    = 0;
++    int full_chunk_skips = 0;
++
++    // 1. Single chunk
++    verify_chunk_schedule(fx.w, enc_out, kT, SyntheticTdtFixture::kEncDim, { 64 }, ref_tokens, boost, tag, nullptr,
++                          nullptr);
++
++    // 2. Regular chunks (8 frames each)
++    verify_chunk_schedule(fx.w, enc_out, kT, SyntheticTdtFixture::kEncDim, { 8, 8, 8, 8, 8, 8, 8, 8 }, ref_tokens, boost,
++                          tag, &nonzero_skips, nullptr);
++
++    // 3. Adversarial irregular tiny chunks (forces skip_frames_io >= T_enc_new full-chunk skips!)
++    verify_chunk_schedule(fx.w, enc_out, kT, SyntheticTdtFixture::kEncDim,
++                          { 3, 1, 2, 1, 1, 5, 2, 1, 4, 3, 1, 2, 6, 1, 1, 1, 7, 2, 1, 3, 4, 1, 2, 9 }, ref_tokens, boost,
++                          tag, &nonzero_skips, &full_chunk_skips);
++
++    // 4. Extreme 1-frame-per-chunk torture schedule
++    std::vector<int> ones(kT, 1);
++    verify_chunk_schedule(fx.w, enc_out, kT, SyntheticTdtFixture::kEncDim, ones, ref_tokens, boost, tag, &nonzero_skips,
++                          &full_chunk_skips);
++
++    CHECK(nonzero_skips > 0);
++    CHECK(full_chunk_skips > 0);
++    std::printf("  %-26s: %2zu tokens bit-exact across 4 schedules (skips=%d full_chunk_skips=%d)\n", tag,
++                ref_tokens.size(), nonzero_skips, full_chunk_skips);
++}
++
++}  // namespace
++
++int main() {
++    SyntheticTdtFixture fx;
++
++    // Build a PhraseBoost with multi-token phrases derived from unboosted emissions
++    // plus competing phrases that actively alter greedy argmax across chunk boundaries.
++    fx.w.tdt_global_symbol_budget = true;
++    std::vector<pk::TdtToken> probe;
++    Rng                       rng{ 0xCAFEBABEu };
++    std::vector<float>        enc_probe(64 * SyntheticTdtFixture::kEncDim);
++    for (float & v : enc_probe) {
++        v = rng.next_f(1.8f);
++    }
++    CHECK(pk::decode_tdt_greedy(fx.w, enc_probe.data(), 64, SyntheticTdtFixture::kEncDim, 1, probe, nullptr) ==
++          TRANSCRIBE_OK);
++
++    transcribe::PhraseBoost boost;
++    // Anchor on token 0 (after which channel 0 is negative, so dur=0 is off) and boost
++    // a 3-token phrase across subsequent frames so boost_state spans chunk boundaries
++    // and genuinely alters greedy token choices without triggering a dur=0 fixed point.
++    for (size_t i = 0; i + 3 < probe.size(); ++i) {
++        if (probe[i].id == 0 && probe[i + 1].duration_frames > 0) {
++            const int32_t t0 = probe[i].id;
++            const int32_t t1 = 1 + ((probe[i + 1].id + 1) % (SyntheticTdtFixture::kVocab - 1));
++            const int32_t t2 = 1 + ((probe[i + 2].id + 2) % (SyntheticTdtFixture::kVocab - 1));
++            boost.build({ { t0, t1, t2 } }, /*score=*/6.0f);
++            break;
++        }
++    }
++
++    // Confirm boost actually changed at least one token vs unboosted (non-vacuous test!)
++    std::vector<pk::TdtToken> boosted_probe;
++    CHECK(pk::decode_tdt_greedy(fx.w, enc_probe.data(), 64, SyntheticTdtFixture::kEncDim, 1, boosted_probe, &boost) ==
++          TRANSCRIBE_OK);
++    bool boost_changed = (boosted_probe.size() != probe.size());
++    for (size_t i = 0; !boost_changed && i < probe.size(); ++i) {
++        if (boosted_probe[i].id != probe[i].id) {
++            boost_changed = true;
++        }
++    }
++    CHECK(boost_changed);
++
++    run_suite(fx, /*global_budget=*/true, nullptr, "tdt-global-nobooost");
++    run_suite(fx, /*global_budget=*/false, nullptr, "tdt-perframe-nobooost");
++    run_suite(fx, /*global_budget=*/true, &boost, "tdt-global-phraseboost");
++    run_suite(fx, /*global_budget=*/false, &boost, "tdt-perframe-phraseboost");
++
++    // Verify sentence-boundary & long-pause soft-reset determinism across chunk boundaries
++    // (1-chunk vs irregular chunks vs 1-frame chunks must stay 100% bit-exact even when
++    // terminal punctuation + blank runs fire resets across chunk seams!).
++    {
++        // Construct a fixture with positive blank bias so real blank runs occur naturally.
++        SyntheticTdtFixture fx_blk;
++        {
++            std::vector<float> b(SyntheticTdtFixture::kJointN, 0.0f);
++            b[SyntheticTdtFixture::kVocab] = 1.6f;  // blank favored on weak frames -> natural blank runs!
++            b[SyntheticTdtFixture::kPredVocab + 0] = -1.5f;
++            b[SyntheticTdtFixture::kPredVocab + 1] = 0.2f;
++            b[SyntheticTdtFixture::kPredVocab + 2] = 0.3f;
++            b[SyntheticTdtFixture::kPredVocab + 3] = 0.1f;
++            b[SyntheticTdtFixture::kPredVocab + 4] = 0.1f;
++            ggml_backend_tensor_set(fx_blk.w.joint.gw_b, b.data(), 0, b.size() * sizeof(float));
++        }
++        for (bool gb : { true, false }) {
++            fx_blk.w.tdt_global_symbol_budget = gb;
++            constexpr int      kT             = 96;
++            Rng                rr{ gb ? 0x13579BDFu : 0x2468ACE0u };
++            std::vector<float> enc(kT * SyntheticTdtFixture::kEncDim);
++            for (int t = 0; t < kT; ++t) {
++                // Alternate active speech bursts (large magnitude) and quiet pauses (zero -> blank!)
++                const bool  pause = ((t >= 18 && t < 26) || (t >= 44 && t < 56) || (t >= 72 && t < 80));
++                const float amp   = pause ? 0.0f : 3.5f;
++                for (int d = 0; d < SyntheticTdtFixture::kEncDim; ++d) {
++                    enc[static_cast<size_t>(t) * SyntheticTdtFixture::kEncDim + d] = rr.next_f(amp);
++                }
++            }
++            // Mark half the vocab as terminal punct so BOTH punct+blank AND long-blank resets fire.
++            std::vector<uint8_t> punct_mask(SyntheticTdtFixture::kVocab, 0);
++            for (int v = 0; v < SyntheticTdtFixture::kVocab; v += 2) {
++                punct_mask[static_cast<size_t>(v)] = 1;
++            }
++
++            auto run_with_reset = [&](const std::vector<int> & chunks, int & out_resets) {
++                pk::LstmState st;
++                st.reset(SyntheticTdtFixture::kLayers, SyntheticTdtFixture::kHidden);
++                int last_tok = -1, skip = 0, boost_st = transcribe::PhraseBoost::root, blanks = 0, off = 0;
++                std::vector<pk::TdtToken> toks;
++                out_resets = 0;
++                for (int c : chunks) {
++                    const int prev_last = last_tok;
++                    CHECK(pk::decode_tdt_greedy_streaming(
++                              fx_blk.w, enc.data() + static_cast<size_t>(off) * SyntheticTdtFixture::kEncDim, c,
++                              SyntheticTdtFixture::kEncDim, st, last_tok, skip, off, 1, toks, &boost, &boost_st,
++                              &blanks, &punct_mask, /*punct_reset_blanks=*/1, /*blank_reset_frames=*/4) ==
++                          TRANSCRIBE_OK);
++                    if (prev_last != -1 && last_tok == -1) {
++                        ++out_resets;
++                    }
++                    off += c;
++                }
++                CHECK(off == kT);
++                return toks;
++            };
++
++            int                    r_single = 0, r_irreg = 0, r_ones = 0;
++            const auto             ref_r = run_with_reset({ kT }, r_single);
++            const std::vector<int> irreg = { 1, 7, 2, 13, 3, 5, 1, 11, 4, 9, 2, 8, 6, 3, 10, 5, 6 };
++            const auto             irr_r = run_with_reset(irreg, r_irreg);
++            const auto             one_r = run_with_reset(std::vector<int>(kT, 1), r_ones);
++            CHECK(!ref_r.empty());
++            CHECK(r_ones >= 2);  // non-vacuous: resets MUST have fired across chunk boundaries!
++            CHECK(ref_r.size() == irr_r.size());
++            CHECK(ref_r.size() == one_r.size());
++            for (size_t i = 0; i < ref_r.size() && i < irr_r.size() && i < one_r.size(); ++i) {
++                CHECK(ref_r[i].id == irr_r[i].id && ref_r[i].step_at_emit == irr_r[i].step_at_emit &&
++                      ref_r[i].duration_frames == irr_r[i].duration_frames);
++                CHECK(ref_r[i].id == one_r[i].id && ref_r[i].step_at_emit == one_r[i].step_at_emit &&
++                      ref_r[i].duration_frames == one_r[i].duration_frames);
++            }
++            std::printf("  tdt-%-8s-soft-reset  : %2zu tokens bit-exact across 3 schedules (resets_seen=%d)\n",
++                        gb ? "global" : "perframe", ref_r.size(), r_ones);
++        }
++    }
++
++    if (g_failures > 0) {
++        std::fprintf(stderr, "parakeet_tdt_buffered_stream_unit: %d failure(s)\n", g_failures);
++        return EXIT_FAILURE;
++    }
++    std::printf("parakeet_tdt_buffered_stream_unit: ALL TESTS PASSED\n");
++    return EXIT_SUCCESS;
++}
+diff --git a/tests/phrase_boost_unit.cpp b/tests/phrase_boost_unit.cpp
+index 62bbf26..3434491 100644
+--- a/tests/phrase_boost_unit.cpp
++++ b/tests/phrase_boost_unit.cpp
+@@ -97,6 +97,50 @@ int main(void) {
+     }
+     expect("empty automaton", none.delta(transcribe::PhraseBoost::root, 1), 0.0f);
+ 
++    // Unicode first-letter case-flip across ASCII, Latin-1, Latin-Ext-A, Romanian, Cyrillic,
++    // plus adversarial malformed/truncated UTF-8 and non-letters.
++    auto expect_flip = [](const char * what, const std::string & in, const std::string & expected) {
++        const std::string got = transcribe::flip_first_letter_utf8(in);
++        if (got != expected) {
++            std::fprintf(stderr, "FAIL flip %s: in='%s' got='%s' expected='%s'\n",
++                         what, in.c_str(), got.c_str(), expected.c_str());
++            ++g_failures;
++        }
++    };
++    expect_flip("ascii lower->upper", "postgres", "Postgres");
++    expect_flip("ascii upper->lower", "Postgres", "postgres");
++    expect_flip("german umlaut", "Über", "über");
++    expect_flip("german umlaut rev", "über", "Über");
++    expect_flip("french acute", "Éclair", "éclair");
++    expect_flip("danish slash-o", "Øresund", "øresund");
++    expect_flip("french y-diaeresis", "ÿs", "Ÿs");
++    expect_flip("french Y-diaeresis", "Ÿs", "ÿs");
++    expect_flip("polish L-stroke", "Łódź", "łódź");
++    expect_flip("polish l-stroke", "łódź", "Łódź");
++    expect_flip("czech C-caron", "Česko", "česko");
++    expect_flip("lithuanian Z-caron", "Žalgiris", "žalgiris");
++    expect_flip("maltese H-stroke", "Ħamrun", "ħamrun");
++    expect_flip("romanian S-comma", "Ștefan", "ștefan");
++    expect_flip("romanian T-comma", "Țara", "țara");
++    expect_flip("cyrillic bg", "България", "българия");
++    expect_flip("cyrillic ru", "москва", "Москва");
++    expect_flip("cyrillic yo", "Ёлка", "ёлка");
++    expect_flip("cyrillic uk Ye", "Європа", "європа");
++    expect_flip("cyrillic uk Yi", "Їжак", "їжак");
++    expect_flip("cyrillic uk Ghe", "Ґрунт", "ґрунт");
++    // Non-letters & multi-byte emoji return ""
++    expect_flip("empty", "", "");
++    expect_flip("digit", "42ms", "");
++    expect_flip("eszett", "ßtest", "");
++    expect_flip("multiply sign", "×2", "");
++    expect_flip("emoji", "🔥fire", "");
++    // Red-team: malformed / truncated / overlong UTF-8 must NEVER OOB or flip!
++    expect_flip("truncated 2-byte", std::string("\xC3", 1), "");
++    expect_flip("bad continuation", std::string("\xC3\x20", 2), "");
++    expect_flip("overlong ascii A", std::string("\xC1\x81", 2), "");
++    expect_flip("invalid ff fe", std::string("\xFF\xFE", 2), "");
++    expect_flip("bare continuation", std::string("\x80" "abc", 4), "");
++
+     if (g_failures == 0) {
+         std::printf("phrase_boost_unit: ok\n");
+     }
 diff --git a/tools/transcribe-quantize/main.cpp b/tools/transcribe-quantize/main.cpp
 index 16c093a..5f32b36 100644
 --- a/tools/transcribe-quantize/main.cpp

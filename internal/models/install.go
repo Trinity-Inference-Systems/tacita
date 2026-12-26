@@ -204,37 +204,64 @@ func fetchArtifact(ctx context.Context, m Model, a Artifact, temp, staging strin
 	default:
 		dest = staging
 	}
-	f, err := os.OpenFile(dest, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
-	if err != nil {
-		return installErr("%s: cannot write %s: %v", m.ID, dest, err)
-	}
-	hash := sha256.New()
-	err = download(ctx, a.URL, io.MultiWriter(f, hash), onBytes)
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		var httpErr *HTTPError
-		switch {
-		case errors.As(err, &httpErr):
-			msg := "HTTP service error"
-			switch httpErr.Code {
-			case 401, 403:
-				msg = "authorization/license acceptance required on the model page"
-			case 404:
-				msg = "model file not found at the pinned revision"
+	var lastErr error
+	for _, url := range a.URLs() {
+		_ = os.Remove(dest)
+		f, err := os.OpenFile(dest, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		if err != nil {
+			return installErr("%s: cannot write %s: %v", m.ID, dest, err)
+		}
+		hash := sha256.New()
+		var attemptBytes int64
+		trackBytes := func(n int64) {
+			attemptBytes += n
+			if onBytes != nil {
+				onBytes(n)
 			}
-			return installErr("%s: %s: %s (HTTP %d)", m.ID, msg, a.URL, httpErr.Code)
-		case errors.Is(err, context.Canceled):
-			return err
-		default:
-			return installErr("%s: network/disk failure fetching %s: %v", m.ID, a.URL, err)
 		}
+		err = download(ctx, url, io.MultiWriter(f, hash), trackBytes)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			_ = os.Remove(dest)
+			if attemptBytes > 0 && onBytes != nil {
+				onBytes(-attemptBytes)
+			}
+			if errors.Is(err, context.Canceled) {
+				return err
+			}
+			var httpErr *HTTPError
+			switch {
+			case errors.As(err, &httpErr):
+				msg := "HTTP service error"
+				switch httpErr.Code {
+				case 401, 403:
+					msg = "authorization/license acceptance required on the model page"
+				case 404:
+					msg = "model file not found at the pinned revision"
+				}
+				lastErr = installErr("%s: %s: %s (HTTP %d)", m.ID, msg, url, httpErr.Code)
+			default:
+				lastErr = installErr("%s: network/disk failure fetching %s: %v", m.ID, url, err)
+			}
+			continue
+		}
+		if a.SHA256 != "" {
+			if got := hex.EncodeToString(hash.Sum(nil)); got != a.SHA256 {
+				_ = os.Remove(dest)
+				if attemptBytes > 0 && onBytes != nil {
+					onBytes(-attemptBytes)
+				}
+				lastErr = installErr("SHA-256 mismatch for %s; download may be incomplete", url)
+				continue
+			}
+		}
+		lastErr = nil
+		break
 	}
-	if a.SHA256 != "" {
-		if got := hex.EncodeToString(hash.Sum(nil)); got != a.SHA256 {
-			return installErr("SHA-256 mismatch for %s; download may be incomplete", a.URL)
-		}
+	if lastErr != nil {
+		return lastErr
 	}
 	if a.Archive {
 		report(Progress{ModelID: m.ID, Title: m.Title, Phase: "extract"})
