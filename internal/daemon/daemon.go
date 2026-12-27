@@ -110,6 +110,7 @@ type Daemon struct {
 	nextSourceTry time.Time
 	turn          Turn
 	streamOpen    bool
+	discardedTurn bool // a short wordless mid-session turn was discarded in this session
 	lastPreview   string
 	wakeKW        string
 	preroll       [][]float32

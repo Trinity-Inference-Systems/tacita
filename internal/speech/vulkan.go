@@ -390,15 +390,23 @@ func (v *Vulkan) run(samples []float32, vocab []string) ([]Token, error) {
 		if st == C.TRANSCRIBE_OK {
 			usedBufferedStream = true
 		} else if st == C.TRANSCRIBE_ERR_NOT_IMPLEMENTED || st == C.TRANSCRIBE_ERR_UNSUPPORTED_VARIANT {
-			st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp)
+			in := samples
+			if !v.isCohere {
+				in = parakeetAlignSamples(samples)
+			}
+			st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&in[0])), C.int(len(in)), &rp)
 		}
 	} else {
-		st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp)
+		in := samples
+		if !v.isCohere {
+			in = parakeetAlignSamples(samples)
+		}
+		st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&in[0])), C.int(len(in)), &rp)
 		if st == C.TRANSCRIBE_ERR_INVALID_ARG && rp.n_vocabulary > 0 {
 			// Never let a rejected vocabulary term (e.g. a control-token literal)
 			// fail the decode or trip permanent fallback away from transcribe.cpp.
 			C.run_set_vocab(&rp, nil, 0)
-			st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&samples[0])), C.int(len(samples)), &rp)
+			st = C.transcribe_run(v.sess, (*C.float)(unsafe.Pointer(&in[0])), C.int(len(in)), &rp)
 		}
 	}
 	if err := check(st, "decode"); err != nil {

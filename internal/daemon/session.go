@@ -93,6 +93,7 @@ func (d *Daemon) wake(keyword, mode string, raw bool) {
 	}
 	d.startTranscript(token, mode, keyword == "WAKE", raw)
 	d.streamOpen = false
+	d.discardedTurn = false
 	d.lastPreview = ""
 	d.sessionT0 = time.Now()
 	d.sessionWarned = false
@@ -354,8 +355,21 @@ func (d *Daemon) commitTurn(closeSession, submit bool) {
 	if !d.turn.IsOpen() || !d.streamOpen {
 		// No stream means VAD never confirmed speech in this turn;
 		// finalizing the previous stream would paste its text twice.
+		// On an explicit manual Stop with no prior turns yet, still let the
+		// offline recognizer inspect audio that had voice-like energy so a
+		// crisp 1-word push-say-push faster than Silero VAD's 250 ms trigger
+		// is not dropped as nothing heard.
 		if closeSession {
-			d.afterTurn(true, nil, submit)
+			var turnAudio []float32
+			if d.smode == config.ModeDictation && !d.wakeSession && !d.discardedTurn && d.stream != nil && d.stream.HasVoiced() {
+				d.mu.Lock()
+				if d.dictationCount == 0 {
+					d.dictationCount = 1
+					turnAudio = d.turn.Audio()
+				}
+				d.mu.Unlock()
+			}
+			d.afterTurn(true, turnAudio, submit)
 		} else if d.turn.IsOpen() {
 			d.keepListening()
 		}
@@ -368,7 +382,12 @@ func (d *Daemon) commitTurn(closeSession, submit bool) {
 	if closeSession {
 		d.opts.Overlay.State("processing")
 	}
-	if float64(len(turnAudio))/audio.SampleRate < 0.5 {
+	manualClose := closeSession && d.wakeKW == ""
+	minTurnSec := 0.5
+	if manualClose {
+		minTurnSec = 0.25
+	}
+	if float64(len(turnAudio))/audio.SampleRate < minTurnSec {
 		if closeSession {
 			d.afterTurn(true, nil, submit)
 		} else {
@@ -393,6 +412,7 @@ func (d *Daemon) commitTurn(closeSession, submit bool) {
 	seconds := float64(len(turnAudio)) / audio.SampleRate
 	if cfg.IsMultilingualModel() {
 		d.log.Printf("turn capture=%.1fs close=%v (multilingual direct)", seconds, closeSession)
+		d.discardedTurn = false
 		d.mu.Lock()
 		d.dictationCount++
 		d.mu.Unlock()
@@ -405,11 +425,14 @@ func (d *Daemon) commitTurn(closeSession, submit bool) {
 	final := d.engines.Streaming.Finalize(cfg.Turn.TailS)
 	final = strings.TrimSpace(d.stripPhrases(final, kw == "WAKE", closeSession, submit))
 	d.log.Printf("turn capture=%.1fs close=%v final=%q", seconds, closeSession, final)
-	// A short turn in which the streaming decoder heard no words is breath,
-	// a click or the wake phrase's tail; the offline model would only
-	// hallucinate filler ("Mm-hmm.") from it.
-	if final == "" && seconds < shortTurn {
+	// A short mid-session or wake-triggered turn in which the streaming
+	// decoder heard no words is breath, a click or the wake phrase's tail.
+	// An explicit manual Stop (push-say-push) skips this gate so quick 1-2
+	// word utterances are still decoded by the offline Parakeet model even
+	// when the streaming Zipformer misses them.
+	if final == "" && seconds < shortTurn && (!closeSession || kw == "WAKE") {
 		d.log.Printf("    discarded %.1fs turn without words", seconds)
+		d.discardedTurn = true
 		if closeSession {
 			d.afterTurn(true, nil, submit)
 		} else {
@@ -417,9 +440,12 @@ func (d *Daemon) commitTurn(closeSession, submit bool) {
 		}
 		return
 	}
+	d.discardedTurn = false
 	d.mu.Lock()
 	d.dictationCount++
-	d.alternates = append(d.alternates, final)
+	if final != "" {
+		d.alternates = append(d.alternates, final)
+	}
 	d.mu.Unlock()
 	if !closeSession {
 		d.stream.Pause(false)

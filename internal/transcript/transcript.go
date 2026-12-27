@@ -306,6 +306,14 @@ func (s *Stream) voicedAfter(from int64) bool {
 	return false
 }
 
+// HasVoiced reports whether the stream has heard speech or voice-like energy
+// above the room noise floor since the last finalized cut.
+func (s *Stream) HasVoiced() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.activeEnd > s.base
+}
+
 // Idle waits until no decode is pending or running. Feeding a finished
 // recording, a caller waits after each block so the windows come out as
 // they would with a recognizer that keeps up in real time.

@@ -171,3 +171,28 @@ func TestEnrollNeedsEnoughSpeechAndSavesPrivately(t *testing.T) {
 		t.Fatalf("missing profile %v %v", missing, err)
 	}
 }
+
+func TestSparseWindowsAndNormalTrailingDropKeepSpeakersWords(t *testing.T) {
+	// A quick 2-word dictation inside a 1.5 s window that is mostly silence
+	// (Speech < minWindowSpeech) must not be wiped even when TitaNet's
+	// silence-diluted embedding scores low.
+	short := toks("Yeah, cool.", 0.4, -0.01)
+	sparse := Session{
+		Levels:  levels(1.8, [3]float64{0.3, 1.1, -18}),
+		Windows: []Window{{Start: 0, End: 1.5, Score: 0.08, Speech: 0.33}},
+	}
+	if kept, _ := Filter(short, sparse, DefaultOptions); text(kept) != "Yeah, cool." {
+		t.Fatalf("sparse short dictation dropped: kept %q", text(kept))
+	}
+
+	// A speaker naturally dropping ~10 dB on the final word with high ASR
+	// confidence and a moderate TitaNet dip (0.16) keeps the final word.
+	phrase := toks("feature complete in every language again six options", 0.2, -0.01)
+	s := Session{
+		Levels:  levels(4.0, [3]float64{0, 2.8, -22}, [3]float64{2.8, 3.6, -32}),
+		Windows: []Window{{0, 2.8, 0.42, 0.9}, {2.4, 3.9, 0.16, 0.6}},
+	}
+	if kept, _ := Filter(phrase, s, DefaultOptions); text(kept) != "feature complete in every language again six options" {
+		t.Fatalf("trailing word dropped: kept %q", text(kept))
+	}
+}

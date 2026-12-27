@@ -161,6 +161,7 @@ for patch in "${PATCHES[@]}"; do
 done
 if [[ $patches_applied == 0 ]]; then
     git -c safe.directory="$src" -C "$src" checkout -- .
+    git -c safe.directory="$src" -C "$src" clean -fd
     for patch in "${PATCHES[@]}"; do
         git -c safe.directory="$src" -C "$src" apply "$patch"
     done

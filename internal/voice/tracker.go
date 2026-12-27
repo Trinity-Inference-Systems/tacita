@@ -149,8 +149,10 @@ func (t *Tracker) Add(samples []float32, speech bool) {
 	}
 }
 
-// queue hands the last n samples to the checker; if it has fallen behind,
-// the check is skipped rather than delaying capture.
+// queue hands the last n samples to the checker; windows that are mostly
+// pause are skipped (TitaNet embeddings on mostly-silence audio collapse
+// toward room noise), and if the checker has fallen behind, the check is
+// skipped rather than delaying capture.
 func (t *Tracker) queue(n int) {
 	end := float64(t.total) / sampleRate
 	frames := min(len(t.speech), n/frameSamples)
@@ -160,8 +162,12 @@ func (t *Tracker) queue(n int) {
 			heard++
 		}
 	}
+	speechFrac := float32(heard) / float32(max(frames, 1))
+	if speechFrac < minWindowSpeech {
+		return
+	}
 	j := job{samples: append([]float32(nil), t.recent[len(t.recent)-n:]...), start: end - float64(n)/sampleRate, end: end,
-		speech: float32(heard) / float32(max(frames, 1))}
+		speech: speechFrac}
 	if t.inline {
 		t.run(j)
 		return
@@ -172,16 +178,15 @@ func (t *Tracker) queue(n int) {
 	}
 }
 
-// Flush ends capture: speech since the last check gets a final, shorter
-// check. Call it once, on the capture goroutine.
+// Flush ends capture: speech since the last check gets a final check when
+// enough audio has been captured for a reliable embedding. Call it once, on
+// the capture goroutine.
 func (t *Tracker) Flush() {
 	if t.jobs == nil {
 		return
 	}
-	if t.heard {
-		if n := min(len(t.recent), windowSamples); n >= sampleRate/2 {
-			t.queue(n)
-		}
+	if t.heard && len(t.recent) >= windowSamples {
+		t.queue(windowSamples)
 	}
 	close(t.jobs)
 	t.jobs = nil

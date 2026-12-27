@@ -17,11 +17,10 @@ type Options struct {
 	You           float32 // at or above this: the enrolled voice
 }
 
-// DefaultOptions are the thresholds that removed the most background
-// speech without losing any of the speaker's own words on AMI headset
-// recordings (experiments/README.md, "Background voices").
-var DefaultOptions = Options{QuietDB: 8, UnsureLogProb: -1,
-	NotYou: 0.2, SureNotYou: 0.15, You: 0.45}
+// DefaultOptions are the thresholds that drop background speech without
+// clipping the speaker's own short dictations or quiet trailing words.
+var DefaultOptions = Options{QuietDB: 12, UnsureLogProb: -1,
+	NotYou: 0.15, SureNotYou: 0.10, You: 0.45}
 
 // Word is one recognized word and what was measured while it was said.
 type Word struct {
@@ -38,6 +37,12 @@ type Word struct {
 // minLevelWords is the fewest words that make the speaker's level a
 // reliable reference for "quiet".
 const minLevelWords = 4
+
+// minWindowSpeech is the smallest share of VAD-confirmed speech a voice check
+// window must contain to be trusted. Mostly-silence 1.5 s windows (short 1-2
+// word dictations or isolated trailing words after a pause) pull TitaNet
+// embeddings toward room noise and cause false-positive rejections.
+const minWindowSpeech = 0.55
 
 // analyze groups tokens into words and measures each.
 func analyze(toks []transcript.Token, s Session) []Word {
@@ -75,9 +80,13 @@ func analyze(toks []transcript.Token, s Session) []Word {
 			w.LogProb = lp / float64(n)
 		}
 		// Checks that were mostly pause say little about the voice and
-		// count for less.
+		// count for less; windows below minWindowSpeech are skipped so a
+		// silence-dominated embedding cannot masquerade as another speaker.
 		var weight, sum float64
 		for _, win := range s.Windows {
+			if win.Speech < minWindowSpeech {
+				continue
+			}
 			if o := min(to, win.End) - max(from, win.Start); o > 0 {
 				weight += o * float64(win.Speech)
 				sum += o * float64(win.Speech) * float64(win.Score)

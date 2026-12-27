@@ -48,14 +48,18 @@ func loud(b []float32) bool {
 // fakeVAD reports speech while blocks are loud and pops one segment (its
 // duration) after minSilence quiet blocks.
 type fakeVAD struct {
-	minSilence int
-	speaking   bool
-	run        int
-	quiet      int
-	segs       []float64
+	minSilence  int
+	neverSpeech bool
+	speaking    bool
+	run         int
+	quiet       int
+	segs        []float64
 }
 
 func (v *fakeVAD) Accept(b []float32) {
+	if v.neverSpeech {
+		return
+	}
 	switch {
 	case loud(b):
 		v.speaking, v.quiet = true, 0
@@ -1183,5 +1187,50 @@ func TestPrintedMeetingReturnsItsNotesPath(t *testing.T) {
 	notes, _ := filepath.Glob(filepath.Join(paths.MeetingsDir(), "*.md"))
 	if !finished || res.Err != nil || len(notes) != 1 || res.Text != notes[0] {
 		t.Fatalf("printed %+v finished=%v notes %v", res, finished, notes)
+	}
+}
+
+func TestQuickManualPushSayPushIsNotDiscardedWhenStreamingMissesIt(t *testing.T) {
+	// User pushes hotkey, quickly says 1-2 words (< 1.2 s) and pushes Stop
+	// before VAD times out. Even if the streaming Zipformer emits "", the
+	// authoritative offline recognizer must still decode and paste it.
+	h := newHarness(t, func(c *config.Config) {
+		c.Audio.PreRoll = 0.2
+		c.Audio.ReleaseTail = 0.1
+		c.Audio.AdaptiveReleaseTail = false
+	})
+	h.asr.final = ""
+	h.ref.texts = []string{"Option six."}
+	h.run(silence(3), []step{h.send("push")}, talk(4), []step{h.send("push")}, silence(3))
+
+	if h.ref.count() == 0 {
+		t.Fatal("offline recognizer was skipped on quick manual push-say-push")
+	}
+	if got := h.ins.all(); len(got) != 1 || got[0].text != "Option six." {
+		t.Fatalf("pastes %+v", got)
+	}
+}
+
+func TestUltraShortManualPushSayPushFasterThanVADStillDecodes(t *testing.T) {
+	// A crisp 1-word dictation shorter than Silero VAD's min_speech_duration
+	// never opens the streaming turn, but voice-like energy in the stream
+	// still lets the offline recognizer decode it on manual Stop.
+	h := newHarness(t, func(c *config.Config) {
+		c.Audio.PreRoll = 0.2
+		c.Audio.ReleaseTail = 0.1
+		c.Audio.AdaptiveReleaseTail = false
+	})
+	h.vad.neverSpeech = true
+	h.ref.texts = []string{"Yes."}
+	// VAD never confirms speech (simulating a crisp 1-word utterance shorter
+	// than Silero VAD's 250 ms trigger), yet voice-like energy in the stream
+	// still lets the offline recognizer decode it on manual Stop.
+	h.run(silence(3), []step{h.send("push")}, talk(2), []step{h.send("push")}, silence(3))
+
+	if h.ref.count() == 0 {
+		t.Fatal("offline recognizer was skipped on fast voiced manual dictation")
+	}
+	if got := h.ins.all(); len(got) != 1 || got[0].text != "Yes." {
+		t.Fatalf("pastes %+v", got)
 	}
 }
