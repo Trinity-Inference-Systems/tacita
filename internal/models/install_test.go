@@ -326,3 +326,59 @@ func TestFallbackMirrorUsedOnPrimaryFailureAndCorruptHash(t *testing.T) {
 		t.Fatalf("canceled download should not try fallback, fetched: %v", s3.fetched)
 	}
 }
+
+func isLowerHex(s string, wantLen int) bool {
+	if len(s) != wantLen {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return false
+		}
+	}
+	return true
+}
+
+func TestCatalogURLsAndRevisionPinsAreValid(t *testing.T) {
+	if len(Catalog) == 0 {
+		t.Fatal("empty Catalog")
+	}
+	for _, m := range Catalog {
+		if len(m.Artifacts) == 0 {
+			t.Fatalf("%s: no artifacts", m.ID)
+		}
+		for _, a := range m.Artifacts {
+			if !strings.HasPrefix(a.URL, tacitaCDN) {
+				t.Errorf("%s: primary URL %q must use Tacita CDN %q", m.ID, a.URL, tacitaCDN)
+			}
+			if len(a.FallbackURLs) == 0 {
+				t.Errorf("%s: artifact %q has no fallback URL", m.ID, a.URL)
+			}
+			if !isLowerHex(a.SHA256, 64) {
+				t.Errorf("%s: invalid SHA-256 %q", m.ID, a.SHA256)
+			}
+			if a.Size <= 0 {
+				t.Errorf("%s: non-positive size %d", m.ID, a.Size)
+			}
+			if a.Archive && !strings.HasSuffix(filepath.Base(a.URL), ".tar.bz2") {
+				t.Errorf("%s: archive URL %q must end with .tar.bz2", m.ID, a.URL)
+			}
+			for _, u := range a.URLs() {
+				if idx := strings.Index(u, "huggingface.co/"); idx >= 0 {
+					after := u[idx+len("huggingface.co/"):]
+					parts := strings.Split(after, "/")
+					// <owner>/<repo>/resolve/<rev>/<file...>
+					if len(parts) < 5 || parts[2] != "resolve" {
+						t.Errorf("%s: unexpected Hugging Face URL format %q", m.ID, u)
+						continue
+					}
+					rev := parts[3]
+					if rev != "main" && !isLowerHex(rev, 40) {
+						t.Errorf("%s: invalid Hugging Face revision %q in %q (must be 'main' or 40-char git SHA)", m.ID, rev, u)
+					}
+				}
+			}
+		}
+	}
+}

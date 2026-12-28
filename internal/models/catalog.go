@@ -16,7 +16,7 @@ type Group string
 
 const (
 	Core         Group = "core"         // dictation: VAD, wake words, live preview, final ASR
-	Multilingual Group = "multilingual" // optional Parakeet Ultra 24-EU multilingual ASR
+	Multilingual Group = "multilingual" // optional Parakeet European & Cohere Asia & MENA multilingual ASR
 	Meeting      Group = "meeting"      // meeting and collaborative speaker labels
 	// Vulkan is kept as an accepted CLI/API group alias; the unified GGUF final
 	// model now installs in Core for Metal, Vulkan and CPU backends alike.
@@ -88,17 +88,12 @@ const (
 	echoName     = "dtln-aec-128"
 	echoGitHub   = "https://raw.githubusercontent.com/fastrepl/anarlog/35f1799e25526cdcdb26718cadb6040f42d8fa46/crates/aec/data/models/"
 	vadRepo      = "csukuangfj/vad"
-	vadRevision  = "fba88cd2e9246b6706f98ec13c7c50c6b299181f2474fa05cbc8046acc274396"
+	vadRevision  = "fba88cd2e921609e7675c3aaf51e0b9b295da4bc"
 	sherpaGitHub = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
 	// Generic packages of this project on GitLab, public; a file that
 	// changed there fails its SHA-256 check instead of installing.
 	gitlabPackages = "https://gitlab.com/api/v4/projects/87593794/packages/generic/"
 )
-
-func hf(repo, rev, file, sha string, size int64) Artifact {
-	return Artifact{URL: "https://huggingface.co/" + repo + "/resolve/" + rev + "/" + file,
-		SHA256: sha, Size: size, File: file}
-}
 
 func hfURL(repo, rev, file string) string {
 	return "https://huggingface.co/" + repo + "/resolve/" + rev + "/" + file
@@ -118,13 +113,26 @@ func cdnArtifact(cdnPath, file, sha string, size int64, fallbacks ...string) Art
 	}
 }
 
+func cdnArchive(cdnPath, sha string, size int64, fallbacks ...string) Artifact {
+	return Artifact{
+		URL:          tacitaCDN + cdnPath,
+		FallbackURLs: fallbacks,
+		SHA256:       sha,
+		Size:         size,
+		Archive:      true,
+	}
+}
+
 // Catalog lists every model in install order.
 var Catalog = []Model{
 	{
 		ID: "vad", Title: "Voice activity", Detail: "Silero VAD v5", Group: Core,
 		Relative: "silero_vad_v5.onnx", Required: []string{"silero_vad_v5.onnx"},
-		Artifacts: []Artifact{hf(vadRepo, vadRevision, "silero_vad_v5.onnx",
-			"6b99cbfd39246b6706f98ec13c7c50c6b299181f2474fa05cbc8046acc274396", 2313101)},
+		Artifacts: []Artifact{
+			cdnArtifact("silero_vad_v5.onnx", "silero_vad_v5.onnx",
+				"6b99cbfd39246b6706f98ec13c7c50c6b299181f2474fa05cbc8046acc274396", 2313101,
+				hfURL(vadRepo, vadRevision, "silero_vad_v5.onnx")),
+		},
 		License: "MIT (Silero); mirror artifact license undeclared", LicenseURL: "https://github.com/snakers4/silero-vad/blob/master/LICENSE",
 	},
 	{
@@ -137,18 +145,22 @@ var Catalog = []Model{
 			"encoder-epoch-13-avg-2-chunk-8-left-64.int8.onnx",
 			"decoder-epoch-13-avg-2-chunk-8-left-64.onnx",
 			"joiner-epoch-13-avg-2-chunk-8-left-64.int8.onnx"},
-		Artifacts: []Artifact{{URL: sherpaGitHub + "kws-models/" + kwsName + ".tar.bz2",
-			SHA256: "68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6",
-			Size:   32885699, Archive: true}},
+		Artifacts: []Artifact{
+			cdnArchive(kwsName+".tar.bz2",
+				"68447f4fbc67e70eee3a93961f36e81e98f47aef73ce7e7ca00885c6cd3616a6", 32885699,
+				sherpaGitHub+"kws-models/"+kwsName+".tar.bz2"),
+		},
 		License: "Apache-2.0 (per author)", LicenseURL: "https://github.com/k2-fsa/sherpa-onnx/issues/3802",
 	},
 	{
 		ID: "streaming", Title: "Live preview", Detail: "X-ASR 480 ms streaming transducer", Group: Core,
 		Relative: streamName,
 		Required: []string{"tokens.txt", "bpe.model", "encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx"},
-		Artifacts: []Artifact{{URL: sherpaGitHub + "asr-models/" + streamName + ".tar.bz2",
-			SHA256: "14919f03b74d9001fc8f2689c2ab1ea42c436db269e8c809144492f41612bfff",
-			Size:   134369642, Archive: true}},
+		Artifacts: []Artifact{
+			cdnArchive(streamName+".tar.bz2",
+				"14919f03b74d9001fc8f2689c2ab1ea42c436db269e8c809144492f41612bfff", 134369642,
+				sherpaGitHub+"asr-models/"+streamName+".tar.bz2"),
+		},
 		License: "Apache-2.0", LicenseURL: "https://huggingface.co/GilgameshWind/X-ASR-zh-en",
 	},
 	// Unified English 0.6B quantized with sensitivity-guided mixed precision
@@ -192,14 +204,16 @@ var Catalog = []Model{
 			cdnArtifact(cohereFile, cohereFile, "8e7e78c3399fcd399d4a2fed7edfdd0501557a8ee62907adc085db276c8e1948", 369259552,
 				hfURL(cohereRepo, "main", cohereFile)),
 		},
-		License: "Apache-2.0 (quantized derivative of CohereLabs/cohere-transcribe-03-2026)", LicenseURL: "https://www.apache.org/licenses/LICENSE-2.0",
+		License: "Apache-2.0 (quantized derivative of CohereLabs/cohere-transcribe-2.0-nano)", LicenseURL: "https://www.apache.org/licenses/LICENSE-2.0",
 	},
 	{
 		ID: "segmentation", Title: "Speaker turns", Detail: "pyannote segmentation 3.0", Group: Meeting,
 		Relative: segName, Required: []string{"model.int8.onnx", "LICENSE"},
-		Artifacts: []Artifact{{URL: sherpaGitHub + "speaker-segmentation-models/" + segName + ".tar.bz2",
-			SHA256: "24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488",
-			Size:   6958444, Archive: true}},
+		Artifacts: []Artifact{
+			cdnArchive(segName+".tar.bz2",
+				"24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488", 6958444,
+				sherpaGitHub+"speaker-segmentation-models/"+segName+".tar.bz2"),
+		},
 		License: "MIT", LicenseURL: "https://huggingface.co/pyannote/segmentation-3.0",
 	},
 	{
@@ -215,10 +229,12 @@ var Catalog = []Model{
 		ID: "echo", Title: "Call echo removal", Detail: "DTLN-aec (128 units)", Group: Meeting,
 		Relative: echoName, Required: []string{"model_128_1.onnx", "model_128_2.onnx"},
 		Artifacts: []Artifact{
-			{URL: echoGitHub + "model_128_1.onnx", File: "model_128_1.onnx", Size: 2004506,
-				SHA256: "a060e46a6bebed03d6360262d814851dc6c2806cec7c1b6a388e617cae7c082c"},
-			{URL: echoGitHub + "model_128_2.onnx", File: "model_128_2.onnx", Size: 5285219,
-				SHA256: "6b6e312f701a3fad2aac2981ca1ed978d25dffa0bc8da9f33235a2e91f56705a"},
+			cdnArtifact(echoName+"/model_128_1.onnx", "model_128_1.onnx",
+				"a060e46a6bebed03d6360262d814851dc6c2806cec7c1b6a388e617cae7c082c", 2004506,
+				echoGitHub+"model_128_1.onnx"),
+			cdnArtifact(echoName+"/model_128_2.onnx", "model_128_2.onnx",
+				"6b6e312f701a3fad2aac2981ca1ed978d25dffa0bc8da9f33235a2e91f56705a", 5285219,
+				echoGitHub+"model_128_2.onnx"),
 		},
 		License: "MIT", LicenseURL: "https://github.com/breizhn/DTLN-aec/blob/main/LICENSE",
 	},

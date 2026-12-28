@@ -96,7 +96,7 @@ To dictate by holding **fn**, open System Settings › Keyboard and set **Press 
 
 ## Install on Windows
 
-1. Download `tacita-2.1.0-windows-x64.zip` from the [Releases page](https://gitlab.com/integral-inference/tacita/-/releases).
+1. Download `tacita-2.1.1-windows-x64.zip` from the [Releases page](https://gitlab.com/integral-inference/tacita/-/releases).
 
    To build it yourself instead, install [Go](https://go.dev/dl) and [MSYS2](https://www.msys2.org) on Windows, then open the **MSYS2 MINGW64** shell:
 
@@ -138,16 +138,16 @@ Tacita runs on Wayland desktops: GNOME 45 or later, KDE Plasma, Hyprland (includ
 
    ```sh
    # Ubuntu 22.04 or later, Debian 12 or later
-   sudo apt install ./tacita_2.1.0-1_amd64.deb
+   sudo apt install ./tacita_2.1.1-1_amd64.deb
    # Fedora 39 or later
-   sudo dnf install ./tacita-2.1.0-1.x86_64.rpm
+   sudo dnf install ./tacita-2.1.1-1.x86_64.rpm
    # Arch, from the AUR
    yay -S tacita-bin
    ```
 
    This installs the program in `/usr/lib/tacita`, the `tacita` command, the app launcher and icon, the GNOME focus extension and the `tacita` systemd user unit. None of it is enabled automatically.
 
-   On other distributions, unpack `tacita-2.1.0-linux-x86_64.tar.gz` anywhere and run `tacita` from that folder, keeping the `lib` folder beside it. Its `share` folder holds the launcher, icon, systemd user unit and GNOME extension in the layout of `~/.local/share`. You need GTK 3 and wl-clipboard. Builds for 64-bit Arm are published as well but haven't been tried on Arm hardware yet.
+   On other distributions, unpack `tacita-2.1.1-linux-x86_64.tar.gz` anywhere and run `tacita` from that folder, keeping the `lib` folder beside it. Its `share` folder holds the launcher, icon, systemd user unit and GNOME extension in the layout of `~/.local/share`. You need GTK 3 and wl-clipboard. Builds for 64-bit Arm are published as well but haven't been tried on Arm hardware yet.
 
    To build from source instead, install Go 1.24 or later (the `golang-go` package in Ubuntu 24.04 is too old; get Go from [go.dev/dl](https://go.dev/dl) or run `sudo snap install go --classic`) and the build tools, then run the installer:
 
