@@ -187,8 +187,8 @@ func ApplyCustomWords(text string, words map[string]string) string {
 				if loc[1] < len(p.s) {
 					after, _ = utf8.DecodeRuneInString(p.s[loc[1]:])
 				}
-				if (!cjkStart && isWordRune(before) && !IsCJKWordRune(before)) ||
-					(!cjkEnd && isWordRune(after) && !IsCJKWordRune(after)) {
+				if (isWordRune(firstK) && !cjkStart && isWordRune(before) && !IsCJKWordRune(before)) ||
+					(isWordRune(lastK) && !cjkEnd && isWordRune(after) && !IsCJKWordRune(after)) {
 					continue
 				}
 				if loc[0] > last {
@@ -203,12 +203,196 @@ func ApplyCustomWords(text string, words map[string]string) string {
 		}
 		pieces = next
 	}
+	// Punctuation-aware boundary tidy-up: when a user maps a spoken word to
+	// punctuation (e.g. "quote" -> "“" or "\"", "bang" -> "!"), clean colliding
+	// recognizer spaces/punctuation next to the replacement so it never produces
+	// artifacts like `Hi, “.this is quote,”.`.
+	hasPunctReplacement := false
+	for _, p := range pieces {
+		if p.fixed && isPurePunctReplacement(p.s) {
+			hasPunctReplacement = true
+			break
+		}
+	}
+	if hasPunctReplacement {
+		straightQuoteOpen := false
+		for i := range pieces {
+			if !pieces[i].fixed || !isPurePunctReplacement(pieces[i].s) {
+				continue
+			}
+			rep := pieces[i].s
+			kind := classifyPunctReplacement(rep, &straightQuoteOpen)
+			prevIdx := i - 1
+			for prevIdx >= 0 && pieces[prevIdx].s == "" {
+				prevIdx--
+			}
+			nextIdx := i + 1
+			for nextIdx < len(pieces) && pieces[nextIdx].s == "" {
+				nextIdx++
+			}
+			switch kind {
+			case punctRepOpening:
+				if nextIdx < len(pieces) && !pieces[nextIdx].fixed {
+					pieces[nextIdx].s = trimLeadingSpacesAndModelPunct(pieces[nextIdx].s)
+				}
+				if prevIdx >= 0 && !pieces[prevIdx].fixed {
+					lastR, _ := utf8.DecodeLastRuneInString(pieces[prevIdx].s)
+					if lastR != ' ' && lastR != '\n' && lastR != '\t' &&
+						!strings.ContainsRune("([{\"“‘«", lastR) {
+						pieces[prevIdx].s += " "
+					}
+				}
+			case punctRepClosingDelim:
+				hasSentenceAfter := false
+				if nextIdx < len(pieces) {
+					nr, _ := utf8.DecodeRuneInString(pieces[nextIdx].s)
+					hasSentenceAfter = strings.ContainsRune(sentenceEndPunct, nr)
+				}
+				if prevIdx >= 0 && !pieces[prevIdx].fixed {
+					pieces[prevIdx].s = trimTrailingSpacesAndDelimPunct(pieces[prevIdx].s, hasSentenceAfter)
+				}
+				if prevIdx >= 0 && pieces[prevIdx].s != "" && nextIdx < len(pieces) && !pieces[nextIdx].fixed {
+					lastR, _ := utf8.DecodeLastRuneInString(pieces[prevIdx].s)
+					if strings.ContainsRune(sentenceEndPunct, lastR) && strings.HasPrefix(pieces[nextIdx].s, ".") {
+						pieces[nextIdx].s = pieces[nextIdx].s[1:]
+					}
+				}
+			case punctRepClosingPunct:
+				if prevIdx >= 0 && !pieces[prevIdx].fixed {
+					pieces[prevIdx].s = trimTrailingSpacesAndModelPunct(pieces[prevIdx].s)
+				}
+				if nextIdx < len(pieces) && !pieces[nextIdx].fixed {
+					pieces[nextIdx].s = trimLeadingModelPunct(pieces[nextIdx].s)
+				}
+			case punctRepTight:
+				if prevIdx >= 0 && !pieces[prevIdx].fixed {
+					pieces[prevIdx].s = strings.TrimRight(pieces[prevIdx].s, " ")
+				}
+				if nextIdx < len(pieces) && !pieces[nextIdx].fixed {
+					pieces[nextIdx].s = strings.TrimLeft(pieces[nextIdx].s, " ")
+				}
+			case punctRepSpaced:
+				if prevIdx >= 0 && !pieces[prevIdx].fixed {
+					pieces[prevIdx].s = trimTrailingSpacesAndModelPunct(pieces[prevIdx].s)
+					if pieces[prevIdx].s != "" && !strings.HasSuffix(pieces[prevIdx].s, "\n") {
+						pieces[prevIdx].s += " "
+					}
+				}
+				if nextIdx < len(pieces) && !pieces[nextIdx].fixed {
+					pieces[nextIdx].s = trimLeadingSpacesAndModelPunct(pieces[nextIdx].s)
+					if pieces[nextIdx].s != "" && !strings.HasPrefix(pieces[nextIdx].s, "\n") {
+						pieces[nextIdx].s = " " + pieces[nextIdx].s
+					}
+				}
+			}
+		}
+	}
 	var b strings.Builder
 	b.Grow(len(text))
 	for _, p := range pieces {
 		b.WriteString(p.s)
 	}
 	return b.String()
+}
+
+type punctRepKind int
+
+const (
+	punctRepNone punctRepKind = iota
+	punctRepOpening
+	punctRepClosingDelim
+	punctRepClosingPunct
+	punctRepTight
+	punctRepSpaced
+)
+
+func isPurePunctReplacement(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsSpace(r) {
+			return false
+		}
+	}
+	return true
+}
+
+func classifyPunctReplacement(rep string, straightQuoteOpen *bool) punctRepKind {
+	if rep == "\"" {
+		if !*straightQuoteOpen {
+			*straightQuoteOpen = true
+			return punctRepOpening
+		}
+		*straightQuoteOpen = false
+		return punctRepClosingDelim
+	}
+	if len([]rune(rep)) == 1 {
+		r, _ := utf8.DecodeRuneInString(rep)
+		switch {
+		case strings.ContainsRune("([{\u201C\u2018«@#", r):
+			return punctRepOpening
+		case strings.ContainsRune(")]}\u201D\u2019»*", r):
+			return punctRepClosingDelim
+		case strings.ContainsRune(",.;:!?…，。！？；：、،؛؟", r):
+			return punctRepClosingPunct
+		case r == '/' || r == '\\' || r == '-' || r == '\u2013':
+			return punctRepTight
+		case r == '\u2014' || r == '&':
+			return punctRepSpaced
+		}
+	}
+	return punctRepNone
+}
+
+func trimLeadingSpacesAndModelPunct(s string) string {
+	i := 0
+	for i < len(s) {
+		r, sz := utf8.DecodeRuneInString(s[i:])
+		if r == ' ' || strings.ContainsRune(modelPunct, r) {
+			i += sz
+		} else {
+			break
+		}
+	}
+	return s[i:]
+}
+
+func trimLeadingModelPunct(s string) string {
+	i := 0
+	for i < len(s) {
+		r, sz := utf8.DecodeRuneInString(s[i:])
+		if strings.ContainsRune(modelPunct, r) {
+			i += sz
+		} else {
+			break
+		}
+	}
+	return s[i:]
+}
+
+func trimTrailingSpacesAndModelPunct(s string) string {
+	for s != "" {
+		r, sz := utf8.DecodeLastRuneInString(s)
+		if r == ' ' || strings.ContainsRune(modelPunct, r) {
+			s = s[:len(s)-sz]
+		} else {
+			break
+		}
+	}
+	return s
+}
+
+func trimTrailingSpacesAndDelimPunct(s string, dropPeriod bool) string {
+	for s != "" {
+		r, sz := utf8.DecodeLastRuneInString(s)
+		if r == ' ' || strings.ContainsRune(clauseOnlyPunct, r) || (dropPeriod && r == '.') {
+			s = s[:len(s)-sz]
+		} else {
+			break
+		}
+	}
+	return s
 }
 
 // replaceWholePhraseUnicode replaces every case-insensitive, Unicode-word-boundary
@@ -459,7 +643,17 @@ func tidyAfterFillers(text string) string {
 			out = append(out, f)
 			continue
 		}
-		if len(out) == 0 || strings.ContainsAny(f, "-–—") {
+		if len(out) == 0 {
+			continue
+		}
+		if strings.ContainsAny(f, "-–—") {
+			// Keep clean standalone dashes ("Wait — deploy") when the previous
+			// token does not already end a clause; drop dangling filler dashes
+			// ("ok. - fine", "so -. we").
+			prev := out[len(out)-1]
+			if last, _ := utf8.DecodeLastRuneInString(prev); (f == "-" || f == "–" || f == "—") && !strings.ContainsRune(clausePunct, last) {
+				out = append(out, f)
+			}
 			continue
 		}
 		prev := out[len(out)-1]
@@ -488,6 +682,9 @@ type Options struct {
 	// Lang selects language-specific rules: "" defaults to "en" (backwards-compatible),
 	// "auto" runs DetectLanguage(text), or any of the 24 routed EU ISO-639-1 codes.
 	Lang string
+	// BigramCost optionally provides -ln(P(next|prev)) from hextm for English
+	// Tier 2 spoken punctuation disambiguation. Nil skips LM collocation lookup.
+	BigramCost func(prev, next string) (float64, bool)
 }
 
 // Cleanup applies custom words, phonetic known words, filler removal,
@@ -537,7 +734,7 @@ func Cleanup(text string, o Options) string {
 		text = ApplyEmojiForLang(text, lang)
 	}
 	if o.Commands {
-		text = ApplyCommandsForLang(text, lang)
+		text = ApplyCommandsWithOptions(text, lang, o.BigramCost)
 	}
 	return strings.TrimSpace(multiSpace.ReplaceAllString(text, " "))
 }

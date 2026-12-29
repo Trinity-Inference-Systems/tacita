@@ -415,12 +415,27 @@ func (f *formatter) formatLang(raw string, flags int32, lang string) string {
 		}
 	}
 	opts := text.Options{
-		Words:    f.known.Vocabulary,
+		Words:    f.known.ExplicitWords(),
 		Filler:   flags&fmtFiller != 0,
 		Emoji:    !schizo && flags&fmtEmoji != 0,
 		Numbers:  !schizo && flags&fmtNumbers != 0,
 		Commands: !schizo && flags&fmtCommands != 0,
 		Lang:     effectiveLang,
+	}
+	if opts.Commands && effectiveLang == "en" {
+		if reader, _ := getLangpack("en"); reader != nil {
+			opts.BigramCost = func(prev, next string) (float64, bool) {
+				a, okA := reader.IndexOf(prev)
+				if !okA {
+					return 0, false
+				}
+				b, okB := reader.IndexOf(next)
+				if !okB {
+					return 0, false
+				}
+				return reader.BigramCost(a, b)
+			}
+		}
 	}
 	if flags&fmtPhonetic != 0 {
 		if effectiveLang == "en" {

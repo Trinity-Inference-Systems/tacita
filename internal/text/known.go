@@ -134,6 +134,41 @@ func (k *Known) Entries() []phonetic.Entry {
 	return k.entries
 }
 
+// ExplicitWords returns Vocabulary merged with any non-phonetic (punctuation/symbol)
+// Words entries that have explicit non-IPA SoundsLike aliases, so adding a punctuation
+// entry in Words (e.g. Written="—", SoundsLike="long dash") works identically on Go
+// and Swift standalone.
+func (k *Known) ExplicitWords() map[string]string {
+	if k == nil {
+		return nil
+	}
+	var out map[string]string
+	for key, val := range k.Vocabulary {
+		if out == nil {
+			out = make(map[string]string, len(k.Vocabulary))
+		}
+		out[key] = val
+	}
+	for written, rawHints := range k.Words {
+		w := strings.TrimSpace(written)
+		if w == "" || strings.ContainsFunc(w, isWordRune) {
+			continue
+		}
+		for _, alias := range SplitSoundsLike(rawHints) {
+			if alias == "" || strings.HasPrefix(alias, "[") {
+				continue
+			}
+			if out == nil {
+				out = map[string]string{}
+			}
+			if _, exists := out[alias]; !exists {
+				out[alias] = w
+			}
+		}
+	}
+	return out
+}
+
 // Matcher returns the phonetic matcher for these words, building it on the
 // first call; it is nil when there are no known words.
 func (k *Known) Matcher() *phonetic.Matcher {
