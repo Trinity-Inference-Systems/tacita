@@ -1,6 +1,6 @@
 cask "tacita" do
-  version "2.1.0"
-  sha256 :no_check
+  version "2.1.2"
+  sha256 "85815fd8856e8c4f67338aebca83f03eba68ce70a0f7463d82faa5a8b3eeeb4b"
 
   url "https://gitlab.com/api/v4/projects/integral-inference%2Ftacita/packages/generic/tacita/#{version}/tacita-#{version}-macos-arm64.zip"
   name "Tacita"

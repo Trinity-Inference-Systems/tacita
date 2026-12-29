@@ -1,6 +1,6 @@
 pkgbase = tacita-bin
 	pkgdesc = Local dictation, meeting notes and collaborative drafts
-	pkgver = 2.1.0
+	pkgver = 2.1.2
 	pkgrel = 1
 	url = https://gitlab.com/integral-inference/tacita
 	arch = x86_64
@@ -28,9 +28,9 @@ pkgbase = tacita-bin
 	replaces = dictatr-bin
 	options = !strip
 	options = !debug
-	source_x86_64 = https://gitlab.com/api/v4/projects/integral-inference%2Ftacita/packages/generic/tacita/2.1.0/tacita-2.1.0-linux-x86_64.tar.gz
-	sha256sums_x86_64 = SKIP
-	source_aarch64 = https://gitlab.com/api/v4/projects/integral-inference%2Ftacita/packages/generic/tacita/2.1.0/tacita-2.1.0-linux-aarch64.tar.gz
-	sha256sums_aarch64 = SKIP
+	source_x86_64 = https://gitlab.com/api/v4/projects/integral-inference%2Ftacita/packages/generic/tacita/2.1.2/tacita-2.1.2-linux-x86_64.tar.gz
+	sha256sums_x86_64 = 21c6a2d342a357f83cfcb00c7294969c76ae9646af4156523412765d1e21fd2a
+	source_aarch64 = https://gitlab.com/api/v4/projects/integral-inference%2Ftacita/packages/generic/tacita/2.1.2/tacita-2.1.2-linux-aarch64.tar.gz
+	sha256sums_aarch64 = 869b51664934d1609ff3208208cf3c2806f1c67cd4d7dd9c9024a067c7261eca
 
 pkgname = tacita-bin
