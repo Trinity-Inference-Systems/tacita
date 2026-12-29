@@ -3,9 +3,11 @@
 # zip. A tag vX.Y.Z (it must match VERSION) uploads them with SHA256SUMS to
 # the project's generic package registry and creates a GitLab release.
 #
-# The macOS zip needs a macOS runner (GitLab's are on paid tiers): set the
-# CI/CD variable MACOS_BUILD to "true", and MACOS_RUNNER_TAG / MACOS_IMAGE if
-# the defaults below don't match the runner.
+# The macOS zip builds automatically on every vX.Y.Z release tag via Codemagic's
+# Apple Silicon `macos-desktop` workflow (using masked CI var CODEMAGIC_API_KEY)
+# right from the Linux runner, so every GitLab release always includes macOS,
+# Linux, and Windows atomically. Set MACOS_BUILD=true to use a GitLab macOS runner
+# instead.
 
 stages: [test, build, release]
 
@@ -86,6 +88,20 @@ macos:
     paths:
       - dist/*.zip
 
+macos-codemagic:
+  stage: build
+  image: alpine:3.22
+  rules:
+    - if: $MACOS_BUILD == "true"
+      when: never
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  script:
+    - apk add --no-cache bash curl jq unzip
+    - scripts/build-macos-codemagic "$CI_COMMIT_TAG" dist
+  artifacts:
+    paths:
+      - dist/*.zip
+
 release:
   stage: release
   image: alpine:3.22
@@ -96,11 +112,18 @@ release:
     - windows
     - job: macos
       optional: true
+    - job: macos-codemagic
+      optional: true
   script:
     - apk add --no-cache curl jq
     - version="${CI_COMMIT_TAG#v}"
     - registry="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/tacita/$version"
     - cd dist
+    - |
+      if [ ! -f "tacita-$version-macos-arm64.zip" ]; then
+        echo "ERROR: tacita-$version-macos-arm64.zip is missing from dist/ - refusing to publish incomplete release!" >&2
+        exit 1
+      fi
     - find . -maxdepth 1 -type f -name 'tacita*' | sed 's|^\./||' | sort > files
     - xargs sha256sum < files > SHA256SUMS
     - echo SHA256SUMS >> files
